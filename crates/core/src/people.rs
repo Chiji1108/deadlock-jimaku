@@ -134,18 +134,9 @@ pub fn first_person(people: &[Person]) -> Option<FirstPerson> {
 /// 用語の辞書に、人を足す。辞書の言語に名前がなければ、ある名前で埋める（翻訳でも名前が出るように）
 pub fn apply(glossary: &mut Glossary, people: &[Person]) {
     for person in people {
-        // 埋めるのに使う名前。英語、日本語、ほかの順
-        let known = ["en", "ja"].iter().find_map(|lang| person.names.get(*lang));
-        let Some(fallback) = known.or_else(|| person.names.values().next()) else {
+        let Some(names) = crate::vocabulary::filled(&person.names, glossary) else {
             continue;
         };
-        let mut names = person.names.clone();
-        let languages = glossary.languages.iter().map(String::as_str);
-        for lang in languages.chain(["en"]) {
-            if !names.contains_key(lang) {
-                names.insert(lang.to_owned(), fallback.clone());
-            }
-        }
         let entity = Entity {
             kind: EntityKind::Person,
             class_name: person.id.clone(),

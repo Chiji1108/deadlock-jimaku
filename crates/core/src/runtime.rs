@@ -19,6 +19,7 @@ use crate::secrets::{Keys, Provider};
 use crate::settings::{Engines, FinalSource, Models, Region, Segmentation, Settings, TextSource};
 use crate::store::{Fallback, Store};
 use crate::types::{LangCode, TranscriptionError};
+use crate::vocabulary::Word;
 use crate::whisper::{self, Whisper};
 use crate::{assets, audio, chrome, rank, relay, secrets, subtitles};
 
@@ -72,6 +73,8 @@ struct AssetsInput {
     aliases: bool,
     /// 人の辞書。変えたら、辞書に足し直す
     people: Vec<Person>,
+    /// 自分で足した用語と、切ってある標準の用語。変えたら、辞書に足し直す
+    words: (Vec<Word>, Vec<String>),
 }
 
 #[derive(PartialEq)]
@@ -179,6 +182,7 @@ pub async fn run(store: Arc<Store>, options: Options) {
                     refreshes: store.glossary_refreshes(),
                     aliases: settings.engines.decides_terms(),
                     people: settings.people.clone(),
+                    words: (settings.words.clone(), settings.words_off.clone()),
                 },
                 || {
                     Some(tokio::spawn(assets::load_into(

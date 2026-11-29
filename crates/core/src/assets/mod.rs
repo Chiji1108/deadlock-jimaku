@@ -90,6 +90,10 @@ pub async fn load_into(
         readings::apply(&mut glossary, cache);
         // 人の辞書（設定）を、用語として足す
         crate::people::apply(&mut glossary, &settings.people);
+        // 手で登録する用語（標準の言葉と、自分で足した言葉）を足し、切ってある標準の用語を外す
+        let standard =
+            crate::vocabulary::apply(&mut glossary, &settings.words, &settings.words_off);
+        store.set_standard_words(standard);
         let aliases = aliases.map(|a| aliases::by_reference(&glossary, a));
         tracing::info!(
             "glossary {} ({} entities, {:?})",

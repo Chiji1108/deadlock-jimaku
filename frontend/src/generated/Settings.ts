@@ -11,6 +11,7 @@ import type { Region } from "./Region";
 import type { Segmentation } from "./Segmentation";
 import type { SubtitleDisplay } from "./SubtitleDisplay";
 import type { SubtitleStyle } from "./SubtitleStyle";
+import type { Word } from "./Word";
 
 export type Settings = { 
 /**
@@ -41,6 +42,14 @@ translateTo: Array<string>,
  * 人の辞書（自分と、よく一緒に遊ぶ人。DESIGN.md 9.12）
  */
 people: Array<Person>, 
+/**
+ * 自分で足した用語（DESIGN.md 8.6）
+ */
+words: Array<Word>, 
+/**
+ * 切ってある標準の用語の参照（`term:{id}`）
+ */
+wordsOff: Array<string>, 
 /**
  * PC の中の AI に使わせる GPU の名前。None なら自動（内蔵でない GPU を優先。DESIGN.md 9.11）
  */

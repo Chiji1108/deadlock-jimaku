@@ -95,6 +95,8 @@ pub struct Store {
     /// 買ったアイテムがつながっている間だけ、ゲームの画面を読む（DESIGN.md 18.1）
     obs: watch::Sender<BTreeMap<Overlay, u32>>,
     screen_status: Mutex<ScreenStatus>,
+    /// 標準の用語の一覧（切ってあるものも含む）。辞書を作るたびに置き換える
+    standard_words: Mutex<Arc<Vec<crate::vocabulary::StandardWord>>>,
     /// OBS のパスワードを保存し直した回数。画面を読む側が、変わったときだけ資格情報ストアを読み直す
     obs_password_changes: std::sync::atomic::AtomicU64,
     meter: Arc<Meter>,
@@ -163,6 +165,7 @@ impl Store {
             chrome_cuts: AtomicU32::new(0),
             obs: watch::Sender::new(BTreeMap::new()),
             screen_status: Mutex::new(ScreenStatus::Off),
+            standard_words: Default::default(),
             obs_password_changes: Default::default(),
             meter,
             tally,
@@ -706,6 +709,14 @@ impl Store {
         let client_version = loaded.glossary.client_version;
         self.glossary.send_replace(Some(loaded));
         let _ = self.tx.send(ServerMsg::GlossaryUpdated { client_version });
+    }
+
+    pub fn set_standard_words(&self, words: Vec<crate::vocabulary::StandardWord>) {
+        *self.standard_words.lock().unwrap() = Arc::new(words);
+    }
+
+    pub fn standard_words(&self) -> Arc<Vec<crate::vocabulary::StandardWord>> {
+        self.standard_words.lock().unwrap().clone()
     }
 
     /// 辞書を作り直す。できたら `set_glossary` が知らせ、用語の表も差し替わる

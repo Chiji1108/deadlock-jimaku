@@ -6,6 +6,7 @@ import type { Person } from "./Person";
 import type { PurchaseCardsPatch } from "./PurchaseCardsPatch";
 import type { RankContent } from "./RankContent";
 import type { SubtitleDisplayPatch } from "./SubtitleDisplayPatch";
+import type { Word } from "./Word";
 
 /**
  * 操作パネルから変える項目。省いた項目は変えない
@@ -22,7 +23,7 @@ localGpu?: string,
 /**
  * 人の辞書の全体（差し替える）
  */
-people?: Array<Person>, translateTo?: Array<string>, deadlockMode?: boolean, 
+people?: Array<Person>, words?: Array<Word>, wordsOff?: Array<string>, translateTo?: Array<string>, deadlockMode?: boolean, 
 /**
  * 今の仕組みで作れない組み合わせは直して保存する
  */
