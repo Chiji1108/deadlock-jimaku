@@ -1,3 +1,4 @@
+import type { StandardWord } from "../generated/StandardWord";
 import type { ScreenStatus } from "../generated/ScreenStatus";
 import type { BetaRefusal } from "../generated/BetaRefusal";
 import type { CodeStatus } from "../generated/CodeStatus";
@@ -42,6 +43,8 @@ export const api = {
     request<SettingsView>("/api/obs/password", { method: "PUT", body: JSON.stringify({ key }) }),
   /** OBS のソースの名前。つながらなければ、その理由 */
   obsInputs: async (): Promise<string[] | ScreenStatus> => (await fetch("/api/obs/inputs")).json(),
+  /** 標準の用語の一覧（切ってあるものも含む） */
+  standardWords: () => request<StandardWord[]>("/api/words/standard"),
   devices: () => request<Mic[]>("/api/devices"),
   /** 人の辞書のアイコンに、選んだ画像を保存する */
   savePersonIcon: async (image: Blob) => {

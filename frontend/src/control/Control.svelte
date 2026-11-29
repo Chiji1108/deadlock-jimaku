@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BookAIcon from "@lucide/svelte/icons/book-a";
   import CaptionsIcon from "@lucide/svelte/icons/captions";
   import ChartColumnIcon from "@lucide/svelte/icons/chart-column";
   import CheckIcon from "@lucide/svelte/icons/check";
@@ -36,6 +37,7 @@
   import KeysTab from "./tabs/KeysTab.svelte";
   import RankTab from "./tabs/RankTab.svelte";
   import StatsTab from "./tabs/StatsTab.svelte";
+  import WordsTab from "./tabs/WordsTab.svelte";
   import { ENTER_KEYS, keyNames } from "../lib/engines";
 
   onMount(() => panel.start());
@@ -64,6 +66,7 @@
     },
     { value: "engines", label: "モード", icon: WorkflowIcon, page: EnginesTab },
     { value: "people", label: "プロフィール", icon: UserRoundIcon, page: PeopleTab, wide: true },
+    { value: "words", label: "用語", icon: BookAIcon, page: WordsTab },
     {
       value: "display",
       label: "字幕",

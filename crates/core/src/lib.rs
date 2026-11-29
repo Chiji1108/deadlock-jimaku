@@ -38,6 +38,7 @@ pub mod terms;
 pub mod tidy;
 pub mod types;
 pub mod usage;
+pub mod vocabulary;
 pub mod whisper;
 
 use std::path::{Path, PathBuf};

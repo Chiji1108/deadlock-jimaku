@@ -36,6 +36,7 @@ pub fn router(store: Arc<Store>) -> Router {
         .route("/demo", post(demo))
         .route("/purchases/demo", post(purchase_demo))
         .route("/glossary", get(glossary))
+        .route("/words/standard", get(standard_words))
         .route("/settings", get(get_settings).patch(patch_settings))
         .route("/keys/{provider}", put(put_key))
         .route("/beta", post(join_beta))
@@ -169,6 +170,11 @@ async fn put_key(
     }
     store.restart();
     get_settings(State(store)).await.into_response()
+}
+
+/// 標準の用語の一覧（DESIGN.md 8.6）。切ってあるものも含む
+async fn standard_words(State(store): State<Arc<Store>>) -> Response {
+    Json(&*store.standard_words()).into_response()
 }
 
 /// OBS の WebSocket サーバーのパスワードを保存する（DESIGN.md 18.8）。空文字列なら消す
