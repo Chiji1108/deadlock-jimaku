@@ -158,6 +158,7 @@ flowchart LR
 - 途中の字幕が Chrome の組み合わせでは、アプリが専用のプロファイルの Chrome を起動します。音声認識と翻訳は Chrome が行い、ふりがなと辞書の一致は中核の中で行います。
 - ローカルの AI（Haas-ja、Whisper、Gemma 4 E4B）は、選んだときに初めてダウンロードし、別のプロセスで立てて、OpenAI と同じ形の口で頼みます。字幕を止めると終わります。
 - OpenAI・xAI・Qwen・OpenRouter・TypeSafe AI には、工程でその会社のモデルを選んだときに、自分の API キーで直接送ります。「サーバーが決める」工程は、ベータのコードで Worker の仕事の口（`/v2/transcribe`・`/v2/decide`・`/v2/read`・`/v2/translate`）に頼み、Worker が開発者のキーで、そのときのモデルに送ります（`server/src/tasks.ts`。DESIGN.md 17.4）。
+- 「用語」タブで「用語の改善に協力する」をオンにした人の分だけ、自分で足した用語と、切った標準の用語を、開発者のサーバーに送ります（`shared_words.rs`。DESIGN.md 8.7）。はじめはオフです。誰のものかは記録せず、オフに戻すとサーバーの分を消します。
 
 ### 声と文字の流れ
 

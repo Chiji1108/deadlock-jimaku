@@ -29,6 +29,7 @@ pub mod secrets;
 pub mod segment;
 pub mod server;
 pub mod settings;
+pub mod shared_words;
 pub mod sidecar;
 pub mod stats;
 pub mod store;

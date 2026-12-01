@@ -1,13 +1,15 @@
 <script lang="ts">
   // 「用語」のタブ（DESIGN.md 8.6）。ゲームの言葉（ADS、ファーム、ディナイなど）を、正しく聞き取って、正しく訳すための一覧。
   // 標準の用語は見せて、1 つずつ切れるようにする。自分の言葉も足せる。別名は持たせない（言い換えを当てると、
-  // 関係ない文で引っかかる）。略した言い方は、別の 1 行として足す。この PC にだけ保存する。変えたらすぐ保存する
+  // 関係ない文で引っかかる）。略した言い方は、別の 1 行として足す。この PC にだけ保存する。変えたらすぐ保存する。
+  // 「用語を送って協力する」を選んだ人の分だけ、足した用語と切った用語を開発者のサーバーに送る（DESIGN.md 8.7）
   import PlusIcon from "@lucide/svelte/icons/plus";
   import TrashIcon from "@lucide/svelte/icons/trash-2";
   import { toast } from "svelte-sonner";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
   import { Input } from "$lib/components/ui/input";
+  import { Label } from "$lib/components/ui/label";
   import { Switch } from "$lib/components/ui/switch";
   import type { StandardWord } from "../../generated/StandardWord";
   import type { Word } from "../../generated/Word";
@@ -69,7 +71,7 @@
       <Card.Title class="flex items-center gap-1.5"
         >自分の用語<Help
           >身内の呼び名や、下の一覧にないゲームの言葉を足せます。入れた言葉は、文字起こしに教えて、翻訳では英語の欄の書き方にします。英語を空にすると、そのまま出します。この
-          PC にだけ保存します</Help
+          PC に保存します</Help
         ></Card.Title
       >
       <Card.Description>
@@ -134,9 +136,7 @@
           >はじめから入っているゲームの言葉です。ヒーロー、アイテム、スキルの名前は、ここには出しませんが、ゲームのデータから全部入っています。関係ない所で当たる言葉は、スイッチで切れます</Help
         ></Card.Title
       >
-      <Card.Description
-        >入っていない言葉や、書き方の違う言葉があれば、教えてください</Card.Description
-      >
+      <Card.Description>関係ない所で当たる言葉は、スイッチで切れます</Card.Description>
     </Card.Header>
     <Card.Content>
       <ul class="grid gap-x-6 gap-y-1 sm:grid-cols-2">
@@ -157,6 +157,28 @@
           </li>
         {/each}
       </ul>
+    </Card.Content>
+  </Card.Root>
+
+  <Card.Root>
+    <Card.Header>
+      <Card.Title class="flex items-center gap-1.5"
+        >用語の改善に協力する<Help
+          >送るのは、上の「自分の用語」の言葉と、切った標準の用語だけです。声や字幕は送りません。誰のものかは記録しません。何人もが足している言葉を、標準の用語に入れていきます。オフに戻すと、送った分はサーバーから消えます</Help
+        ></Card.Title
+      >
+      <Card.Description
+        >はじめはオフです。身内の呼び名を入れている方は、オフのままがおすすめです</Card.Description
+      >
+    </Card.Header>
+    <Card.Content>
+      <Label class="flex items-center gap-3 font-normal">
+        <Switch
+          checked={s.shareWords}
+          onCheckedChange={(shareWords) => panel.update({ shareWords })}
+        />
+        足した用語と切った用語をデドロ字幕のサーバーに送って、標準の用語の改善に協力する
+      </Label>
     </Card.Content>
   </Card.Root>
 </div>

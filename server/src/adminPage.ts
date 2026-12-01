@@ -39,7 +39,7 @@ function show() {
 }
 
 async function load() {
-  const [s, k, c, t] = await Promise.all([api("/summary"), api("/keys"), api("/codes"), api("/tasks")]);
+  const [s, k, c, t, w] = await Promise.all([api("/summary"), api("/keys"), api("/codes"), api("/tasks"), api("/words")]);
   $("who").textContent = s.email;
   $("state").textContent = s.closed ? "閉じています" : "開いています";
   $("state").className = "tag " + (s.closed ? "bad" : "ok");
@@ -96,6 +96,15 @@ async function load() {
     c.codes.map((code) => "<tr><td>" + date(code.createdAt) + "</td><td>" + (code.seenDay ? esc(code.seenDay) : "") + "</td><td>" + (code.seenDay ? version(code.version) : "") + "</td><td class=num>" + usd(code.todayUsd) + "</td><td class=num>" + usd(code.monthUsd) + "</td><td class=num>" + usd(code.usd) + "</td><td>" +
       (code.revoked ? tag("bad", "停止") : "") + '</td><td class="acts"><button data-code="' + esc(code.id) + '" data-revoked="' + !code.revoked + '">' + (code.revoked ? "戻す" : "止める") + "</button></td></tr>"),
     "まだコードがありません");
+
+  // ---- 用語 ----
+  $("wordPeople").textContent = "送っている人 " + w.people;
+  $("added").innerHTML = rows("<th>書き方</th><th class=num>足した人</th><th>最後に送られた日</th>",
+    w.added.map((word) => "<tr><td>" + Object.entries(word.names).map(([lang, name]) => '<span class="muted">' + esc(lang) + "</span> " + esc(name)).join("　") + "</td><td class=num>" + word.people + "</td><td>" + esc(word.lastDay) + "</td></tr>"),
+    "まだ送られていません");
+  $("off").innerHTML = rows("<th>用語</th><th class=num>切った人</th><th>最後に送られた日</th>",
+    w.off.map((word) => '<tr><td class="mono">' + esc(word.reference) + "</td><td class=num>" + word.people + "</td><td>" + esc(word.lastDay) + "</td></tr>"),
+    "まだ送られていません");
 
   // ---- アプリの版 ----
   const behind = s.versions.filter((v) => old(v.version));
@@ -223,6 +232,7 @@ export const page = /* html */ `<!doctype html>
     <a href="#models">モデル</a>
     <a href="#providers">キー</a>
     <a href="#users">利用者</a>
+    <a href="#words">用語</a>
     <a href="#apps">アプリの版</a>
   </nav>
 </div></div>
@@ -274,6 +284,19 @@ export const page = /* html */ `<!doctype html>
       <div class="head"><h2>コード（今日よく使った順）</h2><span class="muted" id="codeCount"></span></div>
       <p class="muted">アプリが自動でもらうコードです。誰のものかは分かりません。止めたコードは、仕事を頼めなくなります</p>
       <div class="scroll"><table id="codes"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-words" hidden>
+    <div class="card">
+      <div class="head"><h2>足された用語（人の多い順）</h2><span class="muted" id="wordPeople"></span></div>
+      <p class="muted">「用語を送って協力する」を選んだ人が、自分で足した用語です。誰のものかは分かりません。何人もが足している言葉は、標準の用語（アプリの vocabulary.rs）に手で足します。身内の呼び名も混ざるので、そのまま全員に配ることはしません</p>
+      <div class="scroll"><table id="added"></table></div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>切られた標準の用語（人の多い順）</h2></div>
+      <p class="muted">関係ない所で当たって邪魔だった、という合図です。何人もが切っている言葉は、標準から外すことを考えます</p>
+      <div class="scroll"><table id="off"></table></div>
     </div>
   </section>
 

@@ -5,6 +5,7 @@ import { admin, type AdminEnv } from "./admin";
 import { network } from "./beta";
 import { codeByValue, day, open, type Db } from "./db";
 import { app, type Env } from "./index";
+import { NEW_SHARERS_PER_DAY } from "./v2";
 import { encrypt } from "./secrets";
 import { chat, openrouter, perplexity, qwen, qwenLive, wait } from "./upstream";
 
@@ -47,6 +48,7 @@ beforeAll(async () => {
     DB: proxy.env.DB,
     SHARE_KEY: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))),
     CODE_RATE: { limit: rate },
+    WORDS_RATE: { limit: rate },
   };
   db = open(env.DB);
   // 本番と同じく、migrations/ の SQL を番号の順に当てる
@@ -65,7 +67,7 @@ beforeAll(async () => {
 afterAll(() => proxy.dispose());
 
 beforeEach(async () => {
-  for (const table of ["code_usage", "codes", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend"]) {
+  for (const table of ["code_usage", "codes", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   vi.mocked(accessEmail).mockReset();
@@ -1116,5 +1118,77 @@ describe("admin", () => {
     expect([closed.status, closed.headers.get("X-Gift-Refusal")]).toEqual([403, "unsupported"]);
     expect((await manage("/api/settings", "PUT", { closed: false })).status).toBe(204);
     expect((await translate(code)).status).toBe(200);
+  });
+});
+
+describe("shared terms (/v2/words)", () => {
+  const me = "0123456789abcdef0123456789abcdef";
+  const you = "fedcba9876543210fedcba9876543210";
+  const share = (body: unknown) => call("/words", { version: "v2", method: "PUT", ...json(body) });
+  const gank = { names: { ja: "ガンク", en: "Gank" } };
+  const listed = async () => (await (await manage("/api/words")).json()) as Record<string, unknown>;
+
+  it("keeps what each app last sent, counts by people, and forgets an app that sends nothing", async () => {
+    const today = day(Date.now());
+    // 言語の順が違っても、同じ用語として数える
+    expect((await share({ install: me, words: [gank, { names: { ja: "ねこ船長" } }], off: ["term:farm"] })).status).toBe(204);
+    expect((await share({ install: me, words: [gank, { names: { ja: "ねこ船長" } }, { names: { "es-419": "Emboscada", "zh-Hans": "抓人" } }], off: ["term:farm"] })).status).toBe(204);
+    expect((await share({ install: me, words: [gank, { names: { ja: "ねこ船長" } }], off: ["term:farm"] })).status).toBe(204);
+    expect((await share({ install: you, words: [{ names: { en: "Gank", ja: "ガンク" } }], off: [] })).status).toBe(204);
+    expect(await listed()).toEqual({
+      people: 2,
+      added: [
+        { names: { en: "Gank", ja: "ガンク" }, people: 2, lastDay: today },
+        { names: { ja: "ねこ船長" }, people: 1, lastDay: today },
+      ],
+      off: [{ reference: "term:farm", people: 1, lastDay: today }],
+    });
+    // 送り直すと、その人の分を丸ごと入れ替える。空なら消す
+    expect((await share({ install: me, words: [gank, gank], off: [] })).status).toBe(204);
+    expect(await listed()).toMatchObject({ people: 2, added: [{ people: 2 }], off: [] });
+    expect((await share({ install: me, words: [], off: [] })).status).toBe(204);
+    expect(await listed()).toMatchObject({ people: 1, added: [{ people: 1 }] });
+  });
+
+  it("takes many terms at once", async () => {
+    const words = Array.from({ length: 100 }, (_, i) => ({ names: { ja: `ことば${i}`, en: `Word ${i}` } }));
+    const off = Array.from({ length: 100 }, (_, i) => `term:${i}`);
+    expect((await share({ install: me, words, off })).status).toBe(204);
+    const { n } = (await env.DB.prepare("SELECT COUNT(*) AS n FROM shared_words").first<{ n: number }>())!;
+    expect(n).toBe(200);
+  });
+
+  it("takes only so many new apps a day, and still lets the known ones change and leave", async () => {
+    expect((await share({ install: me, words: [gank], off: [] })).status).toBe(204);
+    await env.DB.prepare("UPDATE beta_grants SET count = ? WHERE place = 'words'").bind(NEW_SHARERS_PER_DAY).run();
+    const refused = await share({ install: you, words: [gank], off: [] });
+    expect([refused.status, refused.headers.get("X-Refusal")]).toEqual([429, "busy"]);
+    expect(await listed()).toMatchObject({ people: 1 });
+    expect((await share({ install: me, words: [], off: ["term:farm"] })).status).toBe(204);
+    expect(await listed()).toMatchObject({ people: 1, added: [], off: [{ reference: "term:farm" }] });
+    // 送ったことのない番号が空を送っても、数えない
+    expect((await share({ install: you, words: [], off: [] })).status).toBe(204);
+    expect((await share({ install: me, words: [], off: [] })).status).toBe(204);
+    expect(await listed()).toMatchObject({ people: 0 });
+  });
+
+  it("refuses what the app would not send, and too many requests from one place", async () => {
+    const bad = [
+      { install: "me", words: [], off: [] },
+      { install: me, words: [{ names: {} }], off: [] },
+      { install: me, words: [{ names: { ja: "壺" } }], off: [] },
+      { install: me, words: [{ names: { ja: "あ".repeat(41) } }], off: [] },
+      { install: me, words: [{ names: { "<b>": "ガンク" } }], off: [] },
+      { install: me, words: [{ names: { ja: 1 } }], off: [] },
+      { install: me, words: Array.from({ length: 101 }, (_, i) => ({ names: { ja: `ことば${i}` } })), off: [] },
+      { install: me, words: [], off: ["hero:1"] },
+      { install: me, words: [] },
+      { install: me, off: [] },
+    ];
+    for (const body of bad) expect((await share(body)).status).toBe(400);
+    rate.mockResolvedValue({ success: false });
+    const refused = await share({ install: me, words: [gank], off: [] });
+    expect([refused.status, refused.headers.get("X-Refusal")]).toEqual([429, "busy"]);
+    expect(await listed()).toMatchObject({ people: 0, added: [], off: [] });
   });
 });

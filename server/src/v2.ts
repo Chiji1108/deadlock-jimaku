@@ -2,10 +2,12 @@
 // 断り方は、どの口も同じ（`refuse`）。使う人は、ベータのコード（この PC の印）で見分ける
 
 import { Hono } from "hono";
-import { betaClosed, betaMinVersion, betaProviders, betaRelayKeys, reserveBeta, settleBeta, type Work } from "./beta";
-import { appVersion, CODE_DAILY_USD, olderThan, refusal, seen, todayUsd, type Code } from "./db";
+import { eq, sql } from "drizzle-orm";
+import { betaClosed, betaMinVersion, betaProviders, betaRelayKeys, network, reserveBeta, settleBeta, type Work } from "./beta";
+import { appVersion, CODE_DAILY_USD, day, olderThan, refusal, seen, todayUsd, type Code } from "./db";
 import { language } from "./lang";
 import { tokensOf } from "./price";
+import { betaGrants, sharedWords } from "./schema";
 import { bearerCode, openrouterUsd, parsed, sent, usdOf, type App, type Ctx } from "./relay";
 import { allTasks, MAX_TRANSLATION_TOKENS, openTasks, taskOf, type Model, type TaskName } from "./tasks";
 import { chat, openrouter, perplexity, qwen, wait } from "./upstream";
@@ -300,6 +302,91 @@ v2.post("/transcribe", async (c) => {
   };
   const said = [output.text, output.sentence?.text, output.choices?.[0]?.message?.content?.[0]?.text].find(text);
   return said === undefined ? c.json({ error: "upstream" }, 502) : c.json({ text: said.trim() });
+});
+
+/** 用語の共有の本文の上限（文字数）。100 個の用語（1 つ 40 文字までの書き方がいくつか）で、これに届かない */
+const MAX_WORDS_BODY = 64_000;
+/** 1 人が送れる用語の数と、切った標準の用語の数（どちらも、アプリが保存できる数と同じ） */
+const MAX_SHARED = 100;
+/**
+ * 1 日（UTC）に受ける、新しい番号の数。番号は誰でも作れるので、限らないと表がいくらでも大きくなる。
+ * 届いたら、新しい人だけをその日は断る（アプリは、あとで送り直す）。送ったことのある番号は、入れ替えも消すのもできる
+ */
+export const NEW_SHARERS_PER_DAY = 300;
+/** その日に受けた新しい番号を数える行（`beta_grants` の `place`。コードを出した数と同じ表で数える） */
+const NEW_SHARERS = "words";
+/** 1 つの用語の書き方の数（言語の数）と、書き方の長さ（文字数。アプリと同じ） */
+const MAX_NAMES = 8;
+const NAME_CHARS = { min: 2, max: 40 };
+/** アプリが作る番号（16 バイトを 16 進で） */
+const INSTALL = /^[0-9a-f]{32}$/;
+/** アプリの言語の名前（"ja"、"zh-Hans"、"es-419"） */
+const LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$/;
+const TERM = /^term:[\w-]{1,59}$/;
+/** D1 は 1 つの文に 100 個までしか値を渡せない（1 行に 4 個） */
+const ROWS_PER_INSERT = 20;
+
+/** 言語ごとの書き方を、言語の順に並べた JSON にする（同じ用語を、同じ文字の並びにして数える）。形が違えば undefined */
+function spelled(word: unknown): string | undefined {
+  const names = (word as { names?: unknown } | null)?.names;
+  const listed = names !== null && typeof names === "object" ? Object.entries(names) : [];
+  const valid = listed.every(([lang, name]) => {
+    const chars = text(name) ? [...name].length : 0;
+    return LANG.test(lang) && chars >= NAME_CHARS.min && chars <= NAME_CHARS.max;
+  });
+  if (listed.length === 0 || listed.length > MAX_NAMES || !valid) return undefined;
+  return JSON.stringify(Object.fromEntries(listed.sort(([a], [b]) => (a < b ? -1 : 1))));
+}
+
+/**
+ * 用語の共有（DESIGN.md 8.7）。「用語を送って協力する」を選んだ人のアプリが、自分で足した用語と、切った標準の用語を送る。
+ * 送られたもので、その番号（`install`）の分を丸ごと入れ替える。どちらも空なら、その番号の分を消す（やめたとき）。
+ * コードは要らない（自分のキーで使う人も送れる）。誰でも送れるので、同じ所からの数を限る
+ */
+v2.put("/words", async (c) => {
+  const { success } = await c.env.WORDS_RATE.limit({ key: network(c.req.header("CF-Connecting-IP") ?? "") });
+  if (!success) return refuse(c, "busy");
+  const received = await c.req.text();
+  if (received.length > MAX_WORDS_BODY) return c.json({ error: "invalid" }, 400);
+  const { install, words, off } = parsed<Record<string, unknown>>(received) ?? {};
+  const added = Array.isArray(words) ? words.map(spelled) : undefined;
+  if (
+    !text(install) ||
+    !INSTALL.test(install) ||
+    !added ||
+    added.length > MAX_SHARED ||
+    !added.every(text) ||
+    !Array.isArray(off) ||
+    off.length > MAX_SHARED ||
+    !off.every((reference): reference is string => text(reference) && TERM.test(reference))
+  ) {
+    return c.json({ error: "invalid" }, 400);
+  }
+  const db = c.var.db;
+  const today = day(Date.now());
+  const known = await db.select({ day: sharedWords.day }).from(sharedWords).where(eq(sharedWords.install, install)).limit(1).get();
+  if (!known) {
+    // 消すものがない
+    if (added.length + off.length === 0) return c.body(null, 204);
+    const counted = await db
+      .insert(betaGrants)
+      .values({ day: today, place: NEW_SHARERS, count: 1 })
+      .onConflictDoUpdate({ target: [betaGrants.day, betaGrants.place], set: { count: sql`${betaGrants.count} + 1` } })
+      .returning({ count: betaGrants.count })
+      .get();
+    if (counted.count > NEW_SHARERS_PER_DAY) return refuse(c, "busy");
+  }
+  const rows = [
+    ...[...new Set(added)].map((word) => ({ install, kind: "added" as const, word, day: today })),
+    ...[...new Set(off)].map((word) => ({ install, kind: "off" as const, word, day: today })),
+  ];
+  const inserts = [];
+  for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
+    inserts.push(db.insert(sharedWords).values(rows.slice(i, i + ROWS_PER_INSERT)));
+  }
+  // 消すのと入れるのを、まとめて行う（途中で失敗しても、前の分が残る）
+  await db.batch([db.delete(sharedWords).where(eq(sharedWords.install, install)), ...inserts]);
+  return c.body(null, 204);
 });
 
 /** 文字のやりとりの答え（OpenAI 互換） */

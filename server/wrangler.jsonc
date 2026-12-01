@@ -16,6 +16,10 @@
     }
   ],
   // コードごとの 1 分あたりの要求数（index.ts の relayCode）。根拠は DESIGN.md 17.2。場所ごとの近似の値
-  "ratelimits": [{ "name": "CODE_RATE", "namespace_id": "1006", "simple": { "limit": 600, "period": 60 } }]
+  "ratelimits": [
+    { "name": "CODE_RATE", "namespace_id": "1006", "simple": { "limit": 600, "period": 60 } },
+    // 用語の共有（v2.ts の /words）。コードが要らない口なので、同じ所からの数を限る。アプリは、変えて少し待ってから 1 回だけ送る
+    { "name": "WORDS_RATE", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } }
+  ]
   // SHARE_KEY（キーを暗号化する鍵）は `wrangler secret put SHARE_KEY` で入れる
 }

@@ -34,6 +34,10 @@ const STANDARD: &[(&str, &str, &str)] = &[
 
 /// 自分で足せる言葉の数（用語のヒントには上限があるので、増やしすぎない）
 pub const MAX_WORDS: usize = 100;
+/// 切れる標準の用語の数（標準の用語は数十個。サーバーが受ける数と同じ。DESIGN.md 8.7）
+const MAX_OFF: usize = 100;
+/// 1 つの言葉の書き方の数（言語の数。操作パネルは 2 つまで入れる。サーバーが受ける数と同じ）
+const MAX_NAMES: usize = 8;
 /// 言葉の長さ（字）。1 字の言葉は、字幕の中で探さない（`decide.rs` の `index`）
 const NAME_CHARS: std::ops::RangeInclusive<usize> = 2..=40;
 
@@ -87,8 +91,8 @@ pub fn sanitized(words: Vec<Word>) -> Result<Vec<Word>, String> {
             .map(|(lang, name)| (lang.clone(), name.trim().to_owned()))
             .filter(|(_, name)| !name.is_empty())
             .collect();
-        if names.is_empty() {
-            return Err("a term needs a name".into());
+        if names.is_empty() || names.len() > MAX_NAMES {
+            return Err(format!("a term needs 1 to {MAX_NAMES} names"));
         }
         if let Some(name) =
             (names.values()).find(|name| !NAME_CHARS.contains(&name.chars().count()))
@@ -105,7 +109,17 @@ pub fn sanitized(words: Vec<Word>) -> Result<Vec<Word>, String> {
 /// 切った標準の用語の参照を整える（同じものは 1 つに）
 pub fn sanitized_off(off: Vec<String>) -> Result<Vec<String>, String> {
     let off: BTreeSet<String> = off.into_iter().collect();
-    match off.iter().find(|r| !r.starts_with("term:") || r.len() > 64) {
+    if off.len() > MAX_OFF {
+        return Err(format!("too many terms switched off (at most {MAX_OFF})"));
+    }
+    // 用語の id は、英字と数字（`reference`）
+    let valid = |reference: &str| {
+        reference.strip_prefix("term:").is_some_and(|id| {
+            (1..=59).contains(&id.len())
+                && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        })
+    };
+    match off.iter().find(|reference| !valid(reference)) {
         Some(bad) => Err(format!("bad term reference: {bad:?}")),
         None => Ok(off.into_iter().collect()),
     }
@@ -250,6 +264,8 @@ mod tests {
         ];
         assert!(sanitized(twice).is_err());
         assert!(sanitized_off(vec!["hero:1".into()]).is_err());
+        assert!(sanitized_off(vec!["term:".into()]).is_err());
+        assert!(sanitized_off(vec!["term:a b".into()]).is_err());
         assert_eq!(
             sanitized_off(vec!["term:farm".into(), "term:farm".into()])
                 .unwrap()
