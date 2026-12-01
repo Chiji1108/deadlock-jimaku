@@ -49,6 +49,8 @@ pub struct Settings {
     pub words: Vec<Word>,
     /// 切ってある標準の用語の参照（`term:{id}`）
     pub words_off: Vec<String>,
+    /// 自分で足した用語と、切った標準の用語を、開発者のサーバーに送って、標準の用語の改善に協力する（DESIGN.md 8.7）
+    pub share_words: bool,
     /// PC の中の AI に使わせる GPU の名前。None なら自動（内蔵でない GPU を優先。DESIGN.md 9.11）
     #[ts(optional)]
     pub local_gpu: Option<String>,
@@ -1398,6 +1400,7 @@ impl Default for Settings {
             people: Vec::new(),
             words: Vec::new(),
             words_off: Vec::new(),
+            share_words: false,
             local_gpu: None,
             translate_to: vec!["en".into()],
             deadlock_mode: true,
@@ -1674,6 +1677,7 @@ impl Settings {
         if let Some(off) = patch.words_off {
             next.words_off = vocabulary::sanitized_off(off)?;
         }
+        next.share_words = patch.share_words.unwrap_or(next.share_words);
         if let Some(gpu) = patch.local_gpu {
             next.local_gpu = Some(gpu).filter(|g| !g.is_empty());
         }
@@ -1801,6 +1805,8 @@ pub struct SettingsPatch {
     pub words: Option<Vec<Word>>,
     #[ts(optional)]
     pub words_off: Option<Vec<String>>,
+    #[ts(optional)]
+    pub share_words: Option<bool>,
     #[ts(optional)]
     pub translate_to: Option<Vec<LangCode>>,
     #[ts(optional)]

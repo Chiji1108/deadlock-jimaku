@@ -10,6 +10,8 @@ export interface Env extends BetaEnv {
   SHARE_KEY: string;
   /** コードごとの 1 分あたりの要求数の上限（値は wrangler.jsonc。DESIGN.md 17.2） */
   CODE_RATE: RateLimit;
+  /** 用語の共有（/v2/words）の、同じ所からの 1 分あたりの要求数の上限（値は wrangler.jsonc。DESIGN.md 8.7） */
+  WORDS_RATE: RateLimit;
 }
 
 export type App = { Bindings: Env; Variables: { db: Db } };

@@ -51,6 +51,10 @@ words: Array<Word>,
  */
 wordsOff: Array<string>, 
 /**
+ * 自分で足した用語と、切った標準の用語を、開発者のサーバーに送って、標準の用語の改善に協力する（DESIGN.md 8.7）
+ */
+shareWords: boolean, 
+/**
  * PC の中の AI に使わせる GPU の名前。None なら自動（内蔵でない GPU を優先。DESIGN.md 9.11）
  */
 localGpu?: string, 

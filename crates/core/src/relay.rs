@@ -201,6 +201,19 @@ pub async fn models(api: &str) -> reqwest::Result<BTreeMap<String, ServerModel>>
         .await
 }
 
+/// 共有する用語を送る（DESIGN.md 8.7）。コードは要らない。サーバーは、その番号の分を、送ったもので入れ替える
+pub async fn share_words(api: &str, shared: &impl Serialize) -> reqwest::Result<()> {
+    crate::http()
+        .put(format!("{}/words", Server::base(api)))
+        .header(reqwest::header::USER_AGENT, app())
+        .timeout(TIMEOUT)
+        .json(shared)
+        .send()
+        .await?
+        .error_for_status()?;
+    Ok(())
+}
+
 /// 動いていない字幕を始めるときに、コードがまだ使えるか確かめる
 pub async fn check_code(api: &str, code: &str) -> Result<(), TranscriptionError> {
     match code_status(api, code).await {

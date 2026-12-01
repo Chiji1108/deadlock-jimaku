@@ -113,3 +113,21 @@ export const tasks = sqliteTable("tasks", {
   model: text().notNull(),
   enabled: integer({ mode: "boolean" }).notNull().default(true),
 });
+
+/**
+ * 共有された用語（DESIGN.md 8.7）。「用語を送って協力する」を選んだ人のアプリが送る、自分で足した用語（`added`）と、
+ * 切った標準の用語（`off`）。標準の用語の一覧を手で直すときの材料にする。誰のものかは持たない: `install` はアプリが作る
+ * でたらめな番号で、コードとも IP アドレスとも結びつけない。同じ人の分をまとめて入れ替える・消すためだけに使う
+ */
+export const sharedWords = sqliteTable(
+  "shared_words",
+  {
+    install: text().notNull(),
+    kind: text({ enum: ["added", "off"] }).notNull(),
+    /** `added` は言語ごとの書き方の JSON（言語の順に並べる。`{"en":"Gank","ja":"ガンク"}`）。`off` は用語の参照（`term:farm`） */
+    word: text().notNull(),
+    /** 最後に送られた日（UTC の "2026-12-01"） */
+    day: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.install, t.kind, t.word] }), index("shared_words_word").on(t.kind, t.word)],
+);

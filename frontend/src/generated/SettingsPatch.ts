@@ -23,7 +23,7 @@ localGpu?: string,
 /**
  * 人の辞書の全体（差し替える）
  */
-people?: Array<Person>, words?: Array<Word>, wordsOff?: Array<string>, translateTo?: Array<string>, deadlockMode?: boolean, 
+people?: Array<Person>, words?: Array<Word>, wordsOff?: Array<string>, shareWords?: boolean, translateTo?: Array<string>, deadlockMode?: boolean, 
 /**
  * 今の仕組みで作れない組み合わせは直して保存する
  */
