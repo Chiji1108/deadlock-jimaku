@@ -5,6 +5,7 @@ import { admin, type AdminEnv } from "./admin";
 import { network } from "./beta";
 import { codeByValue, day, open, type Db } from "./db";
 import { app, type Env } from "./index";
+import { NEW_SHARERS_PER_DAY } from "./v2";
 import { encrypt } from "./secrets";
 import { chat, openrouter, perplexity, qwen, qwenLive, wait } from "./upstream";
 
@@ -1155,6 +1156,20 @@ describe("shared terms (/v2/words)", () => {
     expect((await share({ install: me, words, off })).status).toBe(204);
     const { n } = (await env.DB.prepare("SELECT COUNT(*) AS n FROM shared_words").first<{ n: number }>())!;
     expect(n).toBe(200);
+  });
+
+  it("takes only so many new apps a day, and still lets the known ones change and leave", async () => {
+    expect((await share({ install: me, words: [gank], off: [] })).status).toBe(204);
+    await env.DB.prepare("UPDATE beta_grants SET count = ? WHERE place = 'words'").bind(NEW_SHARERS_PER_DAY).run();
+    const refused = await share({ install: you, words: [gank], off: [] });
+    expect([refused.status, refused.headers.get("X-Refusal")]).toEqual([429, "busy"]);
+    expect(await listed()).toMatchObject({ people: 1 });
+    expect((await share({ install: me, words: [], off: ["term:farm"] })).status).toBe(204);
+    expect(await listed()).toMatchObject({ people: 1, added: [], off: [{ reference: "term:farm" }] });
+    // 送ったことのない番号が空を送っても、数えない
+    expect((await share({ install: you, words: [], off: [] })).status).toBe(204);
+    expect((await share({ install: me, words: [], off: [] })).status).toBe(204);
+    expect(await listed()).toMatchObject({ people: 0 });
   });
 
   it("refuses what the app would not send, and too many requests from one place", async () => {

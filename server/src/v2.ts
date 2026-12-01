@@ -2,12 +2,12 @@
 // 断り方は、どの口も同じ（`refuse`）。使う人は、ベータのコード（この PC の印）で見分ける
 
 import { Hono } from "hono";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { betaClosed, betaMinVersion, betaProviders, betaRelayKeys, network, reserveBeta, settleBeta, type Work } from "./beta";
 import { appVersion, CODE_DAILY_USD, day, olderThan, refusal, seen, todayUsd, type Code } from "./db";
 import { language } from "./lang";
 import { tokensOf } from "./price";
-import { sharedWords } from "./schema";
+import { betaGrants, sharedWords } from "./schema";
 import { bearerCode, openrouterUsd, parsed, sent, usdOf, type App, type Ctx } from "./relay";
 import { allTasks, MAX_TRANSLATION_TOKENS, openTasks, taskOf, type Model, type TaskName } from "./tasks";
 import { chat, openrouter, perplexity, qwen, wait } from "./upstream";
@@ -306,8 +306,15 @@ v2.post("/transcribe", async (c) => {
 
 /** 用語の共有の本文の上限（文字数）。100 個の用語（1 つ 40 文字までの書き方がいくつか）で、これに届かない */
 const MAX_WORDS_BODY = 64_000;
-/** 1 人が送れる用語の数（アプリで足せる数と同じ）と、切った標準の用語の数 */
+/** 1 人が送れる用語の数と、切った標準の用語の数（どちらも、アプリが保存できる数と同じ） */
 const MAX_SHARED = 100;
+/**
+ * 1 日（UTC）に受ける、新しい番号の数。番号は誰でも作れるので、限らないと表がいくらでも大きくなる。
+ * 届いたら、新しい人だけをその日は断る（アプリは、あとで送り直す）。送ったことのある番号は、入れ替えも消すのもできる
+ */
+export const NEW_SHARERS_PER_DAY = 300;
+/** その日に受けた新しい番号を数える行（`beta_grants` の `place`。コードを出した数と同じ表で数える） */
+const NEW_SHARERS = "words";
 /** 1 つの用語の書き方の数（言語の数）と、書き方の長さ（文字数。アプリと同じ） */
 const MAX_NAMES = 8;
 const NAME_CHARS = { min: 2, max: 40 };
@@ -357,6 +364,18 @@ v2.put("/words", async (c) => {
   }
   const db = c.var.db;
   const today = day(Date.now());
+  const known = await db.select({ day: sharedWords.day }).from(sharedWords).where(eq(sharedWords.install, install)).limit(1).get();
+  if (!known) {
+    // 消すものがない
+    if (added.length + off.length === 0) return c.body(null, 204);
+    const counted = await db
+      .insert(betaGrants)
+      .values({ day: today, place: NEW_SHARERS, count: 1 })
+      .onConflictDoUpdate({ target: [betaGrants.day, betaGrants.place], set: { count: sql`${betaGrants.count} + 1` } })
+      .returning({ count: betaGrants.count })
+      .get();
+    if (counted.count > NEW_SHARERS_PER_DAY) return refuse(c, "busy");
+  }
   const rows = [
     ...[...new Set(added)].map((word) => ({ install, kind: "added" as const, word, day: today })),
     ...[...new Set(off)].map((word) => ({ install, kind: "off" as const, word, day: today })),

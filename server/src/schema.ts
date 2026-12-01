@@ -34,13 +34,16 @@ export const codeUsage = sqliteTable(
   (t) => [primaryKey({ columns: [t.codeId, t.month] })],
 );
 
-/** ベータのコードを出した数（DESIGN.md 17.2）。同じ所に出しすぎないために数える。古い日の行は使わない */
+/**
+ * ベータのコードを出した数（DESIGN.md 17.2）。同じ所に出しすぎないために数える。古い日の行は使わない。
+ * 用語の共有で受けた新しい番号の数（8.7）も、ここで数える（`place` が "words"）
+ */
 export const betaGrants = sqliteTable(
   "beta_grants",
   {
     /** UTC の "2026-11-11" */
     day: text().notNull(),
-    /** IP アドレス（IPv6 は先頭の 64 ビット）と日付のハッシュ（IP アドレスそのものは保存しない）。"*" はその日の合計 */
+    /** IP アドレス（IPv6 は先頭の 64 ビット）と日付のハッシュ（IP アドレスそのものは保存しない）。"*" はその日の合計、"words" は用語の共有の新しい番号 */
     place: text().notNull(),
     count: integer().notNull().default(0),
   },
