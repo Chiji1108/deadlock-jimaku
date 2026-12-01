@@ -13,16 +13,12 @@ pub struct Sources {
     pub units: BTreeMap<LangCode, Vec<ApiUnit>>,
 }
 
-/// 基本用語にするものの class_name（DESIGN.md 8.3）。全ヒーロー共通の動き、魂の壺、パトロン（ここまで `items`）と、
+/// 基本用語にするものの class_name（DESIGN.md 8.3）。パリィ、魂の壺、パトロン（ここまで `items`）と、
 /// 建物（`npc-units`）。API に「基本用語」の印がないので名指しする。名前は、言語ごとに API から取る。
-/// 「ソウル」は、名前だけの項目が API にないので載せない（「+N ソウル」の表示の一部としてしかない）
+/// 「ソウル」は、名前だけの項目が API にないので載せない（「+N ソウル」の表示の一部としてしかない）。
+/// 近接、ダッシュ、ジャンプ、スライディング、乗り越えは、ふつうの言葉なので載せない
 const TERMS: &[&str] = &[
     "citadel_ability_melee_parry",
-    "citadel_ability_melee_genericperson",
-    "citadel_ability_dash",
-    "citadel_ability_jump",
-    "citadel_ability_slide",
-    "citadel_ability_mantle",
     "ability_golden_idol",
     "citadel_ability_tier3boss_aoe_wave",
     "npc_boss_tier1",

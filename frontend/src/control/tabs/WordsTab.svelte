@@ -75,7 +75,7 @@
         ></Card.Title
       >
       <Card.Description>
-        聞き取ってほしい言葉を、そのままの書き方で入れます。略した言い方（「リジュビ」など）は、別の言葉として足してください
+        聞き取ってほしい言葉を、そのままの書き方で入れます。略した言い方は、別の言葉として足してください
       </Card.Description>
     </Card.Header>
     <Card.Content class="flex flex-col gap-2">
