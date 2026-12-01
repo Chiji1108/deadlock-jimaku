@@ -4,7 +4,7 @@
 //! 用語の辞書に基本用語（`EntityKind::Term`）として足す（`apply`）。そうすると、文字起こしへのヒントと、
 //! 翻訳での書き方（その言語の名前に置き換える）が、API から取った基本用語と同じ仕組みで効く。
 //! 別名は持たせない。聞き取りたいのは書いてある言葉そのもので、言い換えを当てると、関係ない文で引っかかる。
-//! 略した言い方（「リジュビ」）は、同じ英語に当たる別の 1 行として書く
+//! 略した言い方は、同じ英語に当たる別の 1 行として書く
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,13 +23,10 @@ const STANDARD: &[(&str, &str, &str)] = &[
     ("gank", "Gank", "ガンク"),
     ("roam", "Roam", "ローム"),
     ("jungle", "Jungle", "ジャングル"),
-    ("heavymelee", "Heavy Melee", "ヘビーメレー"),
-    ("lightmelee", "Light Melee", "ライトメレー"),
     ("zipline", "Zipline", "ジップライン"),
     ("trooper", "Trooper", "トルーパー"),
     ("midboss", "Mid Boss", "ミッドボス"),
     ("rejuvenator", "Rejuvenator", "リジュビネーター"),
-    ("rejuv", "Rejuvenator", "リジュビ"),
 ];
 
 /// 自分で足せる言葉の数（用語のヒントには上限があるので、増やしすぎない）
@@ -223,8 +220,6 @@ mod tests {
         );
         // 名前のない言語は、英語で埋める
         assert_eq!(deny.names["ko"], "Deny");
-        // 略した言い方は、同じ英語に当たる別の言葉
-        assert_eq!(glossary.entities["term:rejuv"].names["en"], "Rejuvenator");
         // 自分の言葉に英語がなければ、ある書き方で埋める
         assert_eq!(glossary.entities["term:a1"].names["en"], "ねこ船長");
         // 一覧に出すのは、標準の用語だけ
