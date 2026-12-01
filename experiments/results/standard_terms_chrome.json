@@ -1,0 +1,506 @@
+[
+ {
+  "term": "ADS",
+  "text": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+  "without": {
+   "en": "If you shoot while ADS, the bullets will come together after all.",
+   "ru": "Если вы снимаете во время рекламы, пули в конце концов соберутся."
+  },
+  "with": {
+   "en": "If you shoot while ADS, the bullets will come together after all.",
+   "ru": "Если вы снимаете во время рекламы, пули в конце концов соберутся."
+  }
+ },
+ {
+  "term": "ADS",
+  "text": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+  "without": {
+   "en": "This hero's ads is slow, so it's hard to get close.",
+   "ru": "Реклама этого героя медленная, поэтому трудно сблизиться."
+  },
+  "with": {
+   "en": "This hero's ads is slow, so it's hard to get close.",
+   "ru": "Реклама этого героя медленная, поэтому трудно сблизиться."
+  }
+ },
+ {
+  "term": "ファーム",
+  "text": "ちょっと押されてるから、いったんファームして立て直そう。",
+  "without": {
+   "en": "It's being pushed a bit, so let's start the farm and rebuild it.",
+   "ru": "Его немного толкают, так что давайте начнем ферму и восстановим ее."
+  },
+  "with": {
+   "en": "It's being pushed a bit, so let's FARM and rebuild it.",
+   "ru": "Его немного толкают, так что давайте фармить и перестраивать его."
+  }
+ },
+ {
+  "term": "ファーム",
+  "text": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+  "without": {
+   "en": "The opponent's Hayes has been on the farm for a long time and it doesn't come out at all.",
+   "ru": "Хейс соперника долгое время находится на ферме, и он вообще не выходит."
+  },
+  "with": {
+   "en": "The opponent's Hayes has been FARM all the time and it doesn't come out at all.",
+   "ru": "Хейс противника все время был на ферме, и он вообще не выходит."
+  }
+ },
+ {
+  "term": "ディナイ",
+  "text": "うわ、今のソウル全部ディナイされたんだけど。",
+  "without": {
+   "en": "Wow, all of my current Seoul has gone out.",
+   "ru": "Вау, все мои нынешние Сеула вышли из строя."
+  },
+  "with": {
+   "en": "Wow, all of my current Seoul has been deny.",
+   "ru": "Вау, все мои нынешние Сеула отрицались."
+  }
+ },
+ {
+  "term": "ディナイ",
+  "text": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+  "without": {
+   "en": "In the lane, it's important to get a deina properly.",
+   "ru": "В переулке важно правильно получить дейну."
+  },
+  "with": {
+   "en": "It's important to get a deny properly in the lane.",
+   "ru": "Важно правильно получить отказ в переулке."
+  }
+ },
+ {
+  "term": "ガンク",
+  "text": "黄色レーンにガンク行くわ、合わせてくれ。",
+  "without": {
+   "en": "I'm going to the yellow lane, go for it, match it.",
+   "ru": "Я иду на желтую полосу, пойду на это, сопоставим."
+  },
+  "with": {
+   "en": "I'm going to GANK in the yellow lane, please match it.",
+   "ru": "Я собираюсь ганка на желтой полосе, пожалуйста, сопоставьте это."
+  }
+ },
+ {
+  "term": "ガンク",
+  "text": "やばい、後ろからガンク来てる、逃げて逃げて。",
+  "without": {
+   "en": "Oh my God, there's a gank coming from behind, run away and run away.",
+   "ru": "Боже мой, сзади идет ганк, убегай и убегай."
+  },
+  "with": {
+   "en": "Oh no, gank is coming from behind, run away and run away.",
+   "ru": "О нет, Ганк идет сзади, убегает и убегает."
+  }
+ },
+ {
+  "term": "ローム",
+  "text": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+  "without": {
+   "en": "The lanes are winning, so let's go to Rome now and go to help others.",
+   "ru": "Дорожки выигрывают, так что давайте сейчас поедем в Рим и пойдем помогать другим."
+  },
+  "with": {
+   "en": "I've won the lane, so let's roam now and go to help others.",
+   "ru": "Я выиграл дорожку, так что давайте сейчас бродить и пойдем помогать другим."
+  }
+ },
+ {
+  "term": "ローム",
+  "text": "相手のサポートがロームしてるっぽい、ミニマップ見といて。",
+  "without": {
+   "en": "Look at the minimap that seems to be the opponent's support is roaming.",
+   "ru": "Посмотрите на миникарту, которая, кажется, поддерживает оппонента."
+  },
+  "with": {
+   "en": "Look at the mini map that seems to be ROAM with the support of the other party.",
+   "ru": "Взгляните на мини-карту, которая, кажется, бродит с поддержкой другой стороны."
+  }
+ },
+ {
+  "term": "ジャングル",
+  "text": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+  "without": {
+   "en": "If you push the lane, go around the jungle and earn Seoul.",
+   "ru": "Если вы толкаете дорожку, обойдите джунгли и заработайте Сеул."
+  },
+  "with": {
+   "en": "If you push the lane, go around the jungle and earn Seoul.",
+   "ru": "Если вы толкаете дорожку, обойдите джунгли и заработайте Сеул."
+  }
+ },
+ {
+  "term": "ジャングル",
+  "text": "敵のジャングルに入るのは、ちょっと危ないかな。",
+  "without": {
+   "en": "It's a bit dangerous to enter the enemy's jungle.",
+   "ru": "Немного опасно входить во вражеские джунгли."
+  },
+  "with": {
+   "en": "It's a bit dangerous to enter the enemy's Jungle.",
+   "ru": "Немного опасно входить во вражеские джунгли."
+  }
+ },
+ {
+  "term": "ジップライン",
+  "text": "ジップライン乗って、急いで戻るわ。",
+  "without": {
+   "en": "I'll get on the zipline and get back in a hurry.",
+   "ru": "Я выйду на зиплайн и вернусь в спешке."
+  },
+  "with": {
+   "en": "I'll get on the ZIPLINE and get back in a hurry.",
+   "ru": "Я выйду на зиплайн и вернусь в спешке."
+  }
+ },
+ {
+  "term": "ジップライン",
+  "text": "あ、ジップライン乗ってるところを撃ち落とされた。",
+  "without": {
+   "en": "Ah, I was shot down while riding the zipline.",
+   "ru": "Ах, меня застрелили во время езды по зиплайну."
+  },
+  "with": {
+   "en": "Ah, I was shot down while I was riding a ZIPLINE.",
+   "ru": "Ах, меня застрелили, пока ехал на зиплайне."
+  }
+ },
+ {
+  "term": "トルーパー",
+  "text": "トルーパーが来るまで、ここで待っとこう。",
+  "without": {
+   "en": "Let's wait here until the trooper arrives.",
+   "ru": "Подождем здесь, пока не приедет солдат."
+  },
+  "with": {
+   "en": "Let's wait here until Trooper comes.",
+   "ru": "Подождем здесь, пока не придет Держатель."
+  }
+ },
+ {
+  "term": "トルーパー",
+  "text": "先にトルーパー処理しないと、タワー殴れないよ。",
+  "without": {
+   "en": "If you don't handle the trooper first, you can't hit the tower.",
+   "ru": "Если вы сначала не справитесь с солдатом, вы не можете попасть в башню."
+  },
+  "with": {
+   "en": "If you don't treat Trooper first, you can't hit the tower.",
+   "ru": "Если вы сначала не лечите Десантника, вы не можете попасть в башню."
+  }
+ },
+ {
+  "term": "ミッドボス",
+  "text": "今なら人数有利だし、ミッドボス行けるんじゃない。",
+  "without": {
+   "en": "Right now, the number of people has an advantage, and you can't go to the mid-boss.",
+   "ru": "Прямо сейчас у количества людей есть преимущество, и вы не можете пойти на середину босса."
+  },
+  "with": {
+   "en": "Right now, the number of people has an advantage, and you can't go to Mid Boss.",
+   "ru": "Прямо сейчас количество людей имеет преимущество, и вы не можете перейти к среднему боссу."
+  }
+ },
+ {
+  "term": "ミッドボス",
+  "text": "やばい、ミッドボス取られそう、誰か止めに行って。",
+  "without": {
+   "en": "Oh my God, I think I'll get a mid-boss, someone go to stop me.",
+   "ru": "Боже мой, я думаю, что я получу мид-босса, кто-нибудь пойдет, чтобы остановить меня."
+  },
+  "with": {
+   "en": "Oh my god, I think I'll get Mid Boss, someone go to stop me.",
+   "ru": "Боже мой, я думаю, что я найду середину босса, кто-нибудь пойдет, чтобы остановить меня."
+  }
+ },
+ {
+  "term": "リジュビネーター",
+  "text": "リジュビネーター取ったから、このまま押し切ろう。",
+  "without": {
+   "en": "I've taken the rejuvenator, so let's just push it out.",
+   "ru": "Взял омоложение, так что давайте просто вытолкнем его."
+  },
+  "with": {
+   "en": "I've taken the Rejuvenator, so let's just push it.",
+   "ru": "Взял омоложение, так что давайте просто толкаем его."
+  }
+ },
+ {
+  "term": "リジュビネーター",
+  "text": "相手がリジュビネーター持ってるから、今は戦わないほうがいい。",
+  "without": {
+   "en": "Since the opponent has a rejuvenator, it's better not to fight now.",
+   "ru": "Поскольку у противника есть омоложение, лучше не сражаться сейчас."
+  },
+  "with": {
+   "en": "Since the opponent has a Rejuvenator, it's better not to fight now.",
+   "ru": "Поскольку у противника есть омоложение, лучше не сражаться сейчас."
+  }
+ },
+ {
+  "term": "パリィ",
+  "text": "今のパリィ、完璧に決まったでしょ。",
+  "without": {
+   "en": "Parry is now perfectly decided, isn't it?",
+   "ru": "Парри теперь идеально решен, не так ли?"
+  },
+  "with": {
+   "en": "The current PARRY has been decided perfectly, isn't it?",
+   "ru": "Нынешнее парирование было решено идеально, не так ли?"
+  }
+ },
+ {
+  "term": "パリィ",
+  "text": "あー、パリィ読まれて逆にやられた。",
+  "without": {
+   "en": "Ah, Parry was read and it was done the other way around.",
+   "ru": "Ах, парри прочитали, и это было сделано наоборот."
+  },
+  "with": {
+   "en": "Ah, Parry was read and it was done the other way around.",
+   "ru": "Ах, парри прочитали, и это было сделано наоборот."
+  }
+ },
+ {
+  "term": "魂の壺",
+  "text": "魂の壺が落ちてるから、誰か運んでくれない。",
+  "without": {
+   "en": "Because the pot of the soul is falling, no one will carry it.",
+   "ru": "Поскольку горшок души падает, его никто не будет нести."
+  },
+  "with": {
+   "en": "Because SOUL URN is down, no one will carry it.",
+   "ru": "Поскольку урна души вниз, никто не будет ее нести."
+  }
+ },
+ {
+  "term": "魂の壺",
+  "text": "今のうちに魂の壺を届けて、差をつけよう。",
+  "without": {
+   "en": "Let's make a difference by delivering the pot of the soul now.",
+   "ru": "Давайте сделаем разницу, доставив горшок души сейчас."
+  },
+  "with": {
+   "en": "Let's make a difference by delivering SOUL URN now.",
+   "ru": "Давайте изменим ситуацию, доставив урну души сейчас."
+  }
+ },
+ {
+  "term": "パトロン",
+  "text": "あとはパトロンを削り切るだけだ、みんな集まって。",
+  "without": {
+   "en": "All that's left is to cut off the patrons, everyone get together.",
+   "ru": "Осталось только отрезать покровителей, все собираются вместе."
+  },
+  "with": {
+   "en": "All that's left to do is scrape off PATRON, everyone get together.",
+   "ru": "Остается только соскребать патрона, все собираются вместе."
+  }
+ },
+ {
+  "term": "パトロン",
+  "text": "うちのパトロンが殴られてる、早く戻らないと。",
+  "without": {
+   "en": "Our patrons are being beaten, we have to come back soon.",
+   "ru": "Наших покровителей бьют, мы должны вернуться в ближайшее время."
+  },
+  "with": {
+   "en": "Our PATRON is being beaten, we have to come back soon.",
+   "ru": "Наш покровитель побежден, мы должны вернуться в ближайшее время."
+  }
+ },
+ {
+  "term": "ガーディアン",
+  "text": "まずは相手のガーディアンを折りたいね。",
+  "without": {
+   "en": "First of all, I want to break the opponent's Guardian.",
+   "ru": "Прежде всего, я хочу сломить опекуна противника."
+  },
+  "with": {
+   "en": "First of all, I want to fold the opponent's Guardian.",
+   "ru": "Прежде всего, я хочу сложить оппонента оппонента."
+  }
+ },
+ {
+  "term": "ガーディアン",
+  "text": "ガーディアンの下で戦えば、こっちが有利だから。",
+  "without": {
+   "en": "If you fight under the Guardian, this is your advantage.",
+   "ru": "Если вы сражаетесь под опекой, это ваше преимущество."
+  },
+  "with": {
+   "en": "If you fight under Guardian, this is your advantage.",
+   "ru": "Если вы сражаетесь под опекой, это ваше преимущество."
+  }
+ },
+ {
+  "term": "ベース・ガーディアン",
+  "text": "ベース・ガーディアンが二体とも残ってるから、まだ大丈夫。",
+  "without": {
+   "en": "Both Bass Guardians are still there, so it's still okay.",
+   "ru": "Оба бас-хранителя все еще там, так что все еще в порядке."
+  },
+  "with": {
+   "en": "Both Base Guardians are still there, so it's still okay.",
+   "ru": "Оба базовых опекуна все еще там, так что все еще в порядке."
+  }
+ },
+ {
+  "term": "ベース・ガーディアン",
+  "text": "次はベース・ガーディアンを壊しに行こう。",
+  "without": {
+   "en": "Next, let's break the Base Guardian.",
+   "ru": "Далее, давайте сломаем базовую опеку."
+  },
+  "with": {
+   "en": "Next, let's go to destroy Base Guardian.",
+   "ru": "Далее, пойдем, чтобы уничтожить Базовый Страж."
+  }
+ },
+ {
+  "term": "ウォーカー",
+  "text": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+  "without": {
+   "en": "The purple lane walker has already been cut in half.",
+   "ru": "Purple Lane Walker уже разрезана пополам."
+  },
+  "with": {
+   "en": "The Walker in the purple lane has already been cut in half.",
+   "ru": "Ходоки на фиолетовой полосе уже разрезаны пополам."
+  }
+ },
+ {
+  "term": "ウォーカー",
+  "text": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+  "without": {
+   "en": "Watch out for the walker's stepping, don't get too close.",
+   "ru": "Остерегайтесь шага Уокера, не подходите слишком близко."
+  },
+  "with": {
+   "en": "Watch out for Walker's stepping, don't get too close.",
+   "ru": "Следите за шагом Уокера, не подходите слишком близко."
+  }
+ },
+ {
+  "term": "ヘッドショット",
+  "text": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+  "without": {
+   "en": "The headshots I've had now were really nice.",
+   "ru": "Выстрелы в голову, которые у меня были сейчас, были действительно хороши."
+  },
+  "with": {
+   "en": "The current headshot felt really good.",
+   "ru": "Текущий выстрел в голову чувствовал себя действительно хорошо."
+  }
+ },
+ {
+  "term": "リロード",
+  "text": "ちょっと待って、リロード中だから撃てない。",
+  "without": {
+   "en": "Wait a minute, I can't shoot because it's reloading.",
+   "ru": "Подождите минутку, я не могу стрелять, потому что он перезагружается."
+  },
+  "with": {
+   "en": "Wait a minute, I can't shoot because it's reloading.",
+   "ru": "Подождите минутку, я не могу стрелять, потому что он перезагружается."
+  }
+ },
+ {
+  "term": "リコイル",
+  "text": "この銃、リコイルがきつくて全然当たらないんだよな。",
+  "without": {
+   "en": "This gun has a tight recoil and doesn't hit at all.",
+   "ru": "У этого ружья сильная отдача и вообще не бьет."
+  },
+  "with": {
+   "en": "This gun has a tight Recoil and doesn't hit at all.",
+   "ru": "У этого ружья сильная отдача и вообще не бьет."
+  }
+ },
+ {
+  "term": "腰撃ち",
+  "text": "近いときは、腰撃ちのほうが当てやすいよ。",
+  "without": {
+   "en": "When it's close, it's easier to hit the hips.",
+   "ru": "Когда он рядом, легче ударить по бедрам."
+  },
+  "with": {
+   "en": "When it's close, it's easier to hit with Hip Fire.",
+   "ru": "Когда он близко, его легче ударить по бедра."
+  }
+ },
+ {
+  "term": "決め撃ち",
+  "text": "そこの角、決め撃ちしたら当たったわ。",
+  "without": {
+   "en": "I hit the corner there when I decided to hit it.",
+   "ru": "Я попал в угол, когда решил ударить его."
+  },
+  "with": {
+   "en": "I hit the corner there when I prefire.",
+   "ru": "Я попал в угол там, когда я предварительно стреляю."
+  }
+ },
+ {
+  "term": "裏取り",
+  "text": "ヘイズが裏取りしてきてる、後ろ気をつけて。",
+  "without": {
+   "en": "Hayes is backing up, watch your back.",
+   "ru": "Хейс отступает, следите за своей спиной."
+  },
+  "with": {
+   "en": "Hayes is flanking, watch your back.",
+   "ru": "Хейс фланг, следи за своей спиной."
+  }
+ },
+ {
+  "term": "射線",
+  "text": "ここは射線が通りすぎてて危ないから、下がろう。",
+  "without": {
+   "en": "It's dangerous because the line of fire is passing here, so let's go down.",
+   "ru": "Это опасно, потому что здесь проходит огненная линия, так что давайте спустимся."
+  },
+  "with": {
+   "en": "It's dangerous that LINE of SIGHT is passing by, so let's go down.",
+   "ru": "Опасно, что прямая линия зрения проходит мимо, так что пойдем вниз."
+  }
+ },
+ {
+  "term": "ハイグラ",
+  "text": "相手にハイグラ取られてるから、無理に行かないほうがいい。",
+  "without": {
+   "en": "It's better not to go forcibly because the opponent is taking high gras.",
+   "ru": "Лучше не ходить насильно, потому что противник снимает высокую гра."
+  },
+  "with": {
+   "en": "It's better not to go forcibly because the opponent has taken the HIGH GROUND.",
+   "ru": "Лучше не ехать насильно, потому что противник взял на себя высокие позиции."
+  }
+ },
+ {
+  "term": "ベイト",
+  "text": "今のは完全にベイトだった、釣られたわ。",
+  "without": {
+   "en": "This one was completely bait, I was caught.",
+   "ru": "Этот был полностью приманкой, меня поймали."
+  },
+  "with": {
+   "en": "This one was completely BAIT, I was caught.",
+   "ru": "Этот был полностью приманкой, меня поймали."
+  }
+ },
+ {
+  "term": "ラストヒット",
+  "text": "ラストヒットを落とさないように、落ち着いて撃とう。",
+  "without": {
+   "en": "Shoot calmly so as not to lose the last hit.",
+   "ru": "Стреляйте спокойно, чтобы не потерять последний удар."
+  },
+  "with": {
+   "en": "Shoot calmly so as not to drop the Last Hit.",
+   "ru": "Стреляйте спокойно, чтобы не бросить последний удар."
+  }
+ }
+]

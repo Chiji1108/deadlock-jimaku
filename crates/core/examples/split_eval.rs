@@ -14,6 +14,7 @@
 //!                     工程の名前（設定と同じ。`decisions+qwenMtFlash`、`jev+hyMt2`、`drexMax+hyMt2` など）
 //!     translate       正解の用語を `⟦英語名⟧` に置き換えた原文を訳すだけの問い合わせ（辞書の一覧は送らない）
 //!   `SPLIT_EVAL_ASSETS` で辞書の置き場所を替えられる（別名のキャッシュをアプリの置き場所に書かないとき）。
+//!   `SPLIT_EVAL_WORDS_OFF` に標準の用語の参照（`term:ads,term:farm`）を並べると、その用語を辞書から外して測る（DESIGN.md 8.6）
 //!   出力: experiments/results/split_eval.json（"MODE/MODEL" ごとに足す。同じものは置き換える）。
 //!   `summary.at` は測り終えた時刻（UNIX 秒）。translate の `summary.okBy` は、言語ごとの崩れなかった回数。
 //!   translate の `summary.shown` は、アプリが訳文から、渡した用語を全部出せた回数（`mt::shown_names`。括弧がなくても、
@@ -598,6 +599,10 @@ impl App {
     async fn new(root: std::path::PathBuf, openai: Access) -> anyhow::Result<Self> {
         let settings = Settings {
             translate_to: TARGETS.map(|(code, _)| code.to_owned()).to_vec(),
+            // 切っておく標準の用語（`term:ads,term:farm` の形）。用語を入れた場合と入れない場合を比べる
+            words_off: std::env::var("SPLIT_EVAL_WORDS_OFF")
+                .map(|off| off.split(',').map(str::to_owned).collect())
+                .unwrap_or_default(),
             ..Default::default()
         };
         let dir = std::env::temp_dir().join("split_eval_store");

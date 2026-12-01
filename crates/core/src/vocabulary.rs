@@ -15,6 +15,7 @@ use crate::types::{Entity, EntityKind, Glossary, LangCode};
 
 /// 標準で入れておく言葉（id、英語、日本語）。パッチで変わらない、ジャンルの言い方だけを書く。
 /// ふつうの言葉と重なるもの（プッシュ、ウェーブ、ビルド）は、関係ない文で当たるので載せない。
+/// 入れなくても聞き取れて訳せる言葉（ジャングル、ヘッドショット、リロード）も載せない（DESIGN.md 8.6 の実測）。
 /// 「ウルト」は、持ち主のスキルにする仕組みが別にある（`decide.rs`）
 const STANDARD: &[(&str, &str, &str)] = &[
     ("ads", "ADS", "ADS"),
@@ -22,11 +23,13 @@ const STANDARD: &[(&str, &str, &str)] = &[
     ("deny", "Deny", "ディナイ"),
     ("gank", "Gank", "ガンク"),
     ("roam", "Roam", "ローム"),
-    ("jungle", "Jungle", "ジャングル"),
     ("zipline", "Zipline", "ジップライン"),
     ("trooper", "Trooper", "トルーパー"),
     ("midboss", "Mid Boss", "ミッドボス"),
     ("rejuvenator", "Rejuvenator", "リジュビネーター"),
+    ("flank", "Flank", "裏取り"),
+    ("highground", "High Ground", "ハイグラ"),
+    ("hipfire", "Hip Fire", "腰撃ち"),
 ];
 
 /// 自分で足せる言葉の数（用語のヒントには上限があるので、増やしすぎない）
