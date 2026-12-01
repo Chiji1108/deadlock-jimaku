@@ -14,6 +14,7 @@ node_modules/
 # 文字起こしの測定のために作った合成音声
 /experiments/data/tts/
 /experiments/data/tts_tidy/
+/experiments/data/tts_standard_terms/
 
 # 補助プログラム（crates/sherpa。ワークスペースの外）のビルド成果物
 /crates/sherpa/target

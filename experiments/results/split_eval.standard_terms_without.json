@@ -1,0 +1,1407 @@
+{
+ "pipeline/pplxDecider+gemma26b": {
+  "summary": {
+   "at": 1796135470,
+   "runs": 84,
+   "ok": 67,
+   "failed": 1,
+   "medianMs": 1218,
+   "p90Ms": 2091,
+   "usd": 0.00204993298
+  },
+  "runs": [
+   {
+    "text": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+    "ms": 744,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Shooting while using ADS definitely makes the bullets more accurate.",
+     "ru": "Если стрелять с ADS, то кучность точно лучше."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+    "ms": 826,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Shooting while using ADS definitely makes the bullets more accurate, huh.",
+     "ru": "Если стрелять с ADS, разброс реально меньше становится."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+    "ms": 1286,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "This hero's ADS is so slow, they really struggle in close quarters.",
+     "ru": "У этого героя ADS слишком медленный, так что вблизи будет тяжеловато."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+    "ms": 1037,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "This hero's ADS is so slow, it's tough to play them up close.",
+     "ru": "У этого героя ADS слишком медленный, так что в ближнем бою ему будет тяжко."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ちょっと押されてるから、いったんファームして立て直そう。",
+    "ms": 653,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm getting pushed a bit, so I'm gonna go farm for a bit and reset.",
+     "ru": "Нас немного прижимают, так что пойду пока пофармлюсь, надо восстановиться."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ちょっと押されてるから、いったんファームして立て直そう。",
+    "ms": 1020,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm getting pushed a bit, so I'm gonna farm for a sec and reset.",
+     "ru": "Меня немного прижали, так что сейчас пофармлю и попытаюсь камбэкнуть."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+    "ms": 1867,
+    "ok": false,
+    "terms": [
+     [
+      "ヘイズ",
+      "hero:13"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "The enemy ⟦Haze⟧ has been just farming this whole time, hasn't popped up at all.",
+     "ru": "Вражеский ⟦Haze⟧, походу, весь в фарме, вообще не появляется."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+    "ms": 1431,
+    "ok": false,
+    "terms": [
+     [
+      "ヘイズ",
+      "hero:13"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "The enemy ⟦Haze⟧ has been farming forever, they're nowhere to be seen.",
+     "ru": "Вражеский ⟦Haze⟧ всё фармит и фармит, вообще не показывается."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "うわ、今のソウル全部ディナイされたんだけど。",
+    "ms": 1296,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Ugh, I just got all my Soul denied.",
+     "ru": "Ой, блин, мне сейчас все души заденаили."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "うわ、今のソウル全部ディナイされたんだけど。",
+    "ms": 1631,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Whoa, all those souls just got denied!",
+     "ru": "Оу, блин, мне сейчас все души заденаили."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+    "ms": 2993,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "You gotta make sure you're getting those denies in lane, you know?",
+     "ru": "В лайне важно не забывать вовремя делать deny."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+    "ms": 1527,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "It's super important to make sure you're getting those denies in lane, you know?",
+     "ru": "В лайне же главное — не забывать про ディナイ."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "黄色レーンにガンク行くわ、合わせてくれ。",
+    "ms": 985,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm gonna gank Yellow lane, follow me.",
+     "ru": "Погнал ганкать на жёлтую линию, подстрахуйте!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "黄色レーンにガンク行くわ、合わせてくれ。",
+    "ms": 883,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm gonna gank yellow lane, so follow up for me.",
+     "ru": "Пойду на ганк на жёлтую линию, подстройтесь."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "やばい、後ろからガンク来てる、逃げて逃げて。",
+    "ms": 635,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Oh crap, I'm getting ganked from behind, gotta run, gotta run!",
+     "ru": "Жесть, сзади ганк, валим, валим!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "やばい、後ろからガンク来てる、逃げて逃げて。",
+    "ms": 671,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Oh crap, I'm getting ganked from behind! Run, run, run!",
+     "ru": "Жесть, сзади ганк, валим-валим!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+    "ms": 779,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm winning lane, so it's time to roam and help the others.",
+     "ru": "Линия выигрышная, так что пора уже по роумингу пойти и на подмогу остальным прийти."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+    "ms": 3185,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm winning lane, so I'm gonna start roaming and help out elsewhere.",
+     "ru": "В линии я доминирую, так что пора потихоньку роумить и помогать остальным."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "相手のサポートがロームしてるっぽい、ミニマップ見といて。",
+    "ms": 1518,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Looks like their support is roaming, keep an eye on the minimap.",
+     "ru": "Похоже, вражеский саппорт в роуме, чекайте миникарту."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "相手のサポートがロームしてるっぽい、ミニマップ見といて。",
+    "ms": 723,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Looks like their support is roaming, keep an eye on the minimap.",
+     "ru": "Похоже, саппорт противника роумит, чекайте миникарту."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+    "ms": 839,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Once I push the lane, I'll rotate through the jungle and farm some souls.",
+     "ru": "Запушим линию, пойдём в лес души нафармим."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+    "ms": 669,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Once we push the lane, let's rotate to the jungle and farm some souls.",
+     "ru": "Запушим линию, а потом в джангл, наберем душ."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "敵のジャングルに入るのは、ちょっと危ないかな。",
+    "ms": 588,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Entering their jungle might be a bit risky.",
+     "ru": "Залезать в их джунгли — это, пожалуй, слишком рискованно."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "敵のジャングルに入るのは、ちょっと危ないかな。",
+    "ms": 896,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Going into their jungle might be a bit risky.",
+     "ru": "Залезать в чужой джунгл — это, пожалуй, слишком рискованно."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ジップライン乗って、急いで戻るわ。",
+    "ms": 3786,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm gonna hop on the ジップライン and rush back.",
+     "ru": "Прыгаю на ジップライン, попробую поскорее вернуться."
+    },
+    "problems": {
+     "en": [
+      "japanese"
+     ],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "ジップライン乗って、急いで戻るわ。",
+    "ms": 703,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'm gonna hop on the ジップライン and rush back.",
+     "ru": "Прыгну на ジップライン и быстро назад."
+    },
+    "problems": {
+     "en": [
+      "japanese"
+     ],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "あ、ジップライン乗ってるところを撃ち落とされた。",
+    "ms": 903,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Ah, I just got shot off the zipline.",
+     "ru": "А, меня сбили, пока я на ジップライン ехал."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "あ、ジップライン乗ってるところを撃ち落とされた。",
+    "ms": 1156,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Ah, I just got shot down while on the zipline.",
+     "ru": "А, меня подстрелили прямо на ジップライン."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "トルーパーが来るまで、ここで待っとこう。",
+    "ms": 1535,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Let's just camp here until the Troopers show up.",
+     "ru": "Подождем здесь, пока Trooper не придут."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "トルーパーが来るまで、ここで待っとこう。",
+    "ms": 1839,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Let's just hang out here until the Trooper shows up.",
+     "ru": "Подождем здесь, пока Труперы не придут."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "先にトルーパー処理しないと、タワー殴れないよ。",
+    "ms": 1218,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "If you don't clear the Troopers first, you won't be able to hit the tower.",
+     "ru": "Сначала надо トルーパー зачистить, а то башню не получится пробить."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "先にトルーパー処理しないと、タワー殴れないよ。",
+    "ms": 724,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "We gotta clear the Troopers first, otherwise we can't hit the tower.",
+     "ru": "Сначала надо зачистить トルーパー, а то по башне не ударишь."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "今なら人数有利だし、ミッドボス行けるんじゃない。",
+    "ms": 782,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "We've got the numbers advantage right now, so we can probably take mid boss.",
+     "ru": "Сейчас нас численно больше, так что можем пойти на ミッドボス."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "今なら人数有利だし、ミッドボス行けるんじゃない。",
+    "ms": 1275,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "We've got the numbers advantage right now, so we should be able to hit mid boss.",
+     "ru": "Сейчас у нас численное преимущество, так что можем идти на ミッドボス."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "やばい、ミッドボス取られそう、誰か止めに行って。",
+    "ms": 1214,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Oh crap, they're about to take mid boss, someone go stop them!",
+     "ru": "Жесть, мид-босс сейчас улетит, годите его кто-нибудь!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "やばい、ミッドボス取られそう、誰か止めに行って。",
+    "ms": 2091,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Oh crap, they're about to take mid boss, someone go stop them!",
+     "ru": "Жесть, мид-босс сейчас улетит, кто-нибудь, сходите перехватите!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "リジュビネーター取ったから、このまま押し切ろう。",
+    "ms": 3629,
+    "ok": false,
+    "terms": [
+     [
+      "リジュビ",
+      "term:rejuv"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "Got ⟦Rejuvenator⟧, so let's just keep pushing through.",
+     "ru": "Взял ⟦Rejuvenator⟧, так что сейчас просто продавим их."
+    },
+    "problems": {
+     "en": [
+      "unknown: Rejuvenator"
+     ],
+     "ru": [
+      "unknown: Rejuvenator"
+     ]
+    }
+   },
+   {
+    "text": "リジュビネーター取ったから、このまま押し切ろう。",
+    "ms": 3050,
+    "ok": false,
+    "terms": [
+     [
+      "リジュビ",
+      "term:rejuv"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "Got ⟦Rejuvenator⟧, so let's just keep pushing through.",
+     "ru": "Взял ⟦Rejuvenator⟧, так что давайте сейчас просто напролом их продавим."
+    },
+    "problems": {
+     "en": [
+      "unknown: Rejuvenator"
+     ],
+     "ru": [
+      "unknown: Rejuvenator"
+     ]
+    }
+   },
+   {
+    "text": "相手がリジュビネーター持ってるから、今は戦わないほうがいい。",
+    "ms": 3460,
+    "ok": false,
+    "terms": [
+     [
+      "リジュビ",
+      "term:rejuv"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "The enemy's got ⟦Rejuvenator⟧, so we should probably avoid a fight for now.",
+     "ru": "У противника есть ⟦Rejuvenator⟧, так что сейчас лучше не ввязываться в бой."
+    },
+    "problems": {
+     "en": [
+      "unknown: Rejuvenator"
+     ],
+     "ru": [
+      "unknown: Rejuvenator"
+     ]
+    }
+   },
+   {
+    "text": "相手がリジュビネーター持ってるから、今は戦わないほうがいい。",
+    "ms": 2096,
+    "ok": false,
+    "terms": [
+     [
+      "リジュビ",
+      "term:rejuv"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "The enemy's got ⟦Rejuvenator⟧, so we should probably avoid a fight for now.",
+     "ru": "У него есть ⟦Rejuvenator⟧, так что сейчас лучше не врываться."
+    },
+    "problems": {
+     "en": [
+      "unknown: Rejuvenator"
+     ],
+     "ru": [
+      "unknown: Rejuvenator"
+     ]
+    }
+   },
+   {
+    "text": "今のパリィ、完璧に決まったでしょ。",
+    "ms": 619,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "That parry was absolute perfection, wasn't it?",
+     "ru": "Этот пари был просто идеальным, не?"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "今のパリィ、完璧に決まったでしょ。",
+    "ms": 611,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "That parry was frame perfect, wasn't it?",
+     "ru": "Этот пари был просто идеальным, зацени!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "あー、パリィ読まれて逆にやられた。",
+    "ms": 4004,
+    "error": "no en"
+   },
+   {
+    "text": "あー、パリィ読まれて逆にやられた。",
+    "ms": 1124,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Ah, he read my parry and got me instead.",
+     "ru": "А-а, он прочитал мой парирование и в итоге сам меня вынес."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "魂の壺が落ちてるから、誰か運んでくれない。",
+    "ms": 761,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "There's a Soul Urn on the ground, can someone please carry it?",
+     "ru": "Там Soul Urn лежит, может, кто-нибудь поднесет?"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "魂の壺が落ちてるから、誰か運んでくれない。",
+    "ms": 785,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "There's a 魂の壺 dropped here, can someone please carry it for me?",
+     "ru": "Там 魂の壺 на земле валяется, кто-нибудь, подтяните!"
+    },
+    "problems": {
+     "en": [
+      "japanese"
+     ],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "今のうちに魂の壺を届けて、差をつけよう。",
+    "ms": 1914,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I'll deliver the Soul Urn now and build up a lead.",
+     "ru": "Сейчас по-быстрому закину 魂の壺 и сделаю отрыв."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "今のうちに魂の壺を届けて、差をつけよう。",
+    "ms": 1994,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Gotta deliver 魂の壺 now and pull ahead.",
+     "ru": "Пока есть возможность, закину 魂の壺 и сделаю отрыв."
+    },
+    "problems": {
+     "en": [
+      "japanese"
+     ],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "あとはパトロンを削り切るだけだ、みんな集まって。",
+    "ms": 927,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Now we just gotta finish off Patron, everyone get in here!",
+     "ru": "Осталось только добить Patron, народ, подтягивайтесь!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "あとはパトロンを削り切るだけだ、みんな集まって。",
+    "ms": 686,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Now we just gotta finish off the Patron, everyone get in here!",
+     "ru": "Осталось только добить Patron, народ, подтягивайтесь!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "うちのパトロンが殴られてる、早く戻らないと。",
+    "ms": 1099,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "My patron is getting jumped, I gotta get back ASAP.",
+     "ru": "Моего патрона лупят, надо скорее возвращаться."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "うちのパトロンが殴られてる、早く戻らないと。",
+    "ms": 659,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "My patron's getting beat up, I gotta get back ASAP.",
+     "ru": "Моего патрона избивают, надо скорее возвращаться."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "まずは相手のガーディアンを折りたいね。",
+    "ms": 1854,
+    "ok": false,
+    "terms": [
+     [
+      "ガーディアン",
+      "item:857669956"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "First, I wanna pop their ⟦Guardian Ward⟧.",
+     "ru": "Для начала надо сбить их ⟦Guardian Ward⟧."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "まずは相手のガーディアンを折りたいね。",
+    "ms": 1592,
+    "ok": false,
+    "terms": [
+     [
+      "ガーディアン",
+      "item:857669956"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "First, I wanna break their ⟦Guardian Ward⟧.",
+     "ru": "Для начала надо снести их ⟦Guardian Ward⟧."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ガーディアンの下で戦えば、こっちが有利だから。",
+    "ms": 1891,
+    "ok": false,
+    "terms": [
+     [
+      "ガーディアン",
+      "item:857669956"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "We've got the advantage if we fight under ⟦Guardian Ward⟧.",
+     "ru": "Если будем биться под ⟦Guardian Ward⟧, нам будет проще."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ガーディアンの下で戦えば、こっちが有利だから。",
+    "ms": 1513,
+    "ok": false,
+    "terms": [
+     [
+      "ガーディアン",
+      "item:857669956"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "We've got the advantage if we fight under ⟦Guardian Ward⟧.",
+     "ru": "Если будем биться под ⟦Guardian Ward⟧, нам будет выгоднее."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ベース・ガーディアンが二体とも残ってるから、まだ大丈夫。",
+    "ms": 587,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Both ベース・ガーディアン are still up, so we're still good.",
+     "ru": "Оба ベース・ガーディан еще живы, так что пока всё ровно."
+    },
+    "problems": {
+     "en": [
+      "japanese"
+     ],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "ベース・ガーディアンが二体とも残ってるから、まだ大丈夫。",
+    "ms": 713,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Both Base Guardian are still up, so we're still good.",
+     "ru": "Обе Base Guardian на месте, так что пока всё норм."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "次はベース・ガーディアンを壊しに行こう。",
+    "ms": 797,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Next up, let's go wreck that Base Guardian.",
+     "ru": "Теперь пойдём ломать ベース・ガーディアン."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "次はベース・ガーディアンを壊しに行こう。",
+    "ms": 504,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Next, let's go take down the Base Guardian.",
+     "ru": "Так, теперь пойдём ломать Base Guardian."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+    "ms": 1530,
+    "ok": false,
+    "terms": [
+     [
+      "ウォーカー",
+      "item:865958998"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "The ⟦Veil Walker⟧ in the purple lane is already half health.",
+     "ru": "У ⟦Veil Walker⟧ на фиолетовой линии уже пол-хп осталось."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+    "ms": 1564,
+    "ok": false,
+    "terms": [
+     [
+      "ウォーカー",
+      "item:865958998"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "The ⟦Veil Walker⟧ in the purple lane is already half health!",
+     "ru": "У ⟦Veil Walker⟧ на фиолетовой линии уже хп на полхалки осталось."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+    "ms": 1614,
+    "ok": false,
+    "terms": [
+     [
+      "ウォーカー",
+      "item:865958998"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "Watch out for ⟦Veil Walker⟧'s stomp, don't get too close.",
+     "ru": "Следи за ⟦Veil Walker⟧, не подходи слишком близко к его 踏みつけ."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+    "ms": 1543,
+    "ok": false,
+    "terms": [
+     [
+      "ウォーカー",
+      "item:865958998"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "Watch out for ⟦Veil Walker⟧'s stomp, don't get too close.",
+     "ru": "Следи за ⟦Veil Walker⟧, не подходи слишком близко, чтобы под удар не попасть."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+    "ms": 1529,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "That headshot felt so damn good.",
+     "ru": "Этот хедшот был просто нереально кайфовым!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+    "ms": 1424,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "That headshot felt so freaking good.",
+     "ru": "Этот хедшот сейчас был просто максимально кайфовым."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ちょっと待って、リロード中だから撃てない。",
+    "ms": 1762,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Wait, wait, I'm reloading, I can't shoot!",
+     "ru": "Погоди, я перезаряжаюсь, не могу стрелять."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ちょっと待って、リロード中だから撃てない。",
+    "ms": 1403,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Hold up, I'm reloading, can't shoot!",
+     "ru": "Погоди, я перезаряжаюсь, не могу стрелять."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "この銃、リコイルがきつくて全然当たらないんだよな。",
+    "ms": 1436,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "This gun's recoil is insane, I can't hit anything.",
+     "ru": "У этой пушки отдача такая дикая, вообще не попадаю."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "この銃、リコイルがきつくて全然当たらないんだよな。",
+    "ms": 782,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "This gun has way too much recoil, I can't hit anything.",
+     "ru": "У этой пушки отдача такая жесткая, вообще не попадаю."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "近いときは、腰撃ちのほうが当てやすいよ。",
+    "ms": 692,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "When you're close up, hip-firing is way easier to hit.",
+     "ru": "Когда они близко, лучше стрелять с бедра — так проще попадать."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "近いときは、腰撃ちのほうが当てやすいよ。",
+    "ms": 894,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "When you're close up, hip-firing is actually easier to land.",
+     "ru": "Когда вплотную, проще из 腰撃ち попадать."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "そこの角、決め撃ちしたら当たったわ。",
+    "ms": 1430,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I hit it by pre-firing that corner.",
+     "ru": "Засел за углом, прописал по предустановке — и прямо в точку!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "そこの角、決め撃ちしたら当たったわ。",
+    "ms": 1502,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "I just pre-fired that corner and it actually hit.",
+     "ru": "Вон за тем углом зачекал — и прямо в точку!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ヘイズが裏取りしてきてる、後ろ気をつけて。",
+    "ms": 1527,
+    "ok": false,
+    "terms": [
+     [
+      "ヘイズ",
+      "hero:13"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "⟦Haze⟧ is flanking, watch your back!",
+     "ru": "⟦Haze⟧ заходит в спину, чекайте тыл."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ヘイズが裏取りしてきてる、後ろ気をつけて。",
+    "ms": 1385,
+    "ok": false,
+    "terms": [
+     [
+      "ヘイズ",
+      "hero:13"
+     ]
+    ],
+    "expected": [],
+    "translations": {
+     "en": "⟦Haze⟧ is flanking, watch your back.",
+     "ru": "⟦Haze⟧ заходит в спину, чекайте тыл!"
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ここは射線が通りすぎてて危ないから、下がろう。",
+    "ms": 945,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "The line of sight is too open here and it's dangerous, so let's back up.",
+     "ru": "Тут слишком открытая позиция, простреливается насквозь, так что давай отступать."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ここは射線が通りすぎてて危ないから、下がろう。",
+    "ms": 1062,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "The line of sight is way too open here, it's dangerous. Let's back off.",
+     "ru": "Тут слишком открытая линия огня, опасно, надо отходить."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "相手にハイグラ取られてるから、無理に行かないほうがいい。",
+    "ms": 804,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "They've got High Gear, so it's probably better not to force it.",
+     "ru": "У противника уже есть ハイグラ, так что лучше не лезть на рожон."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "相手にハイグラ取られてるから、無理に行かないほうがいい。",
+    "ms": 1275,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "They've got High Ground, so we shouldn't force it.",
+     "ru": "У них уже ハイグラ, так что лучше не лезть на рожон."
+    },
+    "problems": {
+     "en": [],
+     "ru": [
+      "japanese"
+     ]
+    }
+   },
+   {
+    "text": "今のは完全にベイトだった、釣られたわ。",
+    "ms": 1574,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "That was a total bait, I fell for it.",
+     "ru": "Это был чистый байт, я реально на это повёлся."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "今のは完全にベイトだった、釣られたわ。",
+    "ms": 1583,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "That was a total bait, I totally fell for it.",
+     "ru": "Это был чистый байт, я заглотил наживку."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ラストヒットを落とさないように、落ち着いて撃とう。",
+    "ms": 1123,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Don't miss your last hits, just stay calm and keep shooting.",
+     "ru": "Главное — не пропускать last hit, так что стреляем спокойно."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   },
+   {
+    "text": "ラストヒットを落とさないように、落ち着いて撃とう。",
+    "ms": 663,
+    "ok": true,
+    "terms": [],
+    "expected": [],
+    "translations": {
+     "en": "Don't miss your last hits, just stay calm and keep shooting.",
+     "ru": "Главное — не пропустить ластхит, так что стреляй спокойнее."
+    },
+    "problems": {
+     "en": [],
+     "ru": []
+    }
+   }
+  ]
+ }
+}

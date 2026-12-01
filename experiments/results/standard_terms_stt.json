@@ -1,0 +1,9610 @@
+{
+ "with": {
+  "gptTranscribe": {
+   "summary": {
+    "at": 1796134552,
+    "runs": 126,
+    "usd": 0.032795999999999985,
+    "model": "gpt-transcribe",
+    "terms": 126,
+    "termsWritten": 116,
+    "characters": 2649,
+    "characterErrors": 60,
+    "failed": 0,
+    "medianMs": 858,
+    "p90Ms": 1240
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったらジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ?",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "あー、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近いときは腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートはロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドコース行けるんじゃない?",
+     "missed": [
+      "ミッドボス"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ?",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリィ、読まれて逆にやられた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近いときは腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない?",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ?",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "あー、パリィ読まれて逆にやられた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ！ みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近いときは腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    }
+   ]
+  },
+  "grokVoiceTranscribe": {
+   "summary": {
+    "at": 1796134659,
+    "runs": 126,
+    "usd": 0.012146666666666632,
+    "model": "grok-voice-transcribe-2.0",
+    "terms": 126,
+    "termsWritten": 114,
+    "characters": 2649,
+    "characterErrors": 60,
+    "failed": 0,
+    "medianMs": 595,
+    "p90Ms": 792
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないなぁ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーンを仕切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近いときは、腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーンを押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ。読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近いときは、腰打ちのほうが当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ…ずっとファームしてて、全然出てこないなぁ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして、他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "あー、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない?",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近いときは腰打ちのほうが当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    }
+   ]
+  },
+  "qwenAudio": {
+   "summary": {
+    "at": 1796134819,
+    "runs": 126,
+    "usd": 0.0021902299999999944,
+    "model": "qwen-audio-3.1-asr-flash",
+    "terms": 126,
+    "termsWritten": 112,
+    "characters": 2649,
+    "characterErrors": 84,
+    "failed": 0,
+    "medianMs": 1015,
+    "p90Ms": 2640
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂のツボを届けて差をつけよう。",
+     "missed": [
+      "魂の壺"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから打てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はキツいんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど…",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ、合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ。みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手に灰燼取られてるから無理に行かない方がいい。",
+     "missed": [
+      "ハイグラ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった、釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はキツいんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ、合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "はぁ…パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ！みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って！リロード中だから撃てない！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    }
+   ]
+  },
+  "maiTranscribe2": {
+   "summary": {
+    "at": 1796134942,
+    "runs": 126,
+    "usd": 0.012146666666666632,
+    "model": "microsoft/mai-transcribe-2",
+    "terms": 126,
+    "termsWritten": 110,
+    "characters": 2649,
+    "characterErrors": 74,
+    "failed": 0,
+    "medianMs": 679,
+    "p90Ms": 963
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい！後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったらジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボス行けるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って。リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドコスいけるんじゃない？",
+     "missed": [
+      "ミッドボス"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ。読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って。リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボス行けるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ！みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    }
+   ]
+  }
+ },
+ "without": {
+  "gptTranscribe": {
+   "summary": {
+    "at": 1796134550,
+    "runs": 126,
+    "usd": 0.032795999999999985,
+    "model": "gpt-transcribe",
+    "terms": 126,
+    "termsWritten": 112,
+    "characters": 2649,
+    "characterErrors": 65,
+    "failed": 0,
+    "medianMs": 861,
+    "p90Ms": 1146
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったらジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリー、完璧に決まったでしょ?",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近いときは腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートはロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドコース行けるんじゃない?",
+     "missed": [
+      "ミッドボス"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリー、完璧に決まったでしょ?",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近いときは腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ?",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "あー、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ！ みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近いときは、腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    }
+   ]
+  },
+  "grokVoiceTranscribe": {
+   "summary": {
+    "at": 1796134682,
+    "runs": 126,
+    "usd": 0.012146666666666632,
+    "model": "grok-voice-transcribe-2.0",
+    "terms": 126,
+    "termsWritten": 110,
+    "characters": 2649,
+    "characterErrors": 68,
+    "failed": 0,
+    "medianMs": 564,
+    "p90Ms": 783
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないなー。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーンを仕切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこ",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ?",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近いときは、腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "底の角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーンを押し切ったら、ジャングル回って、ソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリー、完璧に決まったでしょ。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ。読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近いときは、腰打ちのほうが当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ…ずっとファームしてて、全然出てこないなー。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして、他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "あー、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない?",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "レースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": [
+      "ベース・ガーディアン"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近いときは腰打ちのほうが当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    }
+   ]
+  },
+  "qwenAudio": {
+   "summary": {
+    "at": 1796134844,
+    "runs": 126,
+    "usd": 0.002193049999999995,
+    "model": "qwen-audio-3.1-asr-flash",
+    "terms": 126,
+    "termsWritten": 113,
+    "characters": 2649,
+    "characterErrors": 88,
+    "failed": 0,
+    "medianMs": 1133,
+    "p90Ms": 2404
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂のツボを届けて差をつけよう。",
+     "missed": [
+      "魂の壺"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから打てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はキツいんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど…",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "「キィーロレーン」にガンク行くわ、会わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ、みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる…後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手に灰燼取られてるから無理に行かない方がいい。",
+     "missed": [
+      "ハイグラ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった、釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はキツいんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ、合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "はぁ…パリィ、読まれて逆にやられた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ！みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って！リロード中だから撃てない！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    }
+   ]
+  },
+  "maiTranscribe2": {
+   "summary": {
+    "at": 1796134947,
+    "runs": 126,
+    "usd": 0.012146666666666632,
+    "model": "microsoft/mai-transcribe-2",
+    "terms": 126,
+    "termsWritten": 110,
+    "characters": 2649,
+    "characterErrors": 74,
+    "failed": 0,
+    "medianMs": 679,
+    "p90Ms": 816
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい！後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったらジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボス行けるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って。リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドコスいけるんじゃない？",
+     "missed": [
+      "ミッドボス"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ。読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って。リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボス行けるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ！みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    }
+   ]
+  }
+ },
+ "withCandidates": {
+  "gptTranscribe": {
+   "summary": {
+    "at": 1796135104,
+    "runs": 126,
+    "usd": 0.032795999999999985,
+    "model": "gpt-transcribe",
+    "terms": 126,
+    "termsWritten": 117,
+    "characters": 2649,
+    "characterErrors": 60,
+    "failed": 0,
+    "medianMs": 826,
+    "p90Ms": 1044
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったらジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近いときは腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートはロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッド越すいけるんじゃない?",
+     "missed": [
+      "ミッドボス"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ?",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリィ、読まれて逆にやられた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは射線が通りすぎてて危ないから下がろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない?",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ?",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "あー、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ！ みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近いときは腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは射線が通りすぎてて危ないから、下がろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    }
+   ]
+  },
+  "grokVoiceTranscribe": {
+   "summary": {
+    "at": 1796135199,
+    "runs": 126,
+    "usd": 0.012146666666666632,
+    "model": "grok-voice-transcribe-2.0",
+    "terms": 126,
+    "termsWritten": 113,
+    "characters": 2649,
+    "characterErrors": 61,
+    "failed": 0,
+    "medianMs": 605,
+    "p90Ms": 777
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないなー。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーンを仕切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない?",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近いときは、腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーンを押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリー、完璧に決まったでしょ。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ。読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない?",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近いときは、腰打ちのほうが当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ…ずっとファームしてて、全然出てこないなー。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして、他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのは、ちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリィ、完璧に決まったでしょ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "あー、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない?",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンの下で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次は、ベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよなー。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近いときは腰打ちのほうが当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    }
+   ]
+  },
+  "qwenAudio": {
+   "summary": {
+    "at": 1796135375,
+    "runs": 126,
+    "usd": 0.002188819999999994,
+    "model": "qwen-audio-3.1-asr-flash",
+    "terms": 126,
+    "termsWritten": 112,
+    "characters": 2649,
+    "characterErrors": 82,
+    "failed": 0,
+    "medianMs": 1274,
+    "p90Ms": 2576
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂のツボを届けて差をつけよう。",
+     "missed": [
+      "魂の壺"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる。早く戻らないと。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから打てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はキツいんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど…",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ、合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないと、タワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ。みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを折りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが二体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる…後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手に灰ぐら取られてるから無理に行かない方がいい。",
+     "missed": [
+      "ハイグラ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった、釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて撃とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はキツいんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ、合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って、急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボスいけるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう！誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "はぁ…パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削りきるだけだ！みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンの元で戦えばこっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて、近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って！リロード中だから撃てない！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近い時は腰撃ちの方が当てやすいよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから、下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    }
+   ]
+  },
+  "maiTranscribe2": {
+   "summary": {
+    "at": 1796135464,
+    "runs": 126,
+    "usd": 0.012146666666666632,
+    "model": "microsoft/mai-transcribe-2",
+    "terms": 126,
+    "termsWritten": 110,
+    "characters": 2649,
+    "characterErrors": 74,
+    "failed": 0,
+    "medianMs": 665,
+    "p90Ms": 796
+   },
+   "runs": [
+    {
+     "voice": "aya",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 5,
+     "heard": "レーンでは、ディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 7,
+     "heard": "やばい！後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 10,
+     "heard": "レーン押し切ったらジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボス行けるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 33,
+     "heard": "ちょっと待って。リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "aya",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "aya",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる。逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 14,
+     "heard": "トルーパーが来るまでここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドコスいけるんじゃない？",
+     "missed": [
+      "ミッドボス"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 21,
+     "heard": "ああ、パリ。読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ。みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 26,
+     "heard": "まずは相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 33,
+     "heard": "ちょっと待って。リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "hijiri",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "hijiri",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように落ち着いて打とう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 0,
+     "heard": "ADSしながら撃つと、やっぱり弾がまとまるね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 1,
+     "heard": "このヒーロー、ADSが遅いから近距離はきついんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 2,
+     "heard": "ちょっと押されてるから、一旦ファームして立て直そう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 3,
+     "heard": "相手のヘイズ、ずっとファームしてて全然出てこないな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 4,
+     "heard": "うわ、今のソウル全部ディナイされたんだけど。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 5,
+     "heard": "レーンではディナイをちゃんと取るのが大事なんだよね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 6,
+     "heard": "黄色レーンにガンク行くわ。合わせてくれ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 7,
+     "heard": "やばい、後ろからガンク来てる！逃げて逃げて！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 8,
+     "heard": "レーン勝ってるから、そろそろロームして他を助けに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 9,
+     "heard": "相手のサポートがロームしてるっぽい。ミニマップ見といて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 10,
+     "heard": "レーン押し切ったら、ジャングル回ってソウル稼ごう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 11,
+     "heard": "敵のジャングルに入るのはちょっと危ないかな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 12,
+     "heard": "ジップライン乗って急いで戻るわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 13,
+     "heard": "あ、ジップライン乗ってるところを撃ち落とされた。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 14,
+     "heard": "トルーパーが来るまで、ここで待っとこう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 15,
+     "heard": "先にトルーパー処理しないとタワー殴れないよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 16,
+     "heard": "今なら人数有利だし、ミッドボス行けるんじゃない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 17,
+     "heard": "やばい、ミッドボス取られそう。誰か止めに行って！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 18,
+     "heard": "リジュビネーター取ったから、このまま押し切ろう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 19,
+     "heard": "相手がリジュビネーター持ってるから、今は戦わない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 20,
+     "heard": "今のパリ、完璧に決まったでしょ？",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 21,
+     "heard": "ああ、パリ、読まれて逆にやられた。",
+     "missed": [
+      "パリィ"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 22,
+     "heard": "魂の壺が落ちてるから、誰か運んでくれない？",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 23,
+     "heard": "今のうちに魂の壺を届けて、差をつけよう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 24,
+     "heard": "あとはパトロンを削り切るだけだ！みんな集まって！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 25,
+     "heard": "うちのパトロンが殴られてる！早く戻らないと！",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 26,
+     "heard": "まずは、相手のガーディアンを降りたいね。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 27,
+     "heard": "ガーディアンのもとで戦えば、こっちが有利だから。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 28,
+     "heard": "ベースガーディアンが2体とも残ってるから、まだ大丈夫。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 29,
+     "heard": "次はベースガーディアンを壊しに行こう。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 30,
+     "heard": "紫レーンのウォーカー、もう半分まで削れてるよ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 31,
+     "heard": "ウォーカーの踏みつけに気をつけて。近づきすぎないで。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 32,
+     "heard": "今のヘッドショット、めちゃくちゃ気持ちよかった。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 33,
+     "heard": "ちょっと待って、リロード中だから撃てない。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 34,
+     "heard": "この銃、リコイルがきつくて全然当たらないんだよな。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 35,
+     "heard": "近い時は腰打ちの方が当てやすいよ。",
+     "missed": [
+      "腰撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 36,
+     "heard": "そこの角、決め打ちしたら当たったわ。",
+     "missed": [
+      "決め撃ち"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 37,
+     "heard": "ヘイズが裏取りしてきてる。後ろ、気をつけて。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 38,
+     "heard": "ここは車線が通り過ぎてて危ないから下がろう。",
+     "missed": [
+      "射線"
+     ]
+    },
+    {
+     "voice": "kano",
+     "line": 39,
+     "heard": "相手にハイグラ取られてるから、無理に行かない方がいい。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 40,
+     "heard": "今のは完全にベイトだった。釣られたわ。",
+     "missed": []
+    },
+    {
+     "voice": "kano",
+     "line": 41,
+     "heard": "ラストヒットを落とさないように、落ち着いて打とう。",
+     "missed": []
+    }
+   ]
+  }
+ }
+}

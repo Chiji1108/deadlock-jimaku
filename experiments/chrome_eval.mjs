@@ -2,6 +2,7 @@
 // アプリと同じく、別のプロファイルで Chrome を開いて CDP で動かす。認識には、録音を偽のマイクとして聞かせる。
 //
 // usage: node chrome_eval.mjs translate GLOSSARY.json PROFILE_DIR
+//        node chrome_eval.mjs standard PROFILE_DIR
 //        node chrome_eval.mjs speech data/sample01.wav data/sample01.txt PROFILE_DIR [REPEAT]
 //        node chrome_eval.mjs furigana PROFILE_DIR [REPEAT]
 //        node chrome_eval.mjs choose PROFILE_DIR QUESTIONS.json CASES.json [REPEAT]
@@ -9,6 +10,8 @@
 //   decider:   Gemini Nano を、判定モデルと同じ形の口で待たせる（用語の判定を `split_eval terms-jev local-gemini-nano` で測る）
 //   choose:    読みが分かれる語を、辞書の候補から Gemini Nano に選ばせる（下の `choose` の説明）
 //   furigana:  data/furigana_cases.json の文の、辞書の読みを Gemini Nano（Prompt API）に直させる。文は PC から出ない
+//   standard:  data/standard_terms_script.json の文を、そのままと、用語を英語（`en`）に置き換えた形（辞書にあるとき、
+//              アプリが Chrome に渡す形）で訳して比べる（DESIGN.md 8.6）。出力は results/standard_terms_chrome.json
 //   translate: results/terms_cases.json の文を、用語を英語名に置き換えて（アプリが Chrome に渡す形）英語とロシア語に訳す
 //   speech:    録音を 3 回聞かせ、確定した文をつなげて文字誤り率を見る。音声は Google に送られる
 import { spawn } from "node:child_process";
@@ -120,6 +123,35 @@ function cer(ref, hyp) {
     prev = cur;
   }
   return prev[b.length] / Math.max(a.length, 1);
+}
+
+/** 標準の用語を、辞書に入れた場合と入れない場合で訳す。初めての訳は、モデルの準備を待つ */
+async function standard(profile) {
+  const cases = JSON.parse(readFileSync(join(HERE, "data/standard_terms_script.json"), "utf8"));
+  const { evaluate, close } = await open(profile, []);
+  await evaluate("window.translators = {}");
+  for (const target of TARGETS)
+    await evaluate(`Translator.create({ sourceLanguage: "ja", targetLanguage: "${target}" })
+      .then((t) => { window.translators["${target}"] = t; })`);
+  const once = (text) =>
+    evaluate(`(async () => Object.fromEntries(await Promise.all(Object.entries(window.translators).map(
+      async ([lang, t]) => [lang, await t.translate(${JSON.stringify(text)})]))))()`);
+  const translated = async (text) => {
+    for (let tries = 0; ; tries++) {
+      try {
+        return await once(text);
+      } catch (e) {
+        if (tries === 40) throw e;
+        await sleep(3000);
+      }
+    }
+  };
+  const runs = [];
+  for (const { text, terms, en } of cases)
+    runs.push({ term: terms[0], text, without: await translated(text), with: await translated(text.replace(terms[0], en)) });
+  close();
+  writeFileSync(join(HERE, "results/standard_terms_chrome.json"), JSON.stringify(runs, null, 1) + "\n");
+  console.log("standard", runs.length);
 }
 
 async function speech(wav, refPath, profile, repeat = "3") {
@@ -411,5 +443,5 @@ async function decider(profile) {
 }
 
 const [mode, ...args] = process.argv.slice(2);
-await ({ translate, speech, furigana, choose, decider }[mode])(...args);
+await ({ translate, standard, speech, furigana, choose, decider }[mode])(...args);
 process.exit(0);
