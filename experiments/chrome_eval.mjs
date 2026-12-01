@@ -141,7 +141,10 @@ async function standard(profile) {
       try {
         return await once(text);
       } catch (e) {
-        if (tries === 40) throw e;
+        if (tries === 40) {
+          close();
+          throw e;
+        }
         await sleep(3000);
       }
     }
