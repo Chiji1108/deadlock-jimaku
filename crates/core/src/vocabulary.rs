@@ -27,9 +27,6 @@ const STANDARD: &[(&str, &str, &str)] = &[
     ("trooper", "Trooper", "トルーパー"),
     ("midboss", "Mid Boss", "ミッドボス"),
     ("rejuvenator", "Rejuvenator", "リジュビネーター"),
-    ("flank", "Flank", "裏取り"),
-    ("highground", "High Ground", "ハイグラ"),
-    ("hipfire", "Hip Fire", "腰撃ち"),
 ];
 
 /// 自分で足せる言葉の数（用語のヒントには上限があるので、増やしすぎない）
