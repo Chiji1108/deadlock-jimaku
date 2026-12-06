@@ -73,7 +73,7 @@ class Panel {
   view = $state<SettingsView | undefined>();
   /** 対応している言語のコード */
   languages = $state<string[]>([]);
-  /** デドロ字幕のサーバーが仕事ごとに今使っているモデル。取れるまでと、つながらないときは undefined */
+  /** Deadlock字幕のサーバーが仕事ごとに今使っているモデル。取れるまでと、つながらないときは undefined */
   serverModels = $state<ServerModels | undefined>();
   /** 取れるまでは undefined */
   devices = $state<Mic[] | undefined>();
@@ -152,7 +152,7 @@ class Panel {
     return this.withoutKey;
   }
 
-  /** 今の字幕を、デドロ字幕のサーバーに頼んで作っている工程がある（開発者に請求される）。コードで断られて、
+  /** 今の字幕を、 Deadlock字幕のサーバーに頼んで作っている工程がある（開発者に請求される）。コードで断られて、
    * 自分のキーや Chrome の作り方で続けている間は、頼んでいない */
   get viaServer() {
     return !!this.view && usesServer(this.view.running);

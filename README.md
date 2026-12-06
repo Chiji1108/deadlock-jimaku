@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://jimaku.deadlock.jp"><img src="web/src/assets/og.jpg" alt="デドロ字幕 — 「ドアマンのカートはディスペルで対策できます。」の字幕と英訳" width="720"></a>
+<a href="https://jimaku.deadlock.jp"><img src="web/src/assets/og.jpg" alt="Deadlock字幕 — 「ドアマンのカートはディスペルで対策できます。」の字幕と英訳" width="720"></a>
 
 # デドロ配信が、もっと伝わる。
 
@@ -59,7 +59,7 @@ macOS 版は Apple の署名と公証を済ませています。Windows 版は�
 | モード | 料金 | ひとこと |
 |---|---|---|
 | **Chrome**（既定） | 無料 | Chrome の音声認識と翻訳だけを使う。サーバーを使わない |
-| **おすすめ** | ベータ期間中は無料 | 確定の字幕・用語・翻訳を、デドロ字幕のサーバーを通して高精度に作る |
+| **おすすめ** | ベータ期間中は無料 | 確定の字幕・用語・翻訳を、 Deadlock字幕のサーバーを通して高精度に作る |
 | **Chrome+** | 無料 | Chrome の中の AI で用語を判定する。VRAM 8 GB 以上推奨 |
 
 <details>
@@ -104,11 +104,11 @@ macOS 版は Apple の署名と公証を済ませています。Windows 版は�
 - 翻訳先がない、翻訳だけを見せる、ふりがなやデッドロックモードを切る、話す言語が日本語でない（読みの辞書と用語の一致は日本語だけ）ときは、その工程を動かしません。設定と `engines` から、実際に何を動かすかを `Settings::plan` が決めます。
 - 作れない組み合わせは `Engines::sanitized` が直します。確定の文字起こしが Chrome なら途中の字幕も Chrome（発話の区切りを Chrome が決める）、Chrome の翻訳は途中の字幕が Chrome のときだけです。翻訳を GPT にしたときは、用語も同じ問い合わせで判定します（訳文の名前を用語から作るので）。
 
-**工程ごとに選べるもの。** 表のほかにも選べます。会社のモデルを名指しで選んだ工程には、その会社の自分の API キーが要ります（「デドロ字幕のサーバー」に頼む工程と、PC の中で動くものは要りません）。
+**工程ごとに選べるもの。** 表のほかにも選べます。会社のモデルを名指しで選んだ工程には、その会社の自分の API キーが要ります（「 Deadlock字幕のサーバー」に頼む工程と、PC の中で動くものは要りません）。
 
 - **途中の字幕と確定の文字起こし**（`stt/`、`local.rs`、`whisper.rs`、`reazon.rs`）: Chrome、OpenAI（GPT-Live-Transcribe、GPT-Transcribe）、xAI の Grok Voice Transcribe、Qwen-Audio-3.1-ASR-Flash（DESIGN.md 3.4）、OpenRouter の MAI-Transcribe 2、PC の中の Haas-ja（speech.cpp）と Whisper（whisper.cpp。ヒーローの名前を教える）。確定だけなら、PC の中の ReazonSpeech k2（補助プログラム `crates/sherpa`。辞書の用語をホットワードで教える。DESIGN.md 9.14）も選べます。
 - **用語**（`terms.rs`、`decide.rs`）: 辞書の一致か、PC の中で出した候補を判定モデルに確かめさせます。判定モデルは、Chrome の中の Gemini Nano、PC の中の Gemma 4 E4B、OpenAI の Decisions API、TypeSafe AI の Jev、OpenRouter の Drex Max・Microsoft Decision 1・Perplexity Decider（DESIGN.md 9.7）。
-- **翻訳**（`mt.rs`、`enrich.rs`）: 用語を英語名に置き換えた文を、Chrome Translator、PC の中の Gemma 4 E4B、翻訳専門のモデル（Qwen-MT-Flash、OpenRouter の Hy-MT2）、汎用のモデル（Qwen3.8 Flash、GPT-6 Luna、OpenRouter の Gemma 4 26B）に渡します。「おすすめ」では、文と翻訳先だけをデドロ字幕のサーバーに送り、モデルはサーバーが決めます（`server/src/tasks.ts`）。GPT-6.1 Terra は、用語と翻訳を 1 回の問い合わせで作ります。
+- **翻訳**（`mt.rs`、`enrich.rs`）: 用語を英語名に置き換えた文を、Chrome Translator、PC の中の Gemma 4 E4B、翻訳専門のモデル（Qwen-MT-Flash、OpenRouter の Hy-MT2）、汎用のモデル（Qwen3.8 Flash、GPT-6 Luna、OpenRouter の Gemma 4 26B）に渡します。「おすすめ」では、文と翻訳先だけを Deadlock字幕のサーバーに送り、モデルはサーバーが決めます（`server/src/tasks.ts`）。GPT-6.1 Terra は、用語と翻訳を 1 回の問い合わせで作ります。
 - **ふりがな**（`reading.rs`、`furigana.rs`）: 辞書の読み（vibrato と話し言葉の UniDic）をそのまま使うか、判定モデルか GPT に直させます。
 
 確定の文には、どの組み合わせでも `finish.rs` が工程ごとに用語・ふりがな・翻訳を付け、1 つの字幕にまとめます。その前に、日本語の文は `tidy.rs` が数字と句読点を整えます（DESIGN.md 9.15）。数のすぐ後ろに数える言葉があれば算用数字にし（「三十五秒」→「35秒」）、句読点を書かない文字起こし（Chrome、ReazonSpeech k2）の文には、話の間の空白から「、」と「。」を付けます。ふりがなと同じ形態素解析の辞書を使い、モデルは使いません。

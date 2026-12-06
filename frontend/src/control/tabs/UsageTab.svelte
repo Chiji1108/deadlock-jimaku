@@ -61,7 +61,7 @@
     </div>
     {#if panel.viaServer}
       <p class="mt-4 text-xs text-muted-foreground">
-        デドロ字幕のサーバーに頼んで作った分は、ここには入りません。あなたには請求されません（ベータ期間中は無料です）
+        Deadlock字幕のサーバーに頼んで作った分は、ここには入りません。あなたには請求されません（ベータ期間中は無料です）
       </p>
     {/if}
     {#if unpriced}

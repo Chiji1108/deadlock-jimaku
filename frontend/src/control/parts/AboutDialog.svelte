@@ -40,7 +40,7 @@
   </Dialog.Trigger>
   <Dialog.Content class="max-h-[85vh] overflow-y-auto sm:max-w-sm">
     <Dialog.Header>
-      <Dialog.Title>デドロ字幕</Dialog.Title>
+      <Dialog.Title>Deadlock字幕</Dialog.Title>
       <Dialog.Description>v{panel.view?.version} ・ 作者: ミリちゃんねる</Dialog.Description>
     </Dialog.Header>
     <ul class="flex flex-col gap-2 text-sm">

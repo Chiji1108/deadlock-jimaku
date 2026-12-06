@@ -114,7 +114,7 @@ fn open_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         "main",
         control_url().map_err(tauri::Error::InvalidUrl)?,
     )
-    .title("デドロ字幕")
+    .title("Deadlock字幕")
     // Windows ではファイルを落とす処理があるとページの中のドラッグが効かない。
     // 「OBS にドラッグして追加」を使うので切る（このアプリはファイルを受け取らない）
     .disable_drag_drop_handler()
@@ -257,7 +257,7 @@ async fn confirmed(
             "新しい版（{}）があります。今の版は {} です。\n更新して再起動しますか？（字幕は一度止まります）",
             update.version, update.current_version
         ))
-        .title("デドロ字幕の更新")
+        .title("Deadlock字幕の更新")
         .buttons(MessageDialogButtons::OkCancelCustom(
             "更新する".into(),
             "あとで".into(),
@@ -273,7 +273,7 @@ fn failed(app: &AppHandle, detail: &str) {
         .message(format!(
             "更新できませんでした。少し待って、もう一度試してください。\n{detail}"
         ))
-        .title("デドロ字幕の更新")
+        .title("Deadlock字幕の更新")
         .show(|_| {});
 }
 

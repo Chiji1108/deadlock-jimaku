@@ -134,7 +134,7 @@
     <!-- 狭いときはボタンを次の行に回す -->
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <!-- 名前はウィンドウ（OBS ならドックのタブ）に出ているので、状態と今回の料金を置く -->
-      <h1 class="sr-only">デドロ字幕</h1>
+      <h1 class="sr-only">Deadlock字幕</h1>
       <div class="flex min-w-40 flex-1 flex-col gap-0.5">
         <p class="flex items-center gap-2 text-sm font-medium">
           <span class="size-2 shrink-0 rounded-full {STATUS_DOTS[status.tone]}"></span>

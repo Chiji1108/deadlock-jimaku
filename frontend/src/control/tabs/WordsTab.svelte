@@ -177,7 +177,7 @@
           checked={s.shareWords}
           onCheckedChange={(shareWords) => panel.update({ shareWords })}
         />
-        足した用語と切った用語をデドロ字幕のサーバーに送って、標準の用語の改善に協力する
+        足した用語と切った用語を Deadlock字幕のサーバーに送って、標準の用語の改善に協力する
       </Label>
     </Card.Content>
   </Card.Root>
