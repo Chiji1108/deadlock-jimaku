@@ -157,7 +157,7 @@ export const page = /* html */ `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>デドロ字幕 管理</title>
+<title>Deadlock字幕 管理</title>
 <style>
   :root { color-scheme: light dark; --bg: #f6f6f7; --card: #fff; --line: #e4e4e7; --soft: #f4f4f5; --text: #18181b; --muted: #71717a; --accent: #2563eb; --bad: #dc2626; --ok: #16a34a; }
   @media (prefers-color-scheme: dark) { :root { --bg: #09090b; --card: #151518; --line: #27272a; --soft: #1f1f23; --text: #fafafa; --muted: #a1a1aa; --accent: #60a5fa; --bad: #f87171; --ok: #4ade80; } }
@@ -222,7 +222,7 @@ export const page = /* html */ `<!doctype html>
 <body>
 <div class="top"><div>
   <header>
-    <h1>デドロ字幕 管理</h1>
+    <h1>Deadlock字幕 管理</h1>
     <span class="tag" id="state"></span>
     <button id="toggle" hidden></button>
     <span class="muted who" id="who"></span>

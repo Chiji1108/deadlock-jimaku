@@ -18,9 +18,9 @@ const TOGGLE: &str = "toggle";
 const QUIT: &str = "quit";
 
 #[cfg(target_os = "macos")]
-const NOTICE: &str = "デドロ字幕は閉じても動き続けます。終了するときは、メニューバーのアイコンから「終了」を選んでください。";
+const NOTICE: &str = "Deadlock字幕は閉じても動き続けます。終了するときは、メニューバーのアイコンから「終了」を選んでください。";
 #[cfg(not(target_os = "macos"))]
-const NOTICE: &str = "デドロ字幕は閉じても動き続けます。終了するときは、タスクバーの通知領域のアイコンから「終了」を選んでください。";
+const NOTICE: &str = "Deadlock字幕は閉じても動き続けます。終了するときは、タスクバーの通知領域のアイコンから「終了」を選んでください。";
 
 /// トレイに出す状態。字幕が止まったことは、ウィンドウを閉じていてもここで分かるようにする
 #[derive(Clone, Copy, PartialEq)]
@@ -51,9 +51,9 @@ impl State {
 
     fn tooltip(self) -> &'static str {
         match self {
-            Self::Stopped => "デドロ字幕（停止中）",
-            Self::Running => "デドロ字幕（字幕を出しています）",
-            Self::Failed => "デドロ字幕（字幕が止まっています）",
+            Self::Stopped => "Deadlock字幕（停止中）",
+            Self::Running => "Deadlock字幕（字幕を出しています）",
+            Self::Failed => "Deadlock字幕（字幕が止まっています）",
         }
     }
 }
@@ -128,7 +128,7 @@ pub fn close(window: &Window) {
     window
         .dialog()
         .message(NOTICE)
-        .title("デドロ字幕")
+        .title("Deadlock字幕")
         .parent(window)
         .show(move |_| {
             let patch = SettingsPatch {

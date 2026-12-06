@@ -30,7 +30,7 @@
   const dragUrl = $derived.by(() => {
     const u = new URL(url);
     // 空白は + になり、OBS がそのまま + として読むことがあるので使わない
-    u.searchParams.set("layer-name", `デドロ字幕（${name}）`);
+    u.searchParams.set("layer-name", `Deadlock字幕（${name}）`);
     u.searchParams.set("layer-width", String(size[0]));
     u.searchParams.set("layer-height", String(size[1]));
     return u.toString();

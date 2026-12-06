@@ -5,13 +5,13 @@ import { DISCORD } from "../site";
 const UPDATED = "2026 年 11 月 27 日";
 ---
 
-<Layout title="プライバシーポリシー" description="デドロ字幕が扱う情報と、その送り先について。">
+<Layout title="プライバシーポリシー" description="Deadlock字幕が扱う情報と、その送り先について。">
   <article class="mx-auto max-w-3xl px-4 pt-16 leading-relaxed [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-bold [&_li]:mt-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6">
     <h1 class="text-3xl font-bold">プライバシーポリシー</h1>
     <p class="text-sm text-muted">最終更新: {UPDATED}</p>
 
     <p>
-      デドロ字幕（以下「本アプリ」）は、配信者の PC
+      Deadlock字幕（以下「本アプリ」）は、配信者の PC
       の中で動くアプリです。本アプリが扱う情報と、その送り先を説明します。開発者が利用者の音声や字幕を集めることはありません。
     </p>
 
@@ -44,7 +44,7 @@ const UPDATED = "2026 年 11 月 27 日";
 
     <h2>Qwen に送るもの（Qwen のモデルを選んだとき）</h2>
     <ul>
-      <li>ここは、自分の API キーで Qwen を使うときの話です。「おすすめ」のモードでも Qwen に送りますが、そのときはデドロ字幕のサーバーを通ります（下の「『おすすめ』のモード」の節）。</li>
+      <li>ここは、自分の API キーで Qwen を使うときの話です。「おすすめ」のモードでも Qwen に送りますが、そのときは Deadlock字幕のサーバーを通ります（下の「『おすすめ』のモード」の節）。</li>
       <li>
         「モード」のタブで工程ごとに選んで、途中の字幕を Qwen-Audio-3.1-ASR-Flash-Streaming に、または確定の文字起こしを Qwen-Audio-3.1-ASR-Flash にしたときだけ、話している間のマイクの音声を Alibaba Cloud の QwenCloud（シンガポール）に送って文字にします。黙っている間は、マイクの音声を送りません（途中の字幕では、接続を保つために無音のデータだけを送ります）。
       </li>
@@ -59,7 +59,7 @@ const UPDATED = "2026 年 11 月 27 日";
 
     <h2>OpenRouter に送るもの（OpenRouter のモデルを選んだとき）</h2>
     <ul>
-      <li>ここは、自分の API キーで OpenRouter を使うときの話です。「おすすめ」のモードでも OpenRouter に送りますが、そのときはデドロ字幕のサーバーを通ります（下の「『おすすめ』のモード」の節）。</li>
+      <li>ここは、自分の API キーで OpenRouter を使うときの話です。「おすすめ」のモードでも OpenRouter に送りますが、そのときは Deadlock字幕のサーバーを通ります（下の「『おすすめ』のモード」の節）。</li>
       <li>
         「モード」のタブで工程ごとに選んで、OpenRouter のモデルにした工程だけ、その工程に要るものを OpenRouter に送ります。OpenRouter は、選んだモデルの会社（Nace、Microsoft、Perplexity、Tencent など）に中継します。
       </li>
@@ -172,16 +172,16 @@ const UPDATED = "2026 年 11 月 27 日";
       <li>ヒーロー・アイテム・スキルの名前とアイコン、ランクのアイコン（操作パネルのプレビューの見本を含む）を取得します（利用者の情報は送りません）。</li>
     </ul>
 
-    <h2>「おすすめ」のモード（デドロ字幕のサーバー api.jimaku.deadlock.jp）</h2>
+    <h2>「おすすめ」のモード（Deadlock字幕のサーバー api.jimaku.deadlock.jp）</h2>
     <p>
-      「おすすめ」のモードは、ベータ期間中、API キーなしで無料で使えるモードです。確定の文字起こし・用語・翻訳を、開発者の API キーで、デドロ字幕のサーバーを通して作ります。途中の字幕は Chrome が作ります（上の「Google に送るもの」）。サーバーは Cloudflare に置いています。Cloudflare は、通信のために IP アドレスなどを記録することがあります。
+      「おすすめ」のモードは、ベータ期間中、API キーなしで無料で使えるモードです。確定の文字起こし・用語・翻訳を、開発者の API キーで、 Deadlock字幕のサーバーを通して作ります。途中の字幕は Chrome が作ります（上の「Google に送るもの」）。サーバーは Cloudflare に置いています。Cloudflare は、通信のために IP アドレスなどを記録することがあります。
     </p>
     <ul>
       <li>
         字幕を出している間、話している間のマイクの音声が、サーバーを通って QwenCloud（Alibaba Cloud、シンガポール）に送られます。確定した字幕の文字と用語の候補が、サーバーを通って OpenRouter に送られ、OpenRouter から、モデルの会社か、そのモデルを動かしている会社（Perplexity、Tencent、Google の Gemma を動かす会社など）に送られます。Gemma は、送った文を学習や保存に使わない会社だけに回すよう、OpenRouter に指定しています。確定した字幕の文字は、OpenRouter を通さずに、サーバーから QwenCloud、Perplexity、OpenAI に直接送ることがあります（どのモデルで作るかによります）。黙っている間の音声は送りません。
       </li>
       <li>
-        文字起こし・用語・ふりがな・翻訳に使うモデルは、サーバーが決めます（0.10 から）。今どのモデルで作っているかは、アプリの「モード」のタブの「デドロ字幕のサーバー」の選択肢に出ます。アプリを更新しなくても替わることがありますが、音声の送り先は QwenCloud だけで、確定した字幕の文字の送り先は、この節に書いた会社（QwenCloud、OpenRouter とその先のモデルの会社、Perplexity、OpenAI）のどれかです。ほかの会社に送るようにするときは、先にこのページを書き換えます。「モード」のタブで工程ごとに「デドロ字幕のサーバー」を選んだときも同じです。
+        文字起こし・用語・ふりがな・翻訳に使うモデルは、サーバーが決めます（0.10 から）。今どのモデルで作っているかは、アプリの「モード」のタブの「 Deadlock字幕のサーバー」の選択肢に出ます。アプリを更新しなくても替わることがありますが、音声の送り先は QwenCloud だけで、確定した字幕の文字の送り先は、この節に書いた会社（QwenCloud、OpenRouter とその先のモデルの会社、Perplexity、OpenAI）のどれかです。ほかの会社に送るようにするときは、先にこのページを書き換えます。「モード」のタブで工程ごとに「 Deadlock字幕のサーバー」を選んだときも同じです。
       </li>
       <li>
         送るときは、開発者の API キーを使います。送った内容の扱いは、それぞれの会社のポリシーに従います（上の「Qwen に送るもの」「OpenRouter に送るもの」。Perplexity に直接送った分は、<a href="https://www.perplexity.ai/hub/legal/privacy-policy" class="underline">Perplexity のポリシー</a>。OpenAI に直接送った分は、上の「OpenAI に送るもの」のポリシー。OpenAI には、応答を保存させない設定で送ります）。

@@ -43,7 +43,7 @@ pub fn install(app: AppHandle, store: Arc<Store>) {
             show(
                 &app,
                 "字幕が止まりました",
-                "デドロ字幕を開いて、理由を確かめてください",
+                "Deadlock字幕を開いて、理由を確かめてください",
             );
         }
     });

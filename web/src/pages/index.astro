@@ -78,11 +78,11 @@ const faqs = [
   },
   {
     q: "字幕はどこで作っていますか？",
-    a: "初めに選べる 3 つのモード（おすすめ・Chrome・Chrome+）は、話している途中の字幕を Chrome で作ります（Google Chrome が必要で、字幕を始めると小さな Chrome のウィンドウが開きます）。Chrome のモードは、確定の字幕と翻訳も Chrome で作ります。翻訳のモデルは初回に Chrome がダウンロードします。「おすすめ」のモードは、話し終えた文を、デドロ字幕のサーバーを通して、文字起こし・用語・翻訳の専用のモデル（Qwen と、OpenRouter のモデル）で作り直します。API キーを使うモードは、その会社のモデルで作り直します。ふりがなと用語の辞書は PC の中にあります。アプリの「その他のモード」には、Chrome を使わないモードや、PC の中の AI だけで作る「ローカル」のモードもあります。",
+    a: "初めに選べる 3 つのモード（おすすめ・Chrome・Chrome+）は、話している途中の字幕を Chrome で作ります（Google Chrome が必要で、字幕を始めると小さな Chrome のウィンドウが開きます）。Chrome のモードは、確定の字幕と翻訳も Chrome で作ります。翻訳のモデルは初回に Chrome がダウンロードします。「おすすめ」のモードは、話し終えた文を、 Deadlock字幕のサーバーを通して、文字起こし・用語・翻訳の専用のモデル（Qwen と、OpenRouter のモデル）で作り直します。API キーを使うモードは、その会社のモデルで作り直します。ふりがなと用語の辞書は PC の中にあります。アプリの「その他のモード」には、Chrome を使わないモードや、PC の中の AI だけで作る「ローカル」のモードもあります。",
   },
   {
     q: "どんな情報が送信されますか？",
-    a: "初めに選べる 3 つのモード（おすすめ・Chrome・Chrome+）では、字幕を出している間の話し声が、Chrome を通じて Google に送られます。Chrome のモードの字幕の文字は外に送りません。「おすすめ」のモードでは、話している間の話し声と字幕の文字が、デドロ字幕のサーバーを通って、Qwen と OpenRouter に送られます（サーバーは音声と文字を保存しません）。API キーを使うモードでは、話し声と字幕の文字を、選んだ会社（OpenAI など）に送ります。「ローカル」のモードでは、話し声も字幕の文字も PC から出しません（GPU のメモリが 12 GB 以上の PC 向けです）。ランクを出すときは、Steam のアカウント ID を deadlock-api に送ります。",
+    a: "初めに選べる 3 つのモード（おすすめ・Chrome・Chrome+）では、字幕を出している間の話し声が、Chrome を通じて Google に送られます。Chrome のモードの字幕の文字は外に送りません。「おすすめ」のモードでは、話している間の話し声と字幕の文字が、 Deadlock字幕のサーバーを通って、Qwen と OpenRouter に送られます（サーバーは音声と文字を保存しません）。API キーを使うモードでは、話し声と字幕の文字を、選んだ会社（OpenAI など）に送ります。「ローカル」のモードでは、話し声も字幕の文字も PC から出しません（GPU のメモリが 12 GB 以上の PC 向けです）。ランクを出すときは、Steam のアカウント ID を deadlock-api に送ります。",
     link: { href: "/privacy", label: "プライバシーポリシーを見る" },
   },
   {
@@ -142,14 +142,14 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebSite",
-      name: "デドロ字幕",
+      name: "Deadlock字幕",
       alternateName: ["Deadlock 字幕", "deadlock-jimaku"],
       url: site,
       inLanguage: "ja",
     },
     {
       "@type": "SoftwareApplication",
-      name: "デドロ字幕",
+      name: "Deadlock字幕",
       description: "Deadlock に特化した、日本語字幕＆翻訳字幕アプリ。ランクやアイテム説明、買ったアイテムも出せます。",
       url: site,
       applicationCategory: "MultimediaApplication",

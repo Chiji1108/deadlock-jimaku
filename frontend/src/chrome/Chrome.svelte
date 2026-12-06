@@ -495,7 +495,7 @@
 </script>
 
 <main>
-  <p class="brand">デドロ字幕</p>
+  <p class="brand">Deadlock字幕</p>
   <h1><span class="dot {tone}"></span>{title}</h1>
 
   {#if !usable}

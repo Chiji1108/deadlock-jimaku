@@ -95,7 +95,7 @@ export const api = {
   /** 新しい版に入れ替えて再起動する（デスクトップアプリが行う。終わる前に返る） */
   updateApp: () => post("/api/update"),
 
-  /** デドロ字幕のサーバーが、仕事ごとに今使っているモデル */
+  /** Deadlock字幕のサーバーが、仕事ごとに今使っているモデル */
   serverModels: () => request<Record<string, ServerModel>>("/api/server/models"),
 
   /** ベータのコードをもらって保存する。もらえなければ理由を返す（投げない） */
