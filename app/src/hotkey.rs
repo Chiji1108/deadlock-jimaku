@@ -53,7 +53,7 @@ fn register(app: &AppHandle, key: Option<&str>) {
         notice::show(
             app,
             "ホットキーを登録できませんでした",
-            "ほかのアプリが使っているキーかもしれません。 Deadlock字幕で、別のキーを選んでください",
+            "ほかのアプリが使っているキーかもしれません。Deadlock字幕で、別のキーを選んでください",
         );
     }
 }

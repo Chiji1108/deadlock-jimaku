@@ -59,7 +59,7 @@ macOS 版は Apple の署名と公証を済ませています。Windows 版は�
 | モード | 料金 | ひとこと |
 |---|---|---|
 | **Chrome**（既定） | 無料 | Chrome の音声認識と翻訳だけを使う。サーバーを使わない |
-| **おすすめ** | ベータ期間中は無料 | 確定の字幕・用語・翻訳を、 Deadlock字幕のサーバーを通して高精度に作る |
+| **おすすめ** | ベータ期間中は無料 | 確定の字幕・用語・翻訳を、Deadlock字幕のサーバーを通して高精度に作る |
 | **Chrome+** | 無料 | Chrome の中の AI で用語を判定する。VRAM 8 GB 以上推奨 |
 
 <details>
@@ -104,7 +104,7 @@ macOS 版は Apple の署名と公証を済ませています。Windows 版は�
 - 翻訳先がない、翻訳だけを見せる、ふりがなやデッドロックモードを切る、話す言語が日本語でない（読みの辞書と用語の一致は日本語だけ）ときは、その工程を動かしません。設定と `engines` から、実際に何を動かすかを `Settings::plan` が決めます。
 - 作れない組み合わせは `Engines::sanitized` が直します。確定の文字起こしが Chrome なら途中の字幕も Chrome（発話の区切りを Chrome が決める）、Chrome の翻訳は途中の字幕が Chrome のときだけです。翻訳を GPT にしたときは、用語も同じ問い合わせで判定します（訳文の名前を用語から作るので）。
 
-**工程ごとに選べるもの。** 表のほかにも選べます。会社のモデルを名指しで選んだ工程には、その会社の自分の API キーが要ります（「 Deadlock字幕のサーバー」に頼む工程と、PC の中で動くものは要りません）。
+**工程ごとに選べるもの。** 表のほかにも選べます。会社のモデルを名指しで選んだ工程には、その会社の自分の API キーが要ります（「Deadlock字幕のサーバー」に頼む工程と、PC の中で動くものは要りません）。
 
 - **途中の字幕と確定の文字起こし**（`stt/`、`local.rs`、`whisper.rs`、`reazon.rs`）: Chrome、OpenAI（GPT-Live-Transcribe、GPT-Transcribe）、xAI の Grok Voice Transcribe、Qwen-Audio-3.1-ASR-Flash（DESIGN.md 3.4）、OpenRouter の MAI-Transcribe 2、PC の中の Haas-ja（speech.cpp）と Whisper（whisper.cpp。ヒーローの名前を教える）。確定だけなら、PC の中の ReazonSpeech k2（補助プログラム `crates/sherpa`。辞書の用語をホットワードで教える。DESIGN.md 9.14）も選べます。
 - **用語**（`terms.rs`、`decide.rs`）: 辞書の一致か、PC の中で出した候補を判定モデルに確かめさせます。判定モデルは、Chrome の中の Gemini Nano、PC の中の Gemma 4 E4B、OpenAI の Decisions API、TypeSafe AI の Jev、OpenRouter の Drex Max・Microsoft Decision 1・Perplexity Decider（DESIGN.md 9.7）。
