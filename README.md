@@ -2,9 +2,9 @@
 
 <a href="https://jimaku.deadlock.jp"><img src="web/src/assets/og.jpg" alt="Deadlock字幕 — 「ドアマンのカートはディスペルで対策できます。」の字幕と英訳" width="720"></a>
 
-# デドロ配信が、もっと伝わる。
+# Deadlock配信ツール
 
-Deadlock に特化した、配信者向けの日本語字幕＆翻訳字幕アプリ（非公式）
+日本語字幕と翻訳字幕で、配信がもっと伝わる。配信者向けのアプリです（非公式）
 
 [![最新版](https://img.shields.io/github/v/release/Chiji1108/deadlock-jimaku?label=%E6%9C%80%E6%96%B0%E7%89%88&color=ffcf33&labelColor=12110e)](https://github.com/Chiji1108/deadlock-jimaku/releases/latest)
 [![ダウンロード数](https://img.shields.io/github/downloads/Chiji1108/deadlock-jimaku/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89&color=ffcf33&labelColor=12110e)](https://github.com/Chiji1108/deadlock-jimaku/releases)
