@@ -21,7 +21,7 @@
   <ul class="flex list-disc flex-col gap-2 pl-5">
     {#if keys.length}
       <li>
-        ベータ期間中は、 Deadlock字幕のサーバーに頼む分を無料で使えます。この作り方には、ほかに{keyNames(
+        ベータ期間中は、Deadlock字幕のサーバーに頼む分を無料で使えます。この作り方には、ほかに{keyNames(
           keys,
         )}が要ります。
       </li>

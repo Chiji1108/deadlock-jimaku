@@ -114,13 +114,14 @@ jobs:
           APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER || '' }}
           APPLE_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY || '' }}
           APPLE_API_KEY_P8: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY_P8 || '' }}
-      # インストーラーのファイル名は productName（デドロ字幕）から付く。GitHub のリリースは日本語のファイル名を
+      # インストーラーのファイル名は productName（Deadlock字幕）から付く。GitHub のリリースは日本語のファイル名を
       # 書き換えるので、英数字にする（Linux は tauri.linux.conf.json で英数字の名前にしてある）
       - name: ファイル名を英数字にし、版の番号を外す
         run: |
           shopt -s nullglob
           # 英数字の名前は実行ファイルの名前（mainBinaryName）と同じにする
           name=$(jq -r .mainBinaryName app/tauri.conf.json)
+          product=$(jq -r .productName app/tauri.conf.json)
           # 版の番号を外す（LP は releases/latest/download/<ファイル名> で最新版を直接落とすので、名前を変えない）。
           # 版はリリースの名前で分かる
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
@@ -128,7 +129,7 @@ jobs:
           # インストーラーだけ（中間のフォルダは触らない）
           for f in $b/dmg/*.dmg $b/nsis/*.exe* $b/deb/*.deb $b/rpm/*.rpm $b/appimage/*.AppImage* $b/macos/*.app.tar.gz*; do
             base=$(basename "$f")
-            base=${base/デドロ字幕/$name}
+            base=${base/$product/$name}
             # 自動更新の Mac のファイル（.app.tar.gz）は、Apple シリコンと Intel の両方入り
             base=${base/$name.app.tar.gz/${name}_universal.app.tar.gz}
             base=${base/_${version}_/_}

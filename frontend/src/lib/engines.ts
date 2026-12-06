@@ -417,7 +417,7 @@ export const MODES: {
     label: "おすすめ",
     traits: ["高精度"],
     hourlyUsd: 0,
-    hint: "Chrome と、 Deadlock字幕のサーバーを使って作ります。1 日の上限に届いても、Chrome の作り方で続きます",
+    hint: "Chrome と、Deadlock字幕のサーバーを使って作ります。1 日の上限に届いても、Chrome の作り方で続きます",
     engines: BETA,
     badge: "ベータ期間中は無料",
   },
@@ -451,7 +451,7 @@ export const MODES: {
     label: "クラウド",
     traits: ["使用メモリ最小", "Qwen のキーが要る"],
     hourlyUsd: 0.05,
-    hint: "Chrome を開かず、途中の字幕を Qwen で作ります（Qwen の API キーが要ります）。ほかは「おすすめ」と同じで、 Deadlock字幕のサーバーに頼みます。音声を Google に送りません",
+    hint: "Chrome を開かず、途中の字幕を Qwen で作ります（Qwen の API キーが要ります）。ほかは「おすすめ」と同じで、Deadlock字幕のサーバーに頼みます。音声を Google に送りません",
     engines: CLOUD,
     more: true,
   },
@@ -539,7 +539,7 @@ const SERVER_TASKS: { [K in Item]?: { task: string; same: Record<string, Engines
   },
 };
 
-/** 画面に出す選択肢。「 Deadlock字幕のサーバー」には、サーバーが今使っているモデルの名前と、同じモデルの選択肢の正確さと速さを足す。
+/** 画面に出す選択肢。「Deadlock字幕のサーバー」には、サーバーが今使っているモデルの名前と、同じモデルの選択肢の正確さと速さを足す。
  * モデルはサーバーが替えるので、数字はここに書かない。モデルが分からない間と、知らないモデルのときは、数字を出さない */
 export function shown<K extends Item>(
   item: K,
