@@ -3,6 +3,7 @@
   import { scale } from "svelte/transition";
   import type { Anchor } from "../../generated/Anchor";
   import type { RankContent } from "../../generated/RankContent";
+  import type { RankLayout } from "../../generated/RankLayout";
   import type { RankState } from "../../generated/RankState";
   import type { RankStyle } from "../../generated/RankStyle";
   import { placeItems } from "../../lib/anchor";
@@ -17,6 +18,7 @@
   let lang = $state<string | undefined>();
   /** 表示の設定が届くまでは描かない（設定と違う形で一瞬出さない） */
   let content = $state<RankContent | undefined>();
+  let layout = $state<RankLayout>("row");
   let anchor = $state<Anchor>("top-left");
   let look = $state<RankStyle | undefined>();
 
@@ -62,7 +64,7 @@
   // 大きさは --scale で描く（zoom だとポイントの数字のアニメーションの位置がずれる）
   $effect(() =>
     content
-      ? fitSource(rankBasis(content), (factor) =>
+      ? fitSource(rankBasis(content, layout), (factor) =>
           document.documentElement.style.setProperty("--scale", String(factor)),
         )
       : undefined,
@@ -80,6 +82,7 @@
           look = msg.rankStyle;
           lang = msg.rankLanguage;
           content = msg.rankContent;
+          layout = msg.rankLayout;
           anchor = msg.rankAnchor;
           loadSample(msg.rankLanguage);
         }
@@ -100,7 +103,13 @@
     <!-- バッジが変わったら作り直してアニメーションさせる -->
     {#key shown.badge}
       <div class="card" in:scale={{ start: 0.8, duration: 400 }}>
-        <RankBadge rank={shown} lang={(rank ? lang : sampleLang) ?? "en"} {content} {look} />
+        <RankBadge
+          rank={shown}
+          lang={(rank ? lang : sampleLang) ?? "en"}
+          {content}
+          {layout}
+          {look}
+        />
       </div>
     {/key}
   {/if}

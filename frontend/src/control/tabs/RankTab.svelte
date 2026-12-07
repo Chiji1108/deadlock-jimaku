@@ -5,7 +5,9 @@
   import * as Field from "$lib/components/ui/field";
   import * as Select from "$lib/components/ui/select";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
+  import { toast } from "svelte-sonner";
   import type { RankContent } from "../../generated/RankContent";
+  import type { RankLayout } from "../../generated/RankLayout";
   import type { Region } from "../../generated/Region";
   import { REGIONS } from "../../lib/regions";
   import AddToObs from "../parts/AddToObs.svelte";
@@ -27,11 +29,33 @@
     { value: "name", label: "名前だけ" },
     { value: "icon", label: "アイコンだけ" },
   ];
+  const LAYOUTS: { value: RankLayout; label: string }[] = [
+    { value: "row", label: "横に並べる" },
+    { value: "column", label: "縦に並べる" },
+  ];
   const regions = Object.entries(REGIONS) as [Region, { ja: string }][];
   const NO_REGION = "";
 
   const s = $derived(panel.settings!);
-  const size = $derived(rankSize(s.rankContent));
+  const size = $derived(rankSize(s.rankContent, s.rankLayout));
+
+  /**
+   * 出すものや並べ方を変える。ソースの大きさが変わるのに OBS にもう置いてあるなら、合わせ直すよう知らせる
+   * （OBS のソースの大きさは、アプリからは変えられない。合わせないと、小さく出る）
+   */
+  function reshape(patch: { rankContent?: RankContent; rankLayout?: RankLayout }) {
+    const [width, height] = rankSize(
+      patch.rankContent ?? s.rankContent,
+      patch.rankLayout ?? s.rankLayout,
+    );
+    if (panel.obs.includes("rank") && (width !== size[0] || height !== size[1])) {
+      toast.warning("OBS のランクの大きさを合わせ直してください", {
+        description: `ソースのプロパティで、幅 ${width}、高さ ${height} にします`,
+        duration: 15_000,
+      });
+    }
+    void panel.update(patch);
+  }
   // ランク名を取ってくる言語（話す言語・英語・翻訳先）から選ぶ
   const languages = $derived([...new Set([s.micLanguage, "en", ...s.translateTo])]);
   /** 選べる言語にないもの（翻訳先から外した）は、サーバーと同じく話す言語に合わせる */
@@ -54,7 +78,7 @@
       url={overlayUrl("rank")}
       name="ランク"
       {size}
-      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変え、出すものを変えたらプレビューの下の大きさに合わせ直してください"
+      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変え、出すものや並べ方を変えたらプレビューの下の大きさに合わせ直してください"
     />
   {/snippet}
 
@@ -71,21 +95,40 @@
       </Card.Header>
       <Card.Content class="flex flex-col gap-6">
         <Field.Field>
-          <Field.Label
-            >出すもの<Help>「アイコンだけ」以外は、アイコンの横に出します</Help></Field.Label
-          >
+          <Field.Label>出すもの</Field.Label>
           <ToggleGroup.Root
             type="single"
             variant="outline"
             class="w-full"
             value={s.rankContent}
-            onValueChange={(v) => v && panel.update({ rankContent: v as RankContent })}
+            onValueChange={(v) => v && reshape({ rankContent: v as RankContent })}
           >
             {#each CONTENTS as c (c.value)}
               <ToggleGroup.Item value={c.value} class="flex-1">{c.label}</ToggleGroup.Item>
             {/each}
           </ToggleGroup.Root>
         </Field.Field>
+
+        {#if s.rankContent !== "icon"}
+          <Field.Field>
+            <Field.Label
+              >並べ方<Help
+                >「縦に並べる」は、アイコンの下に名前とゲージを出します。カメラの横など、幅を取れない所に置けます</Help
+              ></Field.Label
+            >
+            <ToggleGroup.Root
+              type="single"
+              variant="outline"
+              class="w-full"
+              value={s.rankLayout}
+              onValueChange={(v) => v && reshape({ rankLayout: v as RankLayout })}
+            >
+              {#each LAYOUTS as l (l.value)}
+                <ToggleGroup.Item value={l.value} class="flex-1">{l.label}</ToggleGroup.Item>
+              {/each}
+            </ToggleGroup.Root>
+          </Field.Field>
+        {/if}
 
         <Field.Field>
           <Field.Label>位置<Help>OBS のソースの箱の中で、ランクを寄せる位置です</Help></Field.Label>

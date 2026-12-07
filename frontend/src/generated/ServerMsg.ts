@@ -10,6 +10,7 @@ import type { Periods } from "./Periods";
 import type { Purchase } from "./Purchase";
 import type { PurchaseCardsView } from "./PurchaseCardsView";
 import type { RankContent } from "./RankContent";
+import type { RankLayout } from "./RankLayout";
 import type { RankState } from "./RankState";
 import type { RankStyle } from "./RankStyle";
 import type { ScreenStatus } from "./ScreenStatus";
@@ -28,4 +29,4 @@ preparing: boolean,
 /**
  * 準備の間に取っている大きいファイルの進み具合（分かるときだけ）
  */
-downloading: Downloading | null, } | { "type": "display", subtitles: SubtitleDisplay, subtitleStyle: SubtitleStyle, rankLanguage: string, rankContent: RankContent, rankAnchor: Anchor, rankStyle: RankStyle, itemCards: ItemCardsView, purchaseCards: PurchaseCardsView, } | { "type": "audio.level", db: number, } | { "type": "usage", usage: Periods<{ [key in Use]?: Amount }>, } | { "type": "stats", stats: StatsView, } | { "type": "live.status", status: LiveStatus | null, } | { "type": "chrome.status", status: LiveStatus | null, } | { "type": "chrome.mic", mic: ChromeMic | null, } | { "type": "obs.status", overlays: Array<Overlay>, } | { "type": "settings.changed" } | { "type": "purchase", purchase: Purchase, } | { "type": "screen.status", status: ScreenStatus, };
+downloading: Downloading | null, } | { "type": "display", subtitles: SubtitleDisplay, subtitleStyle: SubtitleStyle, rankLanguage: string, rankContent: RankContent, rankLayout: RankLayout, rankAnchor: Anchor, rankStyle: RankStyle, itemCards: ItemCardsView, purchaseCards: PurchaseCardsView, } | { "type": "audio.level", db: number, } | { "type": "usage", usage: Periods<{ [key in Use]?: Amount }>, } | { "type": "stats", stats: StatsView, } | { "type": "live.status", status: LiveStatus | null, } | { "type": "chrome.status", status: LiveStatus | null, } | { "type": "chrome.mic", mic: ChromeMic | null, } | { "type": "obs.status", overlays: Array<Overlay>, } | { "type": "settings.changed" } | { "type": "purchase", purchase: Purchase, } | { "type": "screen.status", status: ScreenStatus, };

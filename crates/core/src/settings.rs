@@ -70,6 +70,8 @@ pub struct Settings {
     pub rank_language: Option<LangCode>,
     /// ランクのオーバーレイに出すもの
     pub rank_content: RankContent,
+    /// アイコンと名前の並べ方
+    pub rank_layout: RankLayout,
     /// ランクをソースの箱のどこに寄せるか
     pub rank_anchor: Anchor,
     /// エターナスの順位を調べるリーダーボードの地域。None なら調べない
@@ -634,6 +636,17 @@ pub enum RankContent {
     Name,
     /// アイコンだけ
     Icon,
+}
+
+/// ランクのアイコンと、名前やゲージの並べ方
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum RankLayout {
+    /// アイコンの横に、名前とゲージ
+    Row,
+    /// アイコンの下に、名前とゲージ（幅を取れない所に置く人向け）
+    Column,
 }
 
 /// オーバーレイの中身をソースの箱のどこに寄せるか（3×3 のどれか）
@@ -1426,6 +1439,7 @@ impl Default for Settings {
             purchase_cards: PurchaseCards::default(),
             rank_language: None,
             rank_content: RankContent::Gauge,
+            rank_layout: RankLayout::Row,
             rank_anchor: Anchor::TopLeft,
             obs_seen: false,
             onboarding_closed: false,
@@ -1767,6 +1781,9 @@ impl Settings {
         if let Some(content) = patch.rank_content {
             next.rank_content = content;
         }
+        if let Some(layout) = patch.rank_layout {
+            next.rank_layout = layout;
+        }
         if let Some(anchor) = patch.rank_anchor {
             next.rank_anchor = anchor;
         }
@@ -1859,6 +1876,8 @@ pub struct SettingsPatch {
     pub rank_language: Option<LangCode>,
     #[ts(optional)]
     pub rank_content: Option<RankContent>,
+    #[ts(optional)]
+    pub rank_layout: Option<RankLayout>,
     #[ts(optional)]
     pub rank_anchor: Option<Anchor>,
     #[ts(optional)]
@@ -3646,11 +3665,14 @@ mod tests {
         let next = s
             .apply(SettingsPatch {
                 rank_content: Some(RankContent::Icon),
+                rank_layout: Some(RankLayout::Column),
                 rank_region: Some("Asia".into()),
                 ..Default::default()
             })
             .unwrap();
         assert_eq!(next.rank_content, RankContent::Icon);
+        assert_eq!(s.rank_layout, RankLayout::Row);
+        assert_eq!(next.rank_layout, RankLayout::Column);
         assert_eq!(next.rank_region, Some(Region::Asia));
         let off = next
             .apply(SettingsPatch {
