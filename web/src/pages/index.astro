@@ -143,14 +143,15 @@ const jsonLd = {
     {
       "@type": "WebSite",
       name: "Deadlock字幕",
-      alternateName: ["Deadlock 字幕", "deadlock-jimaku"],
+      // 「デドロ字幕」は 0.12 までの名前。前の名前で探す人にも、同じサイトだと伝える
+      alternateName: ["Deadlock 字幕", "デドロ字幕", "deadlock-jimaku"],
       url: site,
       inLanguage: "ja",
     },
     {
       "@type": "SoftwareApplication",
       name: "Deadlock字幕",
-      description: "Deadlock に特化した、日本語字幕＆翻訳字幕アプリ。ランクやアイテム説明、買ったアイテムも出せます。",
+      description: "Deadlock配信ツール。日本語字幕と翻訳字幕で、配信がもっと伝わります。ランクやアイテム説明、買ったアイテムも出せます。",
       url: site,
       applicationCategory: "MultimediaApplication",
       operatingSystem: "Windows 10, Windows 11, macOS 11, Linux",
