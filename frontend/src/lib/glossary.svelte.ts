@@ -18,6 +18,16 @@ export const glossary = {
       (entity) => entity.kind === kind && entity.className === className,
     );
   },
+  /**
+   * その書き方を、話す言語での名前としてもう持っているもの（`except` の参照は除く）。
+   * 同じ書き方が 2 つあると、字幕でどちらを指すかが決まらない
+   */
+  taken(name: string, lang: string, except?: string): Entity | undefined {
+    const wanted = name.trim().toLowerCase();
+    return Object.entries(current?.entities ?? {}).find(
+      ([reference, entity]) => reference !== except && entity.names[lang]?.toLowerCase() === wanted,
+    )?.[1];
+  },
   /** アイテム（辞書の順） */
   get items(): Entity[] {
     return Object.values(current?.entities ?? {}).filter((entity) => entity.kind === "item");
