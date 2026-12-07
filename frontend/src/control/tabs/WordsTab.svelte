@@ -45,10 +45,30 @@
   /** 1 字の言葉は、字幕の中で探さない */
   const usable = (name: string) => [...name.trim()].length >= 2;
 
+  const KINDS = {
+    hero: "ヒーローの名前",
+    item: "アイテムの名前",
+    ability: "スキルの名前",
+    person: "人の名前",
+    term: "用語",
+  } as const;
+  /** その書き方がもう入っていたら、何として入っているかを出して断る（同じ書き方が 2 つあると、字幕でどちらか決まらない） */
+  function taken(said: string, id?: string) {
+    const known = glossary.taken(said, spoken, id && `term:${id}`);
+    // 足したばかりの言葉は、辞書の作り直しを待たずに設定から見る
+    const own = s.words.some(
+      (w) => w.id !== id && w.names[spoken]?.toLowerCase() === said.toLowerCase(),
+    );
+    if (!known && !own) return false;
+    toast.error(`「${said}」は、${KINDS[known?.kind ?? "term"]}としてもう入っています`);
+    return true;
+  }
+
   function add() {
     const [said, en] = [adding.spoken.trim(), adding.en.trim()];
     if (!usable(said)) return toast.error("言葉は 2 文字以上で入れてください");
     if (en && !usable(en)) return toast.error("英語は 2 文字以上で入れてください");
+    if (taken(said)) return;
     void save([
       ...s.words,
       { id: newId(), names: en ? { [spoken]: said, en } : { [spoken]: said } },
@@ -61,6 +81,7 @@
     if (!names[lang]) delete names[lang];
     if (!Object.values(names).length) return toast.error("言葉を 1 つは入れてください");
     if (!Object.values(names).every(usable)) return toast.error("2 文字以上で入れてください");
+    if (lang === spoken && name.trim() && taken(name.trim(), word.id)) return;
     void save(s.words.map((w) => (w.id === word.id ? { ...w, names } : w)));
   }
 </script>
@@ -136,7 +157,6 @@
           >はじめから入っているゲームの言葉です。ヒーロー、アイテム、スキルの名前は、ここには出しませんが、ゲームのデータから全部入っています。関係ない所で当たる言葉は、スイッチで切れます</Help
         ></Card.Title
       >
-      <Card.Description>関係ない所で当たる言葉は、スイッチで切れます</Card.Description>
     </Card.Header>
     <Card.Content>
       <ul class="grid gap-x-6 gap-y-1 sm:grid-cols-2">
@@ -166,9 +186,6 @@
         >用語の改善に協力する<Help
           >送るのは、上の「自分の用語」の言葉と、切った標準の用語だけです。声や字幕は送りません。誰のものかは記録しません。何人もが足している言葉を、標準の用語に入れていきます。オフに戻すと、送った分はサーバーから消えます</Help
         ></Card.Title
-      >
-      <Card.Description
-        >はじめはオフです。身内の呼び名を入れている方は、オフのままがおすすめです</Card.Description
       >
     </Card.Header>
     <Card.Content>
