@@ -48,7 +48,7 @@
     { value: "bottom", label: "箱の下", icon: ArrowDownToLineIcon },
     { value: "top", label: "箱の上", icon: ArrowUpToLineIcon },
   ];
-  /** 積み上げるときに、同時に出す字幕の数。0 は制限なし。1 は「1 つずつ」で、出し方が違う */
+  /** 積み上げるときに、同時に出す字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
   const LINES = [
     { value: 2, label: "2" },
     { value: 3, label: "3" },
@@ -303,7 +303,7 @@
             onValueChange={(v) => v && v !== flow && set({ maxLines: v === "one" ? 1 : STACKED })}
           >
             <ToggleGroup.Item value="one" class="flex-1"
-              ><FlowIcon flow="one" edge={d.edge} />1 つずつ</ToggleGroup.Item
+              ><FlowIcon flow="one" edge={d.edge} />入れ替える</ToggleGroup.Item
             >
             <ToggleGroup.Item value="stack" class="flex-1"
               ><FlowIcon flow="stack" edge={d.edge} />積み上げる</ToggleGroup.Item
@@ -317,7 +317,7 @@
             {/if}
           </Field.Description>
         </Field.Field>
-        <!-- 出し方ごとの設定は、選んだほうだけを出す（1 つずつのときだけ、次の字幕を待たせるかを選ぶ） -->
+        <!-- 出し方ごとの設定は、選んだほうだけを出す（入れ替えるときだけ、次の字幕を待たせるかを選ぶ） -->
         {#if flow === "one"}
           <Field.Field orientation="horizontal">
             <Field.Content>

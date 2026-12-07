@@ -14,7 +14,7 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
-    "torph": "0.1.3"
+    "torph": "0.2.0"
   },
   "devDependencies": {
     "@deadlock-api/ui-core": "1.7.0",
