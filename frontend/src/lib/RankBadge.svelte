@@ -63,7 +63,7 @@
       {:else if rank.points !== undefined}
         <!-- 順位が取れないエターナスは、累積のポイントを出す。変わったら桁ごとに数字を動かす -->
         <p class="points" style={font}>
-          <TextMorph text={number(rank.points)} numbers as="span" duration={600} />
+          <TextMorph text={number(rank.points)} as="span" duration={600} />
           <span class="unit">RP</span>
         </p>
       {/if}
