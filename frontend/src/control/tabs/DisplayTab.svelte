@@ -4,12 +4,15 @@
   import AlignCenterIcon from "@lucide/svelte/icons/text-align-center";
   import AlignEndIcon from "@lucide/svelte/icons/text-align-end";
   import AlignStartIcon from "@lucide/svelte/icons/text-align-start";
+  import ArrowDownToLineIcon from "@lucide/svelte/icons/arrow-down-to-line";
+  import ArrowUpToLineIcon from "@lucide/svelte/icons/arrow-up-to-line";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
   import * as Field from "$lib/components/ui/field";
   import { Switch } from "$lib/components/ui/switch";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
   import type { Align } from "../../generated/Align";
+  import type { Edge } from "../../generated/Edge";
   import type { SubtitleDisplayPatch } from "../../generated/SubtitleDisplayPatch";
   import type { MergePatch } from "../../lib/text-style";
   import { cleared, LINE_HEIGHT, SUBTITLE_TEXT } from "../../lib/text-style";
@@ -19,6 +22,7 @@
   import OverlayPage from "../parts/OverlayPage.svelte";
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import DisplayTimingDialog from "../parts/DisplayTimingDialog.svelte";
+  import FlowIcon from "../parts/FlowIcon.svelte";
   import FontPicker from "../parts/FontPicker.svelte";
   import FontSizeDialog from "../parts/FontSizeDialog.svelte";
   import StyleNumber from "../parts/StyleNumber.svelte";
@@ -39,13 +43,20 @@
     { field: "fontSize", label: "話した言葉の大きさ" },
     { field: "translationFontSize", label: "翻訳の大きさ" },
   ] as const;
-  /** 同時に出す字幕の数。0 は制限なし */
+  /** 字幕を出す端。積み上げるときは、古い字幕が反対の端へ動く */
+  const EDGES: { value: Edge; label: string; icon: typeof ArrowDownToLineIcon }[] = [
+    { value: "bottom", label: "箱の下", icon: ArrowDownToLineIcon },
+    { value: "top", label: "箱の上", icon: ArrowUpToLineIcon },
+  ];
+  /** 積み上げるときに、同時に出す字幕の数。0 は制限なし。1 は「1 つずつ」で、出し方が違う */
   const LINES = [
-    { value: 1, label: "1" },
     { value: 2, label: "2" },
     { value: 3, label: "3" },
     { value: 0, label: "制限なし" },
   ];
+  /** 「積み上げる」を選んだときの数と、「待たせる」をオンにしたときの上限（秒）。どちらも既定の値 */
+  const STACKED = 3;
+  const WAIT = 6;
   const HOLDS = [2, 4, 6, 8];
 
   const s = $derived(panel.settings!);
@@ -53,6 +64,9 @@
   const noTargets = $derived(s.translateTo.length === 0);
   const languages = $derived([...new Set([s.micLanguage, ...s.translateTo])]);
   const onlyTranslation = $derived(translationOnly(s));
+  /** 出し方。1 つだけ出して入れ替えるか、足して積み上げるか（`maxLines` が 1 かどうか） */
+  const flow = $derived(d.maxLines === 1 ? "one" : "stack");
+  const waits = $derived(d.maxWaitSeconds > 0);
   const bg = $derived(s.subtitleStyle.background);
   /** 変えた項目だけを送る（続けて変えても、前の変更を古い値で戻さない） */
   const set = (patch: SubtitleDisplayPatch) => panel.update({ subtitleDisplay: patch });
@@ -101,6 +115,25 @@
           >
             {#each ALIGNS as a (a.value)}
               <ToggleGroup.Item value={a.value} class="flex-1"><a.icon />{a.label}</ToggleGroup.Item
+              >
+            {/each}
+          </ToggleGroup.Root>
+        </Field.Field>
+        <Field.Field>
+          <Field.Label
+            >字幕を出す端<Help
+              >画面の上のほうに字幕を置くなら「箱の上」にします。新しい字幕は選んだ端に出て、積み上げるときは古い字幕が反対の端へ動きます</Help
+            ></Field.Label
+          >
+          <ToggleGroup.Root
+            type="single"
+            variant="outline"
+            class="w-full"
+            value={d.edge}
+            onValueChange={(v) => v && set({ edge: v as Edge })}
+          >
+            {#each EDGES as e (e.value)}
+              <ToggleGroup.Item value={e.value} class="flex-1"><e.icon />{e.label}</ToggleGroup.Item
               >
             {/each}
           </ToggleGroup.Root>
@@ -261,19 +294,69 @@
         <Field.Separator />
 
         <Field.Field>
-          <Field.Label>同時に出す字幕の数</Field.Label>
+          <Field.Label>字幕の出し方</Field.Label>
           <ToggleGroup.Root
             type="single"
             variant="outline"
             class="w-full"
-            value={String(d.maxLines)}
-            onValueChange={(v) => v && set({ maxLines: Number(v) })}
+            value={flow}
+            onValueChange={(v) => v && v !== flow && set({ maxLines: v === "one" ? 1 : STACKED })}
           >
-            {#each LINES as n (n.value)}
-              <ToggleGroup.Item value={String(n.value)} class="flex-1">{n.label}</ToggleGroup.Item>
-            {/each}
+            <ToggleGroup.Item value="one" class="flex-1"
+              ><FlowIcon flow="one" edge={d.edge} />1 つずつ</ToggleGroup.Item
+            >
+            <ToggleGroup.Item value="stack" class="flex-1"
+              ><FlowIcon flow="stack" edge={d.edge} />積み上げる</ToggleGroup.Item
+            >
           </ToggleGroup.Root>
+          <Field.Description>
+            {#if flow === "one"}
+              字幕を 1 つだけ出して、次の字幕と入れ替えます
+            {:else}
+              新しい字幕を足して、古い字幕を{d.edge === "top" ? "下" : "上"}へ動かします
+            {/if}
+          </Field.Description>
         </Field.Field>
+        <!-- 出し方ごとの設定は、選んだほうだけを出す（1 つずつのときだけ、次の字幕を待たせるかを選ぶ） -->
+        {#if flow === "one"}
+          <Field.Field orientation="horizontal">
+            <Field.Content>
+              <Field.Label for="wait">前の字幕を読み終えるまで、次を待たせる</Field.Label>
+              <Field.Description>
+                {#if waits}
+                  翻訳が届いてから {d.minReadSeconds} 秒は前の字幕を残し、その間に話した字幕は出しません（長くても
+                  {d.maxWaitSeconds} 秒で入れ替えます）
+                {:else}
+                  話し始めたら、前の字幕をすぐ入れ替えます
+                {/if}
+              </Field.Description>
+            </Field.Content>
+            <Switch
+              id="wait"
+              checked={waits}
+              onCheckedChange={(v) => set({ maxWaitSeconds: v ? WAIT : 0 })}
+            />
+          </Field.Field>
+        {:else}
+          <Field.Field>
+            <Field.Label>同時に出す数</Field.Label>
+            <ToggleGroup.Root
+              type="single"
+              variant="outline"
+              class="w-full"
+              value={String(d.maxLines)}
+              onValueChange={(v) => v && set({ maxLines: Number(v) })}
+            >
+              {#each LINES as n (n.value)}
+                <ToggleGroup.Item value={String(n.value)} class="flex-1">{n.label}</ToggleGroup.Item
+                >
+              {/each}
+            </ToggleGroup.Root>
+            {#if !LINES.some((n) => n.value === d.maxLines)}
+              <Field.Description>数値で指定しています（{d.maxLines}）</Field.Description>
+            {/if}
+          </Field.Field>
+        {/if}
         <Field.Field>
           <div class="flex items-center justify-between">
             <Field.Label>消すまでの時間</Field.Label>

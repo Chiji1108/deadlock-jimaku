@@ -157,6 +157,8 @@ pub struct SubtitleDisplay {
     pub furigana: bool,
     /// 字幕の揃え。オーバーレイは字幕の箱で、置く場所は OBS で決める
     pub align: Align,
+    /// 字幕を箱のどちらの端に出すか。積み上げるときは、反対の端へ伸びる
+    pub edge: Edge,
     /// 話した言葉の文字の大きさ（px）
     pub font_size: u32,
     /// 訳文の文字の大きさ（px）
@@ -179,6 +181,7 @@ impl Default for SubtitleDisplay {
             show_source: true,
             furigana: true,
             align: Align::Center,
+            edge: Edge::Bottom,
             font_size: 40,
             translation_font_size: 26,
             per_char_seconds: 0.15,
@@ -389,6 +392,8 @@ pub struct SubtitleDisplayPatch {
     #[ts(optional)]
     pub align: Option<Align>,
     #[ts(optional)]
+    pub edge: Option<Edge>,
+    #[ts(optional)]
     pub font_size: Option<u32>,
     #[ts(optional)]
     pub translation_font_size: Option<u32>,
@@ -410,6 +415,7 @@ impl SubtitleDisplay {
             show_source: patch.show_source.unwrap_or(self.show_source),
             furigana: patch.furigana.unwrap_or(self.furigana),
             align: patch.align.unwrap_or(self.align),
+            edge: patch.edge.unwrap_or(self.edge),
             font_size: patch.font_size.unwrap_or(self.font_size),
             translation_font_size: patch
                 .translation_font_size
@@ -1379,6 +1385,16 @@ pub enum Align {
     Right,
 }
 
+/// 字幕を出す端（DESIGN.md 11 章）。`Bottom` は箱の下の端に新しい字幕を出し、古い字幕を上へ押し上げる。
+/// `Top` は箱の上の端に出し、古い字幕を下へ押し下げる（画面の上のほうに字幕を置く人向け）
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum Edge {
+    Bottom,
+    Top,
+}
+
 /// 字幕の区切り（DESIGN.md 3.1）
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]
@@ -2233,6 +2249,7 @@ mod tests {
             .apply(SettingsPatch {
                 subtitle_display: Some(SubtitleDisplayPatch {
                     max_lines: Some(2),
+                    edge: Some(Edge::Top),
                     ..Default::default()
                 }),
                 min_silence_ms: Some(700),
@@ -2245,9 +2262,12 @@ mod tests {
             next.subtitle_display,
             SubtitleDisplay {
                 max_lines: 2,
+                edge: Edge::Top,
                 ..SubtitleDisplay::default()
             }
         );
+        // 前の版の設定ファイルには端がない。箱の下の端に出す
+        assert_eq!(SubtitleDisplay::default().edge, Edge::Bottom);
         assert_eq!(next.segmentation.min_silence_ms, 700);
         assert_eq!(next.rank_language(), "en");
 
