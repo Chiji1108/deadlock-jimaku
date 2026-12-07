@@ -3,6 +3,7 @@
   import { TextMorph } from "torph/svelte";
   import type { LeaderboardRank } from "../generated/LeaderboardRank";
   import type { RankContent } from "../generated/RankContent";
+  import type { RankLayout } from "../generated/RankLayout";
   import type { RankState } from "../generated/RankState";
   import type { RankStyle } from "../generated/RankStyle";
   import { fontVar } from "./overlay-fonts";
@@ -13,8 +14,16 @@
     rank,
     lang,
     content,
+    layout = "row",
     look,
-  }: { rank: RankState; lang: string; content: RankContent; look?: RankStyle } = $props();
+  }: {
+    rank: RankState;
+    lang: string;
+    content: RankContent;
+    /** アイコンと名前の並べ方。縦なら、アイコンの下に名前とゲージを中央で揃える */
+    layout?: RankLayout;
+    look?: RankStyle;
+  } = $props();
 
   /** 標準の影に合わせ、ぼかしは --scale に比例する 16px を元にする */
   const BLUR_EM = "calc(16px * var(--scale))";
@@ -41,6 +50,7 @@
 
 <div
   class="rank"
+  data-layout={layout}
   lang={shown}
   style={look && textVars(look, BLUR_EM)}
   style:--font={fontVar(look?.font)}
@@ -95,6 +105,20 @@
       0 calc(2px * var(--scale)) var(--shadow-blur, calc(6px * var(--scale)))
         var(--shadow-color, rgb(0 0 0 / 0.6))
     );
+  }
+  /* 縦に並べる: アイコンの下に名前とゲージ。左右の余白は同じにして、真ん中で揃える */
+  .rank[data-layout="column"] {
+    flex-direction: column;
+    gap: calc(4px * var(--scale));
+    padding-inline: max(calc(8px * var(--scale)), var(--edge, 0px));
+    text-align: center;
+  }
+  .rank[data-layout="column"] .text {
+    align-items: center;
+  }
+  /* ゲージは名前の幅に伸ばす（中央で揃えると、中身のない棒は最小の幅に縮む） */
+  .rank[data-layout="column"] .bar {
+    align-self: stretch;
   }
   .badge {
     width: var(--badge-size, calc(96px * var(--scale)));

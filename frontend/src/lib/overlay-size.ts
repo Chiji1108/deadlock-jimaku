@@ -1,4 +1,5 @@
 import type { RankContent } from "../generated/RankContent";
+import type { RankLayout } from "../generated/RankLayout";
 
 /** OBS のブラウザソースの既定の大きさ（操作パネルの案内と、オーバーレイの基準を同じ値にする） */
 export const SUBTITLE_SIZE: [number, number] = [1000, 400];
@@ -8,17 +9,22 @@ export const PURCHASES_SIZE: [number, number] = [380, 330];
 /** アイテム説明のカード（deadlock-ui）の幅。既定のソースでは、カードを縮めてソースの幅に合わせる */
 export const ITEM_CARD_WIDTH = 450;
 
-/** ランクの中身を描くときの基準の大きさ。出すものに合わせる（アイコンだけなのに箱が横に広いと OBS で置きにくい） */
-export const rankBasis = (content: RankContent): [number, number] =>
-  content === "icon" ? [112, 112] : [400, 112];
+/**
+ * ランクの中身を描くときの基準の大きさ。出すものと並べ方に合わせる（アイコンだけなのに箱が横に広いと OBS で置きにくい）。
+ * 縦に並べるときは、幅を長いランク名に、高さをアイコン・名前・ゲージの 3 段に合わせる
+ */
+export const rankBasis = (content: RankContent, layout: RankLayout): [number, number] => {
+  if (content === "icon") return [112, 112];
+  return layout === "column" ? [300, 200] : [400, 112];
+};
 
 /**
  * ランクの既定のソースの大きさ。基準を同じ比で縮めて、幅を 330 にする。
  * 1080p の画面の左上に置くと、ゲームの上部バー（ヒーローの絵は x 336 から）の手前にちょうど収まる。
- * 基準のまま（幅 400）だと、長いランク名が上部バーに重なる
+ * 基準のまま（幅 400）だと、長いランク名が上部バーに重なる。縦に並べるときも同じ比で縮める（アイコンの大きさが変わらない）
  */
-export const rankSize = (content: RankContent): [number, number] => {
-  const [width, height] = rankBasis(content);
+export const rankSize = (content: RankContent, layout: RankLayout): [number, number] => {
+  const [width, height] = rankBasis(content, layout);
   const factor = 330 / 400;
   return [Math.round(width * factor), Math.round(height * factor)];
 };

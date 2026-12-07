@@ -6,6 +6,7 @@ import type { Models } from "./Models";
 import type { Person } from "./Person";
 import type { PurchaseCards } from "./PurchaseCards";
 import type { RankContent } from "./RankContent";
+import type { RankLayout } from "./RankLayout";
 import type { RankStyle } from "./RankStyle";
 import type { Region } from "./Region";
 import type { Segmentation } from "./Segmentation";
@@ -87,6 +88,10 @@ rankLanguage?: string,
  * ランクのオーバーレイに出すもの
  */
 rankContent: RankContent, 
+/**
+ * アイコンと名前の並べ方
+ */
+rankLayout: RankLayout, 
 /**
  * ランクをソースの箱のどこに寄せるか
  */
