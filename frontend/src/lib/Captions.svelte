@@ -1,5 +1,6 @@
 <script lang="ts">
-  // 字幕の見た目。OBS のオーバーレイと LP の見本で同じものを使う。親の下に揃えて積み上げる
+  // 字幕の見た目。OBS のオーバーレイと LP の見本で同じものを使う。親の下の端に揃えて上へ積み上げる
+  // （`display.edge` が top なら、上の端に揃えて下へ積む）
   import { fade, fly } from "svelte/transition";
   import type { Segment } from "../generated/Segment";
   import type { SubtitleDisplay } from "../generated/SubtitleDisplay";
@@ -19,6 +20,9 @@
 
   /** 1 行だけのとき、次の字幕に入れ替わるなら、古い行をフェードさせない（2 行に見える） */
   const replacing = () => display?.maxLines === 1 && segments.length > 0;
+  const edge = $derived(display?.edge ?? "bottom");
+  /** 新しい字幕は、出す端の外側から入ってくる */
+  const from = $derived(edge === "top" ? -1 : 1);
 </script>
 
 <!-- 見せ方は操作パネルから届く値を CSS 変数で当てる（操作パネルの値が優先。OBS のカスタム CSS で
@@ -27,6 +31,7 @@
 <ol
   class="captions"
   data-align={display?.align ?? "center"}
+  data-edge={edge}
   data-background={look?.background.enabled ? "band" : "outline"}
   style={look && textVars(look)}
   style:--line-height={look?.lineHeight}
@@ -37,8 +42,8 @@
     {@const known = draftTerms(s)}
     <li
       class="caption {s.stage}"
-      animate:slide={{ duration: 200 }}
-      in:fly={{ y: 16, duration: 200 }}
+      animate:slide={{ duration: 200, edge }}
+      in:fly={{ y: 16 * from, duration: 200 }}
       out:fade={{ duration: replacing() ? 0 : 400 }}
     >
       {#if showsSource(s, display)}
@@ -71,7 +76,7 @@
           {lang}
           style={fontCss(look?.languages[lang])}
           style:--font={fontVar(look?.languages[lang]?.font)}
-          in:fly={{ y: 8, duration: 250 }}
+          in:fly={{ y: 8 * from, duration: 250 }}
         >
           <Rich
             tokens={tokens ?? []}
@@ -125,6 +130,12 @@
     align-items: inherit;
     max-width: 100%;
   }
+  /* 上の端に出す: 新しい字幕がいちばん上で、古い字幕は下へ下がる。1 つの字幕の中の並び（話した言葉、翻訳）は変えない */
+  .captions[data-edge="top"] {
+    inset: 0 0 auto 0;
+    flex-direction: column-reverse;
+    padding: 8px 12px 0;
+  }
   .captions[data-align="left"] {
     align-items: flex-start;
     text-align: left;
@@ -152,6 +163,12 @@
   }
   .caption:last-child p:last-child {
     margin-bottom: max(0px, calc(var(--edge, 0px) - 8px));
+  }
+  .captions[data-edge="top"] .caption:last-child p:last-child {
+    margin-bottom: 0;
+  }
+  .captions[data-edge="top"] .caption:last-child p:first-child {
+    margin-top: max(0px, calc(var(--edge, 0px) - 8px));
   }
   .source {
     font-size: var(--source-size);
