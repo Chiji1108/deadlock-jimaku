@@ -63,6 +63,7 @@ export const display = (fontSize: number, translationFontSize: number): Subtitle
   furigana: true,
   align: "center",
   edge: "bottom",
+  wrap: true,
   fontSize,
   translationFontSize,
   perCharSeconds: 0,

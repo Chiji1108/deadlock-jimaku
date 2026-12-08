@@ -161,6 +161,8 @@ pub struct SubtitleDisplay {
     pub align: Align,
     /// 字幕を箱のどちらの端に出すか。積み上げるときは、反対の端へ伸びる
     pub edge: Edge,
+    /// 箱の幅に収まらない字幕を折り返す。オフなら 1 行のまま出し、古い側（行の頭）を切る
+    pub wrap: bool,
     /// 話した言葉の文字の大きさ（px）
     pub font_size: u32,
     /// 訳文の文字の大きさ（px）
@@ -184,6 +186,7 @@ impl Default for SubtitleDisplay {
             furigana: true,
             align: Align::Center,
             edge: Edge::Bottom,
+            wrap: true,
             font_size: 40,
             translation_font_size: 26,
             per_char_seconds: 0.15,
@@ -396,6 +399,8 @@ pub struct SubtitleDisplayPatch {
     #[ts(optional)]
     pub edge: Option<Edge>,
     #[ts(optional)]
+    pub wrap: Option<bool>,
+    #[ts(optional)]
     pub font_size: Option<u32>,
     #[ts(optional)]
     pub translation_font_size: Option<u32>,
@@ -418,6 +423,7 @@ impl SubtitleDisplay {
             furigana: patch.furigana.unwrap_or(self.furigana),
             align: patch.align.unwrap_or(self.align),
             edge: patch.edge.unwrap_or(self.edge),
+            wrap: patch.wrap.unwrap_or(self.wrap),
             font_size: patch.font_size.unwrap_or(self.font_size),
             translation_font_size: patch
                 .translation_font_size
@@ -2269,6 +2275,7 @@ mod tests {
                 subtitle_display: Some(SubtitleDisplayPatch {
                     max_lines: Some(2),
                     edge: Some(Edge::Top),
+                    wrap: Some(false),
                     ..Default::default()
                 }),
                 min_silence_ms: Some(700),
@@ -2282,11 +2289,13 @@ mod tests {
             SubtitleDisplay {
                 max_lines: 2,
                 edge: Edge::Top,
+                wrap: false,
                 ..SubtitleDisplay::default()
             }
         );
         // 前の版の設定ファイルには端がない。箱の下の端に出す
         assert_eq!(SubtitleDisplay::default().edge, Edge::Bottom);
+        assert!(SubtitleDisplay::default().wrap);
         assert_eq!(next.segmentation.min_silence_ms, 700);
         assert_eq!(next.rank_language(), "en");
 

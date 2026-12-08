@@ -32,6 +32,7 @@
   class="captions"
   data-align={display?.align ?? "center"}
   data-edge={edge}
+  data-wrap={display?.wrap === false ? "off" : undefined}
   data-background={look?.background.enabled ? "band" : "outline"}
   style={look && textVars(look)}
   style:--line-height={look?.lineHeight}
@@ -56,18 +57,20 @@
           <!-- partial / final は増えた文字だけをフェードさせ、enriched ではふりがなとアイコンを足す。
                途中から付いていたものは、出し直して見えないよう足し直さない。確定で初めて見つかった
                用語にだけ演出を付ける -->
-          {#if s.enriched}<span class:fresh={!s.tokens}
-              ><Rich
-                tokens={s.enriched.source}
-                lang={s.lang}
+          <span class="line"
+            >{#if s.enriched}<span class:fresh={!s.tokens}
+                ><Rich
+                  tokens={s.enriched.source}
+                  lang={s.lang}
+                  furigana={display?.furigana}
+                  {known}
+                /></span
+              >{:else}<GrowingText
+                text={s.text}
+                tokens={s.tokens}
                 furigana={display?.furigana}
-                {known}
-              /></span
-            >{:else}<GrowingText
-              text={s.text}
-              tokens={s.tokens}
-              furigana={display?.furigana}
-            />{/if}
+              />{/if}</span
+          >
         </p>
       {/if}
       {#each Object.entries(translationsOf(s)) as [lang, tokens] (lang)}
@@ -78,12 +81,14 @@
           style:--font={fontVar(look?.languages[lang]?.font)}
           in:fly={{ y: 8 * from, duration: 250 }}
         >
-          <Rich
-            tokens={tokens ?? []}
-            {lang}
-            furigana={display?.furigana}
-            known={s.enriched && known}
-          />
+          <span class="line"
+            ><Rich
+              tokens={tokens ?? []}
+              {lang}
+              furigana={display?.furigana}
+              known={s.enriched && known}
+            /></span
+          >
         </p>
       {/each}
     </li>
@@ -160,6 +165,26 @@
       --text-shadow,
       0 0.05em var(--shadow-blur, 0.15em) var(--shadow-color, rgb(0 0 0 / 0.6))
     );
+  }
+  /* 折り返さない: 1 行のまま出す。箱に収まらなければ、最新の側（行の終わり）を残して頭を切る。
+     縁取り、影、ふりがなは行の上下にはみ出すので、切るのは横だけにする */
+  .captions[data-wrap="off"] p {
+    --inset: max(0px, var(--edge, 0px) - 12px);
+    display: flex;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    margin-inline: var(--inset);
+    max-width: calc(100% - 2 * var(--inset));
+    overflow-x: clip;
+    white-space: nowrap;
+  }
+  /* 帯がないときは、行の終わりの縁取りが切れないよう、切る位置を縁取りのぶん外へ広げる（文字の位置は変えない） */
+  .captions[data-wrap="off"][data-background="outline"] p {
+    --inset: calc(-1 * min(var(--edge, 0px), 12px));
+    padding-inline: var(--edge, 0px);
+  }
+  .captions[data-wrap="off"] .line {
+    flex: none;
   }
   .caption:last-child p:last-child {
     margin-bottom: max(0px, calc(var(--edge, 0px) - 8px));
