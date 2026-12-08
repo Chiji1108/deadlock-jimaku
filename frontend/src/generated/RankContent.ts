@@ -3,4 +3,4 @@
 /**
  * ランクのオーバーレイに出すもの
  */
-export type RankContent = "gauge" | "name" | "icon";
+export type RankContent = "gauge" | "name" | "bar" | "icon";

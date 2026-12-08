@@ -646,6 +646,8 @@ pub enum RankContent {
     Gauge,
     /// アイコンと名前
     Name,
+    /// アイコンとゲージ（名前は出さない。ゲージのないエターナスは順位かポイント）
+    Bar,
     /// アイコンだけ
     Icon,
 }
@@ -3681,13 +3683,13 @@ mod tests {
         let s = Settings::default();
         let next = s
             .apply(SettingsPatch {
-                rank_content: Some(RankContent::Icon),
+                rank_content: Some(RankContent::Bar),
                 rank_layout: Some(RankLayout::Column),
                 rank_region: Some("Asia".into()),
                 ..Default::default()
             })
             .unwrap();
-        assert_eq!(next.rank_content, RankContent::Icon);
+        assert_eq!(next.rank_content, RankContent::Bar);
         assert_eq!(s.rank_layout, RankLayout::Row);
         assert_eq!(next.rank_layout, RankLayout::Column);
         assert_eq!(next.rank_region, Some(Region::Asia));

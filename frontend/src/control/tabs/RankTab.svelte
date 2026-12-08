@@ -15,6 +15,7 @@
   import AnchorPicker from "../parts/AnchorPicker.svelte";
   import FontPicker from "../parts/FontPicker.svelte";
   import OverlayPreview from "../parts/OverlayPreview.svelte";
+  import RankShapeIcon from "../parts/RankShapeIcon.svelte";
   import SteamAccount from "../parts/SteamAccount.svelte";
   import StyleNumber from "../parts/StyleNumber.svelte";
   import TextStyleFields from "../parts/TextStyleFields.svelte";
@@ -25,9 +26,10 @@
   import { overlayUrl, panel } from "../panel.svelte";
 
   const CONTENTS: { value: RankContent; label: string }[] = [
-    { value: "gauge", label: "ゲージ" },
-    { value: "name", label: "名前だけ" },
-    { value: "icon", label: "アイコンだけ" },
+    { value: "gauge", label: "すべて" },
+    { value: "name", label: "名前" },
+    { value: "bar", label: "ゲージ" },
+    { value: "icon", label: "アイコン" },
   ];
   const LAYOUTS: { value: RankLayout; label: string }[] = [
     { value: "row", label: "横に並べる" },
@@ -95,7 +97,11 @@
       </Card.Header>
       <Card.Content class="flex flex-col gap-6">
         <Field.Field>
-          <Field.Label>出すもの</Field.Label>
+          <Field.Label
+            >出すもの<Help
+              >「すべて」はアイコン・名前・ゲージ、「名前」はアイコンと名前、「ゲージ」はアイコンとゲージを出します</Help
+            ></Field.Label
+          >
           <ToggleGroup.Root
             type="single"
             variant="outline"
@@ -104,7 +110,12 @@
             onValueChange={(v) => v && reshape({ rankContent: v as RankContent })}
           >
             {#each CONTENTS as c (c.value)}
-              <ToggleGroup.Item value={c.value} class="flex-1">{c.label}</ToggleGroup.Item>
+              <ToggleGroup.Item value={c.value} class="h-auto flex-1 flex-col gap-1 py-2"
+                ><RankShapeIcon
+                  content={c.value}
+                  layout={s.rankLayout}
+                />{c.label}</ToggleGroup.Item
+              >
             {/each}
           </ToggleGroup.Root>
         </Field.Field>
@@ -113,7 +124,7 @@
           <Field.Field>
             <Field.Label
               >並べ方<Help
-                >「縦に並べる」は、アイコンの下に名前とゲージを出します。カメラの横など、幅を取れない所に置けます</Help
+                >「縦に並べる」は、アイコンの下に名前やゲージを出します。カメラの横など、幅を取れない所に置けます</Help
               ></Field.Label
             >
             <ToggleGroup.Root
@@ -124,7 +135,12 @@
               onValueChange={(v) => v && reshape({ rankLayout: v as RankLayout })}
             >
               {#each LAYOUTS as l (l.value)}
-                <ToggleGroup.Item value={l.value} class="flex-1">{l.label}</ToggleGroup.Item>
+                <ToggleGroup.Item value={l.value} class="h-auto flex-1 flex-col gap-1 py-2"
+                  ><RankShapeIcon
+                    content={s.rankContent}
+                    layout={l.value}
+                  />{l.label}</ToggleGroup.Item
+                >
               {/each}
             </ToggleGroup.Root>
           </Field.Field>
