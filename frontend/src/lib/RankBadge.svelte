@@ -51,6 +51,7 @@
 <div
   class="rank"
   data-layout={layout}
+  data-content={content}
   lang={shown}
   style={look && textVars(look, BLUR_EM)}
   style:--font={fontVar(look?.font)}
@@ -115,10 +116,24 @@
   }
   .rank[data-layout="column"] .text {
     align-items: center;
+    gap: calc(4px * var(--scale));
+  }
+  /* 縦は幅を取れない所に置くので、名前はアイコンに添える大きさにする（横と同じ大きさだと、名前がアイコンの 3 倍の幅になる） */
+  .rank[data-layout="column"] .name {
+    font-size: var(--name-size, calc(20px * var(--scale)));
+  }
+  .rank[data-layout="column"] .points {
+    font-size: var(--points-size, calc(16px * var(--scale)));
   }
   /* ゲージは名前の幅に伸ばす（中央で揃えると、中身のない棒は最小の幅に縮む） */
   .rank[data-layout="column"] .bar {
     align-self: stretch;
+  }
+  /* 名前を出さないときは、ゲージをアイコンの見えている形の幅に合わせる（名前の幅に合わせる長さだと、アイコンより横に出る） */
+  .rank[data-layout="column"][data-content="bar"] .bar {
+    align-self: center;
+    width: var(--gauge-thin-width, calc(72px * var(--scale)));
+    min-width: 0;
   }
   .badge {
     width: var(--badge-size, calc(96px * var(--scale)));

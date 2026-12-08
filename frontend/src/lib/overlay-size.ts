@@ -11,13 +11,13 @@ export const ITEM_CARD_WIDTH = 450;
 
 /**
  * ランクの中身を描くときの基準の大きさ。出すものと並べ方に合わせる（アイコンだけなのに箱が横に広いと OBS で置きにくい）。
- * 縦に並べるときは、幅を長いランク名に、高さをアイコン・名前・ゲージの 3 段に合わせる。
+ * 縦に並べるときは、名前を小さく出す。幅を長いランク名に、高さをアイコン・名前・ゲージの 3 段に合わせる。
  * 名前を出さないときは、幅をエターナスの順位（#1,234 N. America）に合わせる
  */
 export const rankBasis = (content: RankContent, layout: RankLayout): [number, number] => {
   if (content === "icon") return [112, 112];
-  if (content === "bar") return layout === "column" ? [220, 144] : [330, 112];
-  return layout === "column" ? [300, 200] : [400, 112];
+  if (content === "bar") return layout === "column" ? [190, 140] : [330, 112];
+  return layout === "column" ? [220, 164] : [400, 112];
 };
 
 /**
