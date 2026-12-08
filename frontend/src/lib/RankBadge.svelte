@@ -60,7 +60,7 @@
     ></span>{/if}
   <!-- 1 行目: ランク名、2 行目: ゲージ。出すものは操作パネルで選ぶ -->
   {#if content !== "icon"}<div class="text">
-      {#if label}<p class="name" style={font}>{label}</p>{/if}
+      {#if label && content !== "bar"}<p class="name" style={font}>{label}</p>{/if}
       {#if content === "name"}
         <!-- 名前だけ -->
       {:else if rank.leaderboard}
