@@ -47,32 +47,36 @@
       in:fly={{ y: 16 * from, duration: 200 }}
       out:fade={{ duration: replacing() ? 0 : 400 }}
     >
-      {#if showsSource(s, display)}
-        <p
-          class="source"
-          lang={s.lang}
-          style={fontCss(look?.languages[s.lang])}
-          style:--font={fontVar(look?.languages[s.lang]?.font)}
-        >
-          <!-- partial / final は増えた文字だけをフェードさせ、enriched ではふりがなとアイコンを足す。
-               途中から付いていたものは、出し直して見えないよう足し直さない。確定で初めて見つかった
-               用語にだけ演出を付ける -->
-          <span class="line"
-            >{#if s.enriched}<span class:fresh={!s.tokens}
-                ><Rich
-                  tokens={s.enriched.source}
-                  lang={s.lang}
-                  furigana={display?.furigana}
-                  {known}
-                /></span
-              >{:else}<GrowingText
-                text={s.text}
-                tokens={s.tokens}
-                furigana={display?.furigana}
-              />{/if}</span
+      {#snippet source()}
+        {#if showsSource(s, display)}
+          <p
+            class="source"
+            lang={s.lang}
+            style={fontCss(look?.languages[s.lang])}
+            style:--font={fontVar(look?.languages[s.lang]?.font)}
           >
-        </p>
-      {/if}
+            <!-- partial / final は増えた文字だけをフェードさせ、enriched ではふりがなとアイコンを足す。
+                 途中から付いていたものは、出し直して見えないよう足し直さない。確定で初めて見つかった
+                 用語にだけ演出を付ける -->
+            <span class="line"
+              >{#if s.enriched}<span class:fresh={!s.tokens}
+                  ><Rich
+                    tokens={s.enriched.source}
+                    lang={s.lang}
+                    furigana={display?.furigana}
+                    {known}
+                  /></span
+                >{:else}<GrowingText
+                  text={s.text}
+                  tokens={s.tokens}
+                  furigana={display?.furigana}
+                />{/if}</span
+            >
+          </p>
+        {/if}
+      {/snippet}
+      <!-- 並びは DOM の順で決める（端の余白や動きの向きを、そのまま使えるように） -->
+      {#if !display?.translationFirst}{@render source()}{/if}
       {#each Object.entries(translationsOf(s)) as [lang, tokens] (lang)}
         <p
           class="translation"
@@ -91,6 +95,7 @@
           >
         </p>
       {/each}
+      {#if display?.translationFirst}{@render source()}{/if}
     </li>
   {/each}
 </ol>

@@ -155,6 +155,8 @@ pub struct Models {
 pub struct SubtitleDisplay {
     /// 話した言葉を出す。オフなら翻訳だけを、届いてから出す
     pub show_source: bool,
+    /// 翻訳を、話した言葉の上に出す
+    pub translation_first: bool,
     /// 話した言葉にふりがなを付ける
     pub furigana: bool,
     /// 字幕の揃え。オーバーレイは字幕の箱で、置く場所は OBS で決める
@@ -183,6 +185,7 @@ impl Default for SubtitleDisplay {
     fn default() -> Self {
         Self {
             show_source: true,
+            translation_first: false,
             furigana: true,
             align: Align::Center,
             edge: Edge::Bottom,
@@ -393,6 +396,8 @@ pub struct SubtitleDisplayPatch {
     #[ts(optional)]
     pub show_source: Option<bool>,
     #[ts(optional)]
+    pub translation_first: Option<bool>,
+    #[ts(optional)]
     pub furigana: Option<bool>,
     #[ts(optional)]
     pub align: Option<Align>,
@@ -420,6 +425,7 @@ impl SubtitleDisplay {
     fn apply(&self, patch: SubtitleDisplayPatch) -> Result<Self, String> {
         let next = Self {
             show_source: patch.show_source.unwrap_or(self.show_source),
+            translation_first: patch.translation_first.unwrap_or(self.translation_first),
             furigana: patch.furigana.unwrap_or(self.furigana),
             align: patch.align.unwrap_or(self.align),
             edge: patch.edge.unwrap_or(self.edge),
@@ -2276,6 +2282,7 @@ mod tests {
                     max_lines: Some(2),
                     edge: Some(Edge::Top),
                     wrap: Some(false),
+                    translation_first: Some(true),
                     ..Default::default()
                 }),
                 min_silence_ms: Some(700),
@@ -2290,6 +2297,7 @@ mod tests {
                 max_lines: 2,
                 edge: Edge::Top,
                 wrap: false,
+                translation_first: true,
                 ..SubtitleDisplay::default()
             }
         );

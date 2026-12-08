@@ -291,6 +291,19 @@
 
         <Field.Field orientation="horizontal">
           <Field.Content>
+            <Field.Label for="translation-first">翻訳を上に出す</Field.Label>
+            <Field.Description>翻訳を、話した言葉の上に出します</Field.Description>
+          </Field.Content>
+          <Switch
+            id="translation-first"
+            checked={d.translationFirst}
+            disabled={noTargets || onlyTranslation}
+            onCheckedChange={(v) => set({ translationFirst: v })}
+          />
+        </Field.Field>
+
+        <Field.Field orientation="horizontal">
+          <Field.Content>
             <Field.Label for="furigana"
               >ふりがなを付ける<Help>漢字に読みを付けます（日本語を学んでいる視聴者向け）</Help
               ></Field.Label
