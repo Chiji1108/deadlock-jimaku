@@ -45,8 +45,8 @@
   ] as const;
   /** 字幕を出す端。積み上げるときは、古い字幕が反対の端へ動く */
   const EDGES: { value: Edge; label: string; icon: typeof ArrowDownToLineIcon }[] = [
-    { value: "bottom", label: "箱の下", icon: ArrowDownToLineIcon },
-    { value: "top", label: "箱の上", icon: ArrowUpToLineIcon },
+    { value: "bottom", label: "下寄せ", icon: ArrowDownToLineIcon },
+    { value: "top", label: "上寄せ", icon: ArrowUpToLineIcon },
   ];
   /** 積み上げるときに、同時に出す字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
   const LINES = [
@@ -103,7 +103,7 @@
       <Field.Group>
         <Field.Field>
           <Field.Label
-            >揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
+            >横の揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
             ></Field.Label
           >
           <ToggleGroup.Root
@@ -121,8 +121,9 @@
         </Field.Field>
         <Field.Field>
           <Field.Label
-            >字幕を出す端<Help
-              >画面の上のほうに字幕を置くなら「箱の上」にします。新しい字幕は選んだ端に出て、積み上げるときは古い字幕が反対の端へ動きます</Help
+            >縦の揃え<Help
+              >OBS
+              で字幕を置く位置に合わせます（画面の上に置くなら上寄せ）。新しい字幕は寄せた側に出て、積み上げるときは古い字幕が反対へ動きます</Help
             ></Field.Label
           >
           <ToggleGroup.Root
@@ -143,9 +144,9 @@
             <Field.Label for="wrap">長い字幕を折り返す</Field.Label>
             <Field.Description>
               {#if d.wrap}
-                箱の幅に収まらない字幕を、次の行へ折り返します
+                ソースの幅に収まらない字幕を、次の行へ折り返します
               {:else}
-                1 行のまま出します。箱の幅に収まらない字幕は、終わりのほうを残して頭を切ります
+                1 行のまま出します。ソースの幅に収まらない字幕は、終わりのほうを残して頭を切ります
               {/if}
             </Field.Description>
           </Field.Content>
