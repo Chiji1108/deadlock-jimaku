@@ -23,6 +23,10 @@ align: Align,
  */
 edge: Edge, 
 /**
+ * 箱の幅に収まらない字幕を折り返す。オフなら 1 行のまま出し、古い側（行の頭）を切る
+ */
+wrap: boolean, 
+/**
  * 話した言葉の文字の大きさ（px）
  */
 fontSize: number, 

@@ -138,6 +138,19 @@
             {/each}
           </ToggleGroup.Root>
         </Field.Field>
+        <Field.Field orientation="horizontal">
+          <Field.Content>
+            <Field.Label for="wrap">長い字幕を折り返す</Field.Label>
+            <Field.Description>
+              {#if d.wrap}
+                箱の幅に収まらない字幕を、次の行へ折り返します
+              {:else}
+                1 行のまま出します。箱の幅に収まらない字幕は、終わりのほうを残して頭を切ります
+              {/if}
+            </Field.Description>
+          </Field.Content>
+          <Switch id="wrap" checked={d.wrap} onCheckedChange={(v) => set({ wrap: v })} />
+        </Field.Field>
         {#each SIZES as f (f.field)}
           <Field.Field>
             <div class="flex items-center justify-between">
