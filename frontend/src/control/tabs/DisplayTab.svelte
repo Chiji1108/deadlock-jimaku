@@ -4,8 +4,6 @@
   import AlignCenterIcon from "@lucide/svelte/icons/text-align-center";
   import AlignEndIcon from "@lucide/svelte/icons/text-align-end";
   import AlignStartIcon from "@lucide/svelte/icons/text-align-start";
-  import ArrowDownToLineIcon from "@lucide/svelte/icons/arrow-down-to-line";
-  import ArrowUpToLineIcon from "@lucide/svelte/icons/arrow-up-to-line";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
   import * as Field from "$lib/components/ui/field";
@@ -43,10 +41,10 @@
     { field: "fontSize", label: "話した言葉の大きさ" },
     { field: "translationFontSize", label: "翻訳の大きさ" },
   ] as const;
-  /** 字幕を出す端。積み上げるときは、古い字幕が反対の端へ動く */
-  const EDGES: { value: Edge; label: string; icon: typeof ArrowDownToLineIcon }[] = [
-    { value: "bottom", label: "下寄せ", icon: ArrowDownToLineIcon },
-    { value: "top", label: "上寄せ", icon: ArrowUpToLineIcon },
+  /** 積み上げる方向。新しい字幕は反対の端に出る（上へ積むなら下の端） */
+  const EDGES: { value: Edge; label: string }[] = [
+    { value: "bottom", label: "上へ" },
+    { value: "top", label: "下へ" },
   ];
   /** 積み上げるときに、同時に出す字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
   const LINES = [
@@ -103,7 +101,7 @@
       <Field.Group>
         <Field.Field>
           <Field.Label
-            >横の揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
+            >揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
             ></Field.Label
           >
           <ToggleGroup.Root
@@ -115,26 +113,6 @@
           >
             {#each ALIGNS as a (a.value)}
               <ToggleGroup.Item value={a.value} class="flex-1"><a.icon />{a.label}</ToggleGroup.Item
-              >
-            {/each}
-          </ToggleGroup.Root>
-        </Field.Field>
-        <Field.Field>
-          <Field.Label
-            >縦の揃え<Help
-              >OBS
-              で字幕を置く位置に合わせます（画面の上に置くなら上寄せ）。新しい字幕は寄せた側に出て、積み上げるときは古い字幕が反対へ動きます</Help
-            ></Field.Label
-          >
-          <ToggleGroup.Root
-            type="single"
-            variant="outline"
-            class="w-full"
-            value={d.edge}
-            onValueChange={(v) => v && set({ edge: v as Edge })}
-          >
-            {#each EDGES as e (e.value)}
-              <ToggleGroup.Item value={e.value} class="flex-1"><e.icon />{e.label}</ToggleGroup.Item
               >
             {/each}
           </ToggleGroup.Root>
@@ -340,7 +318,9 @@
             {#if flow === "one"}
               字幕を 1 つだけ出して、次の字幕と入れ替えます
             {:else}
-              新しい字幕を足して、古い字幕を{d.edge === "top" ? "下" : "上"}へ動かします
+              新しい字幕を{d.edge === "top" ? "上" : "下"}に足して、古い字幕を{d.edge === "top"
+                ? "下"
+                : "上"}へ動かします
             {/if}
           </Field.Description>
         </Field.Field>
@@ -365,6 +345,25 @@
             />
           </Field.Field>
         {:else}
+          <Field.Field>
+            <Field.Label
+              >積み上げる方向<Help>画面の上のほうに字幕を置くなら「下へ」にします</Help
+              ></Field.Label
+            >
+            <ToggleGroup.Root
+              type="single"
+              variant="outline"
+              class="w-full"
+              value={d.edge}
+              onValueChange={(v) => v && set({ edge: v as Edge })}
+            >
+              {#each EDGES as e (e.value)}
+                <ToggleGroup.Item value={e.value} class="flex-1"
+                  ><FlowIcon flow="stack" edge={e.value} />{e.label}</ToggleGroup.Item
+                >
+              {/each}
+            </ToggleGroup.Root>
+          </Field.Field>
           <Field.Field>
             <Field.Label>同時に出す数</Field.Label>
             <ToggleGroup.Root
