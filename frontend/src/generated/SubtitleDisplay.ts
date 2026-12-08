@@ -11,6 +11,10 @@ export type SubtitleDisplay = {
  */
 showSource: boolean, 
 /**
+ * 翻訳を、話した言葉の上に出す
+ */
+translationFirst: boolean, 
+/**
  * 話した言葉にふりがなを付ける
  */
 furigana: boolean, 
