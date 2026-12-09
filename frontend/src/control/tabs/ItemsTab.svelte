@@ -52,7 +52,7 @@
         <Alert.Root>
           <CircleAlertIcon />
           <Alert.Title
-            >デッドロックモードがオフなので、アイテム説明は出ません（ホームで変えられます）</Alert.Title
+            >デッドロックモードがオフなので、アイテム説明は出ません（ホームか「用語」のタブで変えられます）</Alert.Title
           >
         </Alert.Root>
       {/if}

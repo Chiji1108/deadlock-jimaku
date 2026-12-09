@@ -8,10 +8,8 @@
   import * as Alert from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
-  import { Label } from "$lib/components/ui/label";
-  import { Switch } from "$lib/components/ui/switch";
   import ChromeWindow from "../parts/ChromeWindow.svelte";
-  import DeadlockModeDialog from "../parts/DeadlockModeDialog.svelte";
+  import DeadlockModeCard from "../parts/DeadlockModeCard.svelte";
   import HotkeyCard from "../parts/HotkeyCard.svelte";
   import LevelMeter from "../parts/LevelMeter.svelte";
   import ModeBadges from "../parts/ModeBadges.svelte";
@@ -182,23 +180,7 @@
           </Card.Action>
         </Card.Header>
       </Card.Root>
-      <!-- 配信のたびに切り替えるもの（Deadlock の配信か、雑談か）なので、スイッチはここにだけ置く -->
-      <Card.Root>
-        <Card.Header>
-          <Card.Title><Label for="deadlock-mode">デッドロックモード</Label></Card.Title>
-          <Card.Description>
-            ヒーロー・スキル・アイテムを強調し、アイテム説明を出します。雑談の配信ではオフにします
-            <DeadlockModeDialog />
-          </Card.Description>
-          <Card.Action>
-            <Switch
-              id="deadlock-mode"
-              checked={s.deadlockMode}
-              onCheckedChange={(v) => panel.update({ deadlockMode: v })}
-            />
-          </Card.Action>
-        </Card.Header>
-      </Card.Root>
+      <DeadlockModeCard />
       <HotkeyCard />
     </div>
   </div>
