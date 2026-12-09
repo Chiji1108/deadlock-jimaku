@@ -32,7 +32,7 @@
   class="captions"
   data-align={display?.align ?? "center"}
   data-edge={edge}
-  data-wrap={display?.wrap === false ? "off" : undefined}
+  data-wrap={display?.wrap === false && display.maxLines === 1 ? "off" : undefined}
   data-background={look?.background.enabled ? "band" : "outline"}
   style={look && textVars(look)}
   style:--line-height={look?.lineHeight}

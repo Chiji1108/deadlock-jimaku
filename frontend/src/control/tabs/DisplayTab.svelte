@@ -293,7 +293,7 @@
             {/if}
           </Field.Description>
         </Field.Field>
-        <!-- 出し方ごとの設定は、選んだほうだけを出す（入れ替えるときだけ、次の字幕を待たせるかを選ぶ） -->
+        <!-- 出し方ごとの設定は、選んだほうだけを出す（入れ替えるときだけ、次の字幕を待たせるかと、折り返すかを選ぶ） -->
         {#if flow === "one"}
           <Field.Field orientation="horizontal">
             <Field.Content>
@@ -312,6 +312,19 @@
               checked={waits}
               onCheckedChange={(v) => set({ maxWaitSeconds: v ? WAIT : 0 })}
             />
+          </Field.Field>
+          <Field.Field orientation="horizontal">
+            <Field.Content>
+              <Field.Label for="wrap">長い字幕を折り返す</Field.Label>
+              <Field.Description>
+                {#if d.wrap}
+                  ソースの幅に収まらない字幕を、次の行へ折り返します
+                {:else}
+                  1 行のまま出します。ソースの幅に収まらない字幕は、終わりのほうを残して頭を切ります
+                {/if}
+              </Field.Description>
+            </Field.Content>
+            <Switch id="wrap" checked={d.wrap} onCheckedChange={(v) => set({ wrap: v })} />
           </Field.Field>
         {:else}
           <Field.Field>
@@ -390,19 +403,6 @@
               >
             {/each}
           </ToggleGroup.Root>
-        </Field.Field>
-        <Field.Field orientation="horizontal">
-          <Field.Content>
-            <Field.Label for="wrap">長い字幕を折り返す</Field.Label>
-            <Field.Description>
-              {#if d.wrap}
-                ソースの幅に収まらない字幕を、次の行へ折り返します
-              {:else}
-                1 行のまま出します。ソースの幅に収まらない字幕は、終わりのほうを残して頭を切ります
-              {/if}
-            </Field.Description>
-          </Field.Content>
-          <Switch id="wrap" checked={d.wrap} onCheckedChange={(v) => set({ wrap: v })} />
         </Field.Field>
       </Field.Group>
     </Card.Content>
