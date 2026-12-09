@@ -1,5 +1,5 @@
 <script lang="ts">
-  // フォントの 1 行と、選ぶダイアログ。ダイアログには見本を大きく描いたカードを並べる
+  // フォントの 1 行（名前、太さ、「変更」）と、選ぶダイアログ。ダイアログには見本を大きく描いたカードを並べる
   import { onMount } from "svelte";
   import CheckIcon from "@lucide/svelte/icons/check";
   import { Button } from "$lib/components/ui/button";
@@ -14,7 +14,7 @@
     formatSize,
     STANDARD,
   } from "../../lib/font-samples";
-  import { cssString, fontSample, fontVar } from "../../lib/overlay-fonts";
+  import { cssString, fontSample } from "../../lib/overlay-fonts";
   import { syntheticBold, weightChoices } from "../../lib/text-style";
   import { panel, type FontTarget } from "../panel.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -154,21 +154,11 @@
 {/snippet}
 
 <div class="flex items-center gap-4">
-  <div class="min-w-0 flex-1">
-    <p class="flex gap-2 text-sm">
-      <span class="shrink-0 font-medium">{label}</span>
-      <span class="truncate text-muted-foreground">{value || STANDARD}</span>
-    </p>
-    <!-- この行のフォントは --font で渡す。選んだフォントがなければ lang.css の標準の候補に落ちる -->
-    <p
-      lang={language}
-      class="truncate text-lg font-bold"
-      style:--font={fontVar(value)}
-      style:font-weight={weight ?? standardWeight}
-    >
-      {swatch}
-    </p>
-  </div>
+  <!-- 見本は出さない（見た目は、タブのプレビューが設定のまま出している）。見本を見て選ぶのは、ダイアログの中 -->
+  <p class="flex min-w-0 flex-1 gap-2 text-sm">
+    <span class="shrink-0 font-medium">{label}</span>
+    <span class="truncate text-muted-foreground">{value || STANDARD}</span>
+  </p>
   <Select.Root
     type="single"
     value={weight ? String(weight) : ""}
