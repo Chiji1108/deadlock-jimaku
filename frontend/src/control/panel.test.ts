@@ -141,7 +141,12 @@ test("ダウンロードを待つ間に選び直したフォントは上書き�
   vi.spyOn(api, "downloadFont").mockReturnValue(new Promise((r) => (finish = r)));
   vi.spyOn(api, "fonts").mockResolvedValue([saved]);
   const download = next.downloadFont("Jua", KO);
-  next.settings!.subtitleStyle.languages.ko = { font: "Gaegu", weight: null, letterSpacing: null };
+  next.settings!.subtitleStyle.languages.ko = {
+    font: "Gaegu",
+    weight: null,
+    letterSpacing: null,
+    size: null,
+  };
   finish();
   await download;
   expect(update).not.toHaveBeenCalled();

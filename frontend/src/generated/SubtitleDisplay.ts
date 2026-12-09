@@ -11,11 +11,12 @@ export type SubtitleDisplay = {
  */
 showSource: boolean, 
 /**
- * 翻訳を、話した言葉の上に出す
+ * 話した言葉を、翻訳の何番目の前に出すか（0 なら一番上。翻訳の並びは `Settings::translate_to` の順）。
+ * 翻訳の数より大きければ一番下
  */
-translationFirst: boolean, 
+sourcePosition: number, 
 /**
- * 話した言葉にふりがなを付ける
+ * 日本語にふりがなを付ける（話した言葉にも、日本語の翻訳にも）
  */
 furigana: boolean, 
 /**
@@ -32,11 +33,11 @@ edge: Edge,
  */
 wrap: boolean, 
 /**
- * 話した言葉の文字の大きさ（px）
+ * 話した言葉の文字の大きさ（px）。言語ごとの大きさ（`LanguageStyle::size`）がないときに使う
  */
 fontSize: number, 
 /**
- * 訳文の文字の大きさ（px）
+ * 訳文の文字の大きさ（px）。言語ごとの大きさがないときに使う
  */
 translationFontSize: number, 
 /**

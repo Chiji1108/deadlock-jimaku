@@ -1,5 +1,6 @@
 <script lang="ts">
   import Help from "../parts/Help.svelte";
+  import ArrowRightIcon from "@lucide/svelte/icons/arrow-right";
   import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
@@ -11,9 +12,8 @@
   import LevelMeter from "../parts/LevelMeter.svelte";
   import PauseDialog from "../parts/PauseDialog.svelte";
   import { panel } from "../panel.svelte";
-  import { chromeFinals, llmTranslation } from "../../lib/engines";
+  import { chromeFinals } from "../../lib/engines";
 
-  const MAX_TRANSLATE_TO = 4;
   /** 何 ms 黙ったら区切るか */
   const PAUSES = [
     { ms: 500, label: "すぐ", hint: "早く確定する。文の途中で切れやすい" },
@@ -27,18 +27,6 @@
   const preset = $derived(PAUSES.find((p) => p.ms === pause));
 
   const DEFAULT_DEVICE = "__default__";
-  /** 翻訳先は、選んだ言語だけを並べておく。ほかの言語は、開いたときに出す（1 つも選んでいなければ、開いておく） */
-  let allTargets = $state(false);
-  const targets = $derived(
-    panel.languages.filter(
-      (code) =>
-        code !== s.micLanguage &&
-        (allTargets || s.translateTo.length === 0 || s.translateTo.includes(code)),
-    ),
-  );
-  const moreTargets = $derived(
-    panel.languages.filter((code) => code !== s.micLanguage).length - targets.length,
-  );
 </script>
 
 <div class="flex flex-col gap-6">
@@ -135,40 +123,17 @@
         />
       </Field.Field>
 
-      <Field.Field>
-        <Field.Label>翻訳先</Field.Label>
-        <Field.Description>
-          最大 {MAX_TRANSLATE_TO} つ（{s.translateTo.length} / {MAX_TRANSLATE_TO}）{#if llmTranslation(t)}。1
-            つ増えるごとに、話し続けて 1 時間あたり約 $0.3{/if}
-        </Field.Description>
-        <ToggleGroup.Root
-          type="multiple"
-          variant="outline"
-          spacing={2}
-          class="flex-wrap justify-start"
-          value={s.translateTo}
-          onValueChange={(v) => panel.update({ translateTo: v })}
-        >
-          {#each targets as code (code)}
-            <ToggleGroup.Item
-              value={code}
-              size="sm"
-              disabled={!s.translateTo.includes(code) && s.translateTo.length >= MAX_TRANSLATE_TO}
-            >
-              {panel.label(code)}
-            </ToggleGroup.Item>
-          {/each}
-        </ToggleGroup.Root>
-        {#if moreTargets > 0 || (allTargets && s.translateTo.length > 0)}
-          <Button
-            variant="link"
-            size="sm"
-            class="h-auto w-fit p-0 text-xs text-muted-foreground"
-            onclick={() => (allTargets = !allTargets)}
-          >
-            {allTargets ? "選んだ言語だけにする" : `ほかの言語を選ぶ（${moreTargets}）`}
-          </Button>
-        {/if}
+      <!-- 翻訳先は、字幕の中の並びや大きさと一緒に「字幕」のタブで決める -->
+      <Field.Field orientation="horizontal">
+        <Field.Content>
+          <Field.Label>翻訳先</Field.Label>
+          <Field.Description>
+            {s.translateTo.length ? s.translateTo.map(panel.label).join("、") : "翻訳なし"}
+          </Field.Description>
+        </Field.Content>
+        <Button variant="outline" size="sm" onclick={() => (panel.tab = "display")}>
+          字幕のタブで選ぶ<ArrowRightIcon />
+        </Button>
       </Field.Field>
     </Card.Content>
   </Card.Root>

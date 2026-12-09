@@ -173,6 +173,8 @@ pub enum ServerMsg {
     Display {
         subtitles: crate::settings::SubtitleDisplay,
         subtitle_style: Box<crate::settings::SubtitleStyle>,
+        /// 翻訳の行の並び（`Settings::translate_to` の順）
+        translate_to: Vec<LangCode>,
         rank_language: LangCode,
         rank_content: crate::settings::RankContent,
         rank_layout: crate::settings::RankLayout,

@@ -9,14 +9,26 @@
   import { fontVar } from "./overlay-fonts";
   import Rich from "./Rich.svelte";
   import { slide } from "./slide";
-  import { draftTerms, showsSource, translationsOf } from "./subtitle-lines";
+  import { draftTerms, rowOrder, showsSource, translationsOf } from "./subtitle-lines";
   import { fontCss, textVars } from "./text-style";
 
   let {
     segments,
     display,
     look,
-  }: { segments: Segment[]; display?: SubtitleDisplay; look?: SubtitleStyle } = $props();
+    targets,
+  }: {
+    segments: Segment[];
+    display?: SubtitleDisplay;
+    look?: SubtitleStyle;
+    /** 翻訳の行の並び（操作パネルの「字幕に出す言葉」の順）。なければ届いた順 */
+    targets?: string[];
+  } = $props();
+  /** 言語ごとに決めた大きさ。なければ、話した言葉か翻訳かで決まる大きさ（.captions の変数）のまま */
+  const sizeOf = (lang: string) => {
+    const size = look?.languages[lang]?.size;
+    return size ? `${size}px` : undefined;
+  };
 
   /** 1 行だけのとき、次の字幕に入れ替わるなら、古い行をフェードさせない（2 行に見える） */
   const replacing = () => display?.maxLines === 1 && segments.length > 0;
@@ -41,6 +53,7 @@
 >
   {#each segments as s (s.id)}
     {@const known = draftTerms(s)}
+    {@const translations = translationsOf(s)}
     <li
       class="caption {s.stage}"
       animate:slide={{ duration: 200, edge }}
@@ -54,6 +67,7 @@
             lang={s.lang}
             style={fontCss(look?.languages[s.lang])}
             style:--font={fontVar(look?.languages[s.lang]?.font)}
+            style:--source-size={sizeOf(s.lang)}
           >
             <!-- partial / final は増えた文字だけをフェードさせ、enriched ではふりがなとアイコンを足す。
                  途中から付いていたものは、出し直して見えないよう足し直さない。確定で初めて見つかった
@@ -76,26 +90,29 @@
         {/if}
       {/snippet}
       <!-- 並びは DOM の順で決める（端の余白や動きの向きを、そのまま使えるように） -->
-      {#if !display?.translationFirst}{@render source()}{/if}
-      {#each Object.entries(translationsOf(s)) as [lang, tokens] (lang)}
-        <p
-          class="translation"
-          {lang}
-          style={fontCss(look?.languages[lang])}
-          style:--font={fontVar(look?.languages[lang]?.font)}
-          in:fly={{ y: 8 * from, duration: 250 }}
-        >
-          <span class="line"
-            ><Rich
-              tokens={tokens ?? []}
-              {lang}
-              furigana={display?.furigana}
-              known={s.enriched && known}
-            /></span
+      {#each rowOrder(Object.keys(translations), targets, display?.sourcePosition ?? 0) as lang (lang ?? "")}
+        {#if lang === null}
+          {@render source()}
+        {:else}
+          <p
+            class="translation"
+            {lang}
+            style={fontCss(look?.languages[lang])}
+            style:--font={fontVar(look?.languages[lang]?.font)}
+            style:--translation-size={sizeOf(lang)}
+            in:fly={{ y: 8 * from, duration: 250 }}
           >
-        </p>
+            <span class="line"
+              ><Rich
+                tokens={translations[lang] ?? []}
+                {lang}
+                furigana={display?.furigana}
+                known={s.enriched && known}
+              /></span
+            >
+          </p>
+        {/if}
       {/each}
-      {#if display?.translationFirst}{@render source()}{/if}
     </li>
   {/each}
 </ol>

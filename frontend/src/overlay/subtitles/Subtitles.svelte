@@ -17,6 +17,7 @@
   /** 見せ方は操作パネルで変え、サーバーから届く（接続直後にも届く） */
   let display = $state<SubtitleDisplay | undefined>();
   let look = $state<SubtitleStyle | undefined>();
+  let targets = $state<string[] | undefined>();
 
   /** 操作パネルのプレビュー（`?preview=ja,en`）では、字幕がなくても言語ごとの見本を出しておく。OBS には出さない */
   const [sampleLang, ...sampleTargets] =
@@ -87,6 +88,7 @@
             );
             display = msg.subtitles;
             look = msg.subtitleStyle;
+            targets = msg.translateTo;
             break;
         }
       },
@@ -101,7 +103,12 @@
 </script>
 
 <div class="box">
-  <Captions segments={visible.length > 0 || !display ? visible : SAMPLE} {display} {look} />
+  <Captions
+    segments={visible.length > 0 || !display ? visible : SAMPLE}
+    {display}
+    {look}
+    {targets}
+  />
 </div>
 
 <style>

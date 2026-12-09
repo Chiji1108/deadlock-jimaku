@@ -60,7 +60,7 @@ export const enriched = (id: string, line: Line, lang?: Lang): Segment => ({
 
 export const display = (fontSize: number, translationFontSize: number): SubtitleDisplay => ({
   showSource: true,
-  translationFirst: false,
+  sourcePosition: 0,
   furigana: true,
   align: "center",
   edge: "bottom",

@@ -155,9 +155,10 @@ pub struct Models {
 pub struct SubtitleDisplay {
     /// 話した言葉を出す。オフなら翻訳だけを、届いてから出す
     pub show_source: bool,
-    /// 翻訳を、話した言葉の上に出す
-    pub translation_first: bool,
-    /// 話した言葉にふりがなを付ける
+    /// 話した言葉を、翻訳の何番目の前に出すか（0 なら一番上。翻訳の並びは `Settings::translate_to` の順）。
+    /// 翻訳の数より大きければ一番下
+    pub source_position: u32,
+    /// 日本語にふりがなを付ける（話した言葉にも、日本語の翻訳にも）
     pub furigana: bool,
     /// 字幕の揃え。オーバーレイは字幕の箱で、置く場所は OBS で決める
     pub align: Align,
@@ -166,9 +167,9 @@ pub struct SubtitleDisplay {
     /// 箱の幅に収まらない字幕を折り返す。オフなら 1 行のまま出し、古い側（行の頭）を切る。
     /// 入れ替えるとき（`max_lines` が 1）だけ効く。積み上げるときはいつも折り返す
     pub wrap: bool,
-    /// 話した言葉の文字の大きさ（px）
+    /// 話した言葉の文字の大きさ（px）。言語ごとの大きさ（`LanguageStyle::size`）がないときに使う
     pub font_size: u32,
-    /// 訳文の文字の大きさ（px）
+    /// 訳文の文字の大きさ（px）。言語ごとの大きさがないときに使う
     pub translation_font_size: u32,
     /// 長い文に足す秒数（1 文字あたり）
     pub per_char_seconds: f32,
@@ -186,7 +187,7 @@ impl Default for SubtitleDisplay {
     fn default() -> Self {
         Self {
             show_source: true,
-            translation_first: false,
+            source_position: 0,
             furigana: true,
             align: Align::Center,
             edge: Edge::Bottom,
@@ -216,6 +217,7 @@ impl SubtitleDisplay {
             || !Self::HOLD_SECONDS.contains(&self.hold_seconds)
             || !Self::FONT_SIZE.contains(&self.font_size)
             || !Self::FONT_SIZE.contains(&self.translation_font_size)
+            || self.source_position as usize > MAX_TRANSLATE_TO
             || !Self::PER_CHAR_SECONDS.contains(&self.per_char_seconds)
             || !Self::MIN_READ_SECONDS.contains(&self.min_read_seconds)
             || !Self::MAX_WAIT_SECONDS.contains(&self.max_wait_seconds)
@@ -397,7 +399,7 @@ pub struct SubtitleDisplayPatch {
     #[ts(optional)]
     pub show_source: Option<bool>,
     #[ts(optional)]
-    pub translation_first: Option<bool>,
+    pub source_position: Option<u32>,
     #[ts(optional)]
     pub furigana: Option<bool>,
     #[ts(optional)]
@@ -426,7 +428,7 @@ impl SubtitleDisplay {
     fn apply(&self, patch: SubtitleDisplayPatch) -> Result<Self, String> {
         let next = Self {
             show_source: patch.show_source.unwrap_or(self.show_source),
-            translation_first: patch.translation_first.unwrap_or(self.translation_first),
+            source_position: patch.source_position.unwrap_or(self.source_position),
             furigana: patch.furigana.unwrap_or(self.furigana),
             align: patch.align.unwrap_or(self.align),
             edge: patch.edge.unwrap_or(self.edge),
@@ -501,7 +503,19 @@ pub struct FontStyle {
     pub letter_spacing: Option<f64>,
 }
 
-/// 字幕の文字の見た目。言語ごとに色なども変えられるようにするなら `FontStyle` の隣に足す
+/// 字幕の、言語ごとの見た目。フォントと、その言語の行の大きさ
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
+#[serde(default, rename_all = "camelCase")]
+#[ts(export)]
+pub struct LanguageStyle {
+    #[serde(flatten)]
+    pub font: FontStyle,
+    /// 文字の大きさ（px）。None なら、話した言葉か翻訳かで決まる大きさ
+    /// （`SubtitleDisplay::font_size` / `translation_font_size`）
+    pub size: Option<u32>,
+}
+
+/// 字幕の文字の見た目。言語ごとに色なども変えられるようにするなら `LanguageStyle` に足す
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]
 #[ts(export)]
@@ -511,7 +525,7 @@ pub struct SubtitleStyle {
     pub background: Background,
     pub line_height: Option<f64>,
     /// キーがない言語は標準
-    pub languages: BTreeMap<LangCode, FontStyle>,
+    pub languages: BTreeMap<LangCode, LanguageStyle>,
 }
 
 /// ランクの文字の見た目
@@ -579,11 +593,14 @@ impl SubtitleStyle {
         if !within(self.line_height, &LINE_HEIGHT) {
             return Err("lineHeight is out of range".into());
         }
-        for (language, font) in &self.languages {
+        for (language, style) in &self.languages {
             if lang::find(language).is_none() {
                 return Err(format!("unknown language: {language}"));
             }
-            font.validate()?;
+            style.font.validate()?;
+            if !within(style.size, &SubtitleDisplay::FONT_SIZE) {
+                return Err("font size is out of range".into());
+            }
         }
         Ok(())
     }
@@ -591,7 +608,7 @@ impl SubtitleStyle {
     fn apply(&self, patch: &Value) -> Result<Self, String> {
         let mut next: Self = merged(self, patch)?;
         next.languages
-            .retain(|_, font| *font != FontStyle::default());
+            .retain(|_, style| *style != LanguageStyle::default());
         next.validate()?;
         Ok(next)
     }
@@ -1691,7 +1708,7 @@ impl Settings {
         }
         self.subtitle_style
             .languages
-            .retain(|_, font| *font != FontStyle::default());
+            .retain(|_, style| *style != LanguageStyle::default());
         self
     }
 
@@ -1945,6 +1962,7 @@ fn parse(bytes: &[u8], has_code: &dyn Fn() -> bool) -> serde_json::Result<Settin
     from_chrome_beta(&mut json);
     from_relay(&mut json, has_code);
     from_server_live(&mut json);
+    from_translation_first(&mut json);
     // 読み替えは済んだので、今の番号にする（古い番号のまま保存すると、次に読むときにもう一度読み替えてしまう）
     if let Value::Object(fields) = &mut json {
         fields.insert("format".into(), FORMAT.into());
@@ -1979,6 +1997,16 @@ fn from_server_live(json: &mut Value) {
         {
             *live = "qwenAudioStreaming".into();
         }
+    }
+}
+
+/// 0.14.0 の rc.2 から rc.4 だけ、「翻訳を上に出す」のスイッチ（`translationFirst`）があった。
+/// 話した言葉の位置（`sourcePosition`）に読み替える。オンなら、話した言葉は翻訳の下
+fn from_translation_first(json: &mut Value) {
+    if let Some(Value::Object(display)) = json.get_mut("subtitleDisplay")
+        && display.remove("translationFirst") == Some(Value::Bool(true))
+    {
+        display.insert("sourcePosition".into(), MAX_TRANSLATE_TO.into());
     }
 }
 
@@ -2276,6 +2304,28 @@ mod tests {
         assert_eq!(later.notes_seen.as_deref(), Some("0.6.0"));
     }
 
+    /// 言語ごとの大きさは、フォントと同じ場所に持つ。「翻訳を上に出す」は、話した言葉の位置に読み替える
+    #[test]
+    fn a_language_keeps_its_size_and_the_old_switch_becomes_a_position() {
+        let size = |px: u32| SettingsPatch {
+            subtitle_style: Some(json!({ "languages": { "en": { "size": px } } })),
+            ..Default::default()
+        };
+        let next = Settings::default().apply(size(32)).unwrap();
+        assert_eq!(next.subtitle_style.languages["en"].size, Some(32));
+        assert!(Settings::default().apply(size(200)).is_err());
+
+        let old = json!({ "subtitleDisplay": { "translationFirst": true } });
+        let loaded = parse(old.to_string().as_bytes()).unwrap();
+        assert_eq!(
+            loaded.subtitle_display.source_position as usize,
+            MAX_TRANSLATE_TO
+        );
+        let off = json!({ "subtitleDisplay": { "translationFirst": false } });
+        let loaded = parse(off.to_string().as_bytes()).unwrap();
+        assert_eq!(loaded.subtitle_display.source_position, 0);
+    }
+
     #[test]
     fn patch_validates_display_pause_and_rank_language() {
         let s = Settings::default();
@@ -2285,7 +2335,7 @@ mod tests {
                     max_lines: Some(2),
                     edge: Some(Edge::Top),
                     wrap: Some(false),
-                    translation_first: Some(true),
+                    source_position: Some(1),
                     ..Default::default()
                 }),
                 min_silence_ms: Some(700),
@@ -2300,7 +2350,7 @@ mod tests {
                 max_lines: 2,
                 edge: Edge::Top,
                 wrap: false,
-                translation_first: true,
+                source_position: 1,
                 ..SubtitleDisplay::default()
             }
         );
@@ -3279,7 +3329,7 @@ mod tests {
         s.subtitle_style
             .languages
             .get(language)
-            .and_then(|f| f.font.clone())
+            .and_then(|f| f.font.font.clone())
     }
 
     #[test]
@@ -3307,8 +3357,11 @@ mod tests {
             Some("#102030")
         );
         let ja = &next.subtitle_style.languages["ja"];
-        assert_eq!(ja.font.as_deref(), Some("Hiragino Mincho ProN"));
-        assert_eq!((ja.weight, ja.letter_spacing), (Some(500), Some(0.05)));
+        assert_eq!(ja.font.font.as_deref(), Some("Hiragino Mincho ProN"));
+        assert_eq!(
+            (ja.font.weight, ja.font.letter_spacing),
+            (Some(500), Some(0.05))
+        );
         assert_eq!(font_of(&next, "en").as_deref(), Some("Georgia"));
         assert_eq!(next.rank_style, RankStyle::default());
     }
@@ -3378,7 +3431,7 @@ mod tests {
                 .unwrap()
                 .apply(rank_style(json!({ "weight": weight })))
                 .unwrap();
-            assert_eq!(s.subtitle_style.languages["ja"].weight, Some(weight));
+            assert_eq!(s.subtitle_style.languages["ja"].font.weight, Some(weight));
             assert_eq!(s.rank_style.font.weight, Some(weight));
         }
     }
@@ -3560,18 +3613,24 @@ mod tests {
                 languages: BTreeMap::from([
                     (
                         "ja".to_owned(),
-                        FontStyle {
-                            font: Some("Hiragino Sans".to_owned()),
-                            weight: Some(500),
-                            letter_spacing: None,
-                        }
+                        LanguageStyle {
+                            font: FontStyle {
+                                font: Some("Hiragino Sans".to_owned()),
+                                weight: Some(500),
+                                letter_spacing: None,
+                            },
+                            size: None,
+                        },
                     ),
                     (
                         "zh-Hans".to_owned(),
-                        FontStyle {
-                            letter_spacing: Some(0.2),
-                            ..Default::default()
-                        }
+                        LanguageStyle {
+                            font: FontStyle {
+                                letter_spacing: Some(0.2),
+                                ..Default::default()
+                            },
+                            size: None,
+                        },
                     ),
                 ]),
                 ..Default::default()
