@@ -2,7 +2,8 @@ import { expect, test } from "vitest";
 import type { SubtitleStyle } from "../generated/SubtitleStyle";
 import type { TextLook } from "../generated/TextLook";
 import {
-  changedDetails,
+  isSet,
+  shadowSet,
   cleared,
   fontCss,
   shadowOn,
@@ -149,26 +150,14 @@ test("標準に戻す差分は全部の項目を null にする", () => {
   expect(cleared({ color: "#ffffff", languages: {} })).toEqual({ color: null, languages: null });
 });
 
-test("「詳しく」の中で変えている項目を数える（隠れている項目は数えない）", () => {
+test("標準から変えてある項目に印を付ける（効かない項目は見ない）", () => {
+  expect(isSet(null, undefined)).toBe(false);
+  expect(isSet(null, 0)).toBe(true);
   const look = subtitle();
-  expect(changedDetails(look, [])).toBe(0);
-  look.color = "#000000";
-  look.outline.color = "#ffffff";
-  expect(changedDetails(look, [])).toBe(2);
-  // 帯がないときの帯の色、影を消したときのぼかしは効かない
-  look.background.color = "#ffffff";
+  expect(shadowSet(look)).toBe(false);
+  // 影を消したときのぼかしは効かないが、消したこと自体は変更
   look.shadow = { enabled: false, blur: 0.3, color: null };
-  expect(changedDetails(look, [])).toBe(3);
-  look.background.enabled = true;
-  look.shadow.enabled = true;
-  expect(changedDetails(look, [])).toBe(5);
-});
-
-test("字幕は行間と言語ごとの字間、ランクは字間も数える", () => {
-  const look = standard();
-  // 字幕: 行間と、出している言語の字間（ない言語は undefined）
-  expect(changedDetails(look, [1.8, 0.05, undefined])).toBe(2);
-  expect(changedDetails(look, [null, null])).toBe(0);
-  // ランク: 字間
-  expect(changedDetails(look, [0.02])).toBe(1);
+  expect(shadowSet(look)).toBe(true);
+  look.shadow = { enabled: null, blur: 0.3, color: null };
+  expect(shadowSet(look)).toBe(true);
 });

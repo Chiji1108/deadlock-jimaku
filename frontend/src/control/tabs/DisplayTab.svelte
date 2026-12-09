@@ -1,5 +1,7 @@
 <script lang="ts">
   import Help from "../parts/Help.svelte";
+  import LineHeightIcon from "@lucide/svelte/icons/line-height";
+  import BandIcon from "@lucide/svelte/icons/panel-bottom";
   import PlayIcon from "@lucide/svelte/icons/play";
   import AlignCenterIcon from "@lucide/svelte/icons/text-align-center";
   import AlignEndIcon from "@lucide/svelte/icons/text-align-end";
@@ -13,7 +15,7 @@
   import type { Edge } from "../../generated/Edge";
   import type { SubtitleDisplayPatch } from "../../generated/SubtitleDisplayPatch";
   import type { MergePatch } from "../../lib/text-style";
-  import { cleared, LINE_HEIGHT, SUBTITLE_TEXT } from "../../lib/text-style";
+  import { cleared, isSet, LINE_HEIGHT, SUBTITLE_TEXT } from "../../lib/text-style";
   import type { SubtitleStyle } from "../../generated/SubtitleStyle";
   import AddToObs from "../parts/AddToObs.svelte";
   import ColorField from "../parts/ColorField.svelte";
@@ -23,6 +25,7 @@
   import FlowIcon from "../parts/FlowIcon.svelte";
   import CaptionLanguages from "../parts/CaptionLanguages.svelte";
   import StyleNumber from "../parts/StyleNumber.svelte";
+  import StyleTool from "../parts/StyleTool.svelte";
   import TextStyleFields from "../parts/TextStyleFields.svelte";
   import { SUBTITLE_SIZE } from "../../lib/overlay-size";
   import { overlayUrl, panel } from "../panel.svelte";
@@ -98,64 +101,55 @@
           colorHint="ヒーロー名、スキル名、アイテム名の色分けは残します"
           onchange={setStyle}
           onreset={() => setStyle(cleared(s.subtitleStyle))}
-          detailValues={[
-            s.subtitleStyle.lineHeight,
-            ...languages.map((language) => s.subtitleStyle.languages[language]?.letterSpacing),
-          ]}
         >
-          {#snippet band()}
-            <Field.Field orientation="horizontal">
-              <Field.Content>
-                <Field.Label
-                  >半透明の帯<Help>明るい場面でも読めるよう、行の後ろに帯を敷きます</Help
-                  ></Field.Label
-                >
-              </Field.Content>
-              <Switch
-                aria-label="半透明の帯"
-                checked={bg.enabled}
-                onCheckedChange={(enabled) => setStyle({ background: { enabled } })}
-              />
-            </Field.Field>
-          {/snippet}
-          {#snippet details()}
-            <StyleNumber
+          {#snippet tools()}
+            <StyleTool
               label="行間"
-              value={s.subtitleStyle.lineHeight}
-              standard={LINE_HEIGHT}
-              presets={[1.2, 1.5, 1.8, 2]}
-              range={{ min: 1, max: 3, step: 0.1 }}
-              onchange={(lineHeight) => setStyle({ lineHeight })}
-            />
-            {#each languages as language (language)}
+              icon={LineHeightIcon}
+              changed={isSet(s.subtitleStyle.lineHeight)}
+            >
               <StyleNumber
-                label="{panel.label(language)}の字間"
-                value={s.subtitleStyle.languages[language]?.letterSpacing ?? null}
-                standard={SUBTITLE_TEXT.letterSpacing}
-                presets={[0, 0.02, 0.05, 0.1]}
-                percent
-                range={{ min: -10, max: 50, step: 1 }}
-                onchange={(letterSpacing) =>
-                  panel.setFontStyle({ kind: "subtitle", language }, { letterSpacing })}
+                label="行間"
+                value={s.subtitleStyle.lineHeight}
+                standard={LINE_HEIGHT}
+                presets={[1.2, 1.5, 1.8, 2]}
+                range={{ min: 1, max: 3, step: 0.1 }}
+                onchange={(lineHeight) => setStyle({ lineHeight })}
               />
-            {/each}
-            {#if bg.enabled}
-              <ColorField
-                label="帯の色"
-                value={bg.color}
-                standard={SUBTITLE_TEXT.bandColor}
-                onchange={(color) => setStyle({ background: { color } })}
-              />
-              <StyleNumber
-                label="帯の濃さ"
-                value={bg.opacity}
-                standard={SUBTITLE_TEXT.bandOpacity}
-                presets={[0.25, 0.4, 0.8, 1]}
-                percent
-                range={{ min: 0, max: 100, step: 1 }}
-                onchange={(opacity) => setStyle({ background: { opacity } })}
-              />
-            {/if}
+            </StyleTool>
+            <!-- 帯を敷いていないときの色と濃さは効かないので、出さない（印も、敷いているかだけで付ける） -->
+            <StyleTool label="帯" name="半透明の帯" icon={BandIcon} changed={bg.enabled}>
+              <Field.Field orientation="horizontal">
+                <Field.Content>
+                  <Field.Label for="band">半透明の帯</Field.Label>
+                  <Field.Description
+                    >明るい場面でも読めるよう、行の後ろに帯を敷きます</Field.Description
+                  >
+                </Field.Content>
+                <Switch
+                  id="band"
+                  checked={bg.enabled}
+                  onCheckedChange={(enabled) => setStyle({ background: { enabled } })}
+                />
+              </Field.Field>
+              {#if bg.enabled}
+                <ColorField
+                  label="帯の色"
+                  value={bg.color}
+                  standard={SUBTITLE_TEXT.bandColor}
+                  onchange={(color) => setStyle({ background: { color } })}
+                />
+                <StyleNumber
+                  label="帯の濃さ"
+                  value={bg.opacity}
+                  standard={SUBTITLE_TEXT.bandOpacity}
+                  presets={[0.25, 0.4, 0.8, 1]}
+                  percent
+                  range={{ min: 0, max: 100, step: 1 }}
+                  onchange={(opacity) => setStyle({ background: { opacity } })}
+                />
+              {/if}
+            </StyleTool>
           {/snippet}
         </TextStyleFields>
 

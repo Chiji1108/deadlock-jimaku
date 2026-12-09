@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LetterSpacingIcon from "@lucide/svelte/icons/letter-spacing";
+  import FontIcon from "@lucide/svelte/icons/type";
   import Help from "../parts/Help.svelte";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
@@ -18,10 +20,12 @@
   import RankShapeIcon from "../parts/RankShapeIcon.svelte";
   import SteamAccount from "../parts/SteamAccount.svelte";
   import StyleNumber from "../parts/StyleNumber.svelte";
+  import StyleTool from "../parts/StyleTool.svelte";
   import TextStyleFields from "../parts/TextStyleFields.svelte";
   import { rankSize } from "../../lib/overlay-size";
   import type { MergePatch } from "../../lib/text-style";
-  import { cleared, RANK_TEXT } from "../../lib/text-style";
+  import { cleared, isSet, RANK_TEXT } from "../../lib/text-style";
+  import { STANDARD } from "../../lib/font-samples";
   import type { RankStyle } from "../../generated/RankStyle";
   import { overlayUrl, panel } from "../panel.svelte";
 
@@ -209,26 +213,40 @@
           standard={RANK_TEXT}
           onchange={setStyle}
           onreset={() => setStyle(cleared(s.rankStyle))}
-          detailValues={[s.rankStyle.letterSpacing]}
         >
           {#snippet fonts()}
-            <FontPicker
-              target={{ kind: "rank" }}
-              language={language || s.micLanguage}
-              label="ランク"
-              standardWeight={RANK_TEXT.weight}
-            />
+            <StyleTool
+              label={panel.chosenFont({ kind: "rank" }) ?? STANDARD}
+              name="ランクのフォント"
+              hint="フォントと太さ"
+              icon={FontIcon}
+              changed={isSet(s.rankStyle.font, s.rankStyle.weight)}
+            >
+              <FontPicker
+                target={{ kind: "rank" }}
+                language={language || s.micLanguage}
+                label="フォント"
+                subject="ランク"
+                standardWeight={RANK_TEXT.weight}
+              />
+            </StyleTool>
           {/snippet}
-          {#snippet details()}
-            <StyleNumber
+          {#snippet tools()}
+            <StyleTool
               label="字間"
-              value={s.rankStyle.letterSpacing}
-              standard={RANK_TEXT.letterSpacing}
-              presets={[0, 0.02, 0.05, 0.1]}
-              percent
-              range={{ min: -10, max: 10, step: 1 }}
-              onchange={(letterSpacing) => setStyle({ letterSpacing })}
-            />
+              icon={LetterSpacingIcon}
+              changed={isSet(s.rankStyle.letterSpacing)}
+            >
+              <StyleNumber
+                label="字間"
+                value={s.rankStyle.letterSpacing}
+                standard={RANK_TEXT.letterSpacing}
+                presets={[0, 0.02, 0.05, 0.1]}
+                percent
+                range={{ min: -10, max: 10, step: 1 }}
+                onchange={(letterSpacing) => setStyle({ letterSpacing })}
+              />
+            </StyleTool>
           {/snippet}
         </TextStyleFields>
       </Card.Content>
