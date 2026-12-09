@@ -21,7 +21,8 @@ export function clipped(p: HTMLElement) {
   };
   const observer = new ResizeObserver(measure);
   observer.observe(p);
-  observer.observe(line);
+  // 縁取りや影を変えると、中身の幅は同じまま余白だけが変わるので、外側の大きさで見る
+  observer.observe(line, { box: "border-box" });
   return () => {
     observer.disconnect();
     line.style.removeProperty("--cut");
