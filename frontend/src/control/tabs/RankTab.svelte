@@ -290,7 +290,7 @@
                 label="字間"
                 value={s.rankStyle.letterSpacing}
                 standard={RANK_TEXT.letterSpacing}
-                presets={[0, 0.02, 0.05, 0.1]}
+                presets={[-0.05, 0, 0.05, 0.1]}
                 percent
                 range={{ min: -10, max: 10, step: 1 }}
                 onchange={(letterSpacing) => setStyle({ letterSpacing })}
