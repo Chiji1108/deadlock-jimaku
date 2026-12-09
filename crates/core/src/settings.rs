@@ -100,7 +100,7 @@ pub struct Settings {
     #[ts(optional)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes_seen: Option<String>,
-    // 以下の詳細項目は操作パネルで変えない（`ADVANCED`）
+    // 以下の詳細項目は操作パネルで変えない
     pub models: Models,
     /// リアルタイムの音声認識の遅れ（`minimal` / `low` / `medium` / `high` / `xhigh`。
     /// 低いほど早く字幕が出て、高いほど正確）
@@ -121,15 +121,6 @@ pub struct Settings {
 pub(crate) fn valid_font_name(name: &str) -> bool {
     !name.is_empty() && name.chars().count() <= MAX_FONT_NAME && !name.chars().any(char::is_control)
 }
-
-/// 既定値から変えたときだけ保存する項目（保存してしまうと、アプリの既定値を直しても古い値が残る）
-const ADVANCED: [&str; 5] = [
-    "models",
-    "realtimeDelay",
-    "segmentation",
-    "rankPollSeconds",
-    "apiBase",
-];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default, rename_all = "camelCase")]
@@ -2059,7 +2050,8 @@ fn from_modes(json: &mut Value) {
     };
     let engine = fields.remove("speechEngine");
     let live = fields.remove("liveSubtitles");
-    if fields.contains_key("engines") {
+    // 形の番号があるファイルは、工程ごとの選択になってからのもの（`engines` がないのは、既定の組み合わせのまま）
+    if fields.contains_key("engines") || fields.contains_key("format") {
         return;
     }
     let engines = match engine.as_ref().and_then(Value::as_str) {
@@ -2115,16 +2107,47 @@ pub fn load(path: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Setting
     }
 }
 
+/// 既定値から変えた項目だけを保存する（VS Code の `settings.json` と同じ）。全部を書くと、最初に保存した版の既定値が
+/// ファイルに固まり、あとで既定値を直しても、使っている人に届かない。自分で選んだ値と、既定値のままの値も区別できない。
+/// 読むほうは、ない項目を既定値で埋める（どの構造体も `#[serde(default)]`）
 pub fn save(path: &Path, settings: &Settings) -> anyhow::Result<()> {
     std::fs::create_dir_all(path.parent().expect("has parent"))?;
     let tmp = path.with_extension("json.tmp");
     let defaults = serde_json::to_value(Settings::default())?;
-    let mut json = serde_json::to_value(settings)?;
-    let fields = json.as_object_mut().expect("Settings is an object");
-    fields.retain(|key, value| !ADVANCED.contains(&key.as_str()) || defaults[key] != *value);
+    let mut json = changed(&serde_json::to_value(settings)?, &defaults)
+        .unwrap_or_else(|| Value::Object(serde_json::Map::new()));
+    // 形の番号は、いつも書く（ないファイルは、番号ができる前の版のものとして読み替える）
+    json["format"] = settings.format.into();
     std::fs::write(&tmp, serde_json::to_vec_pretty(&json)?)?;
     std::fs::rename(&tmp, path)?;
     Ok(())
+}
+
+/// まとめて 1 つの選択なので、変えていたら丸ごと保存する項目。工程の組み合わせは、一部だけ保存すると、
+/// 既定の組み合わせを変えたときに、自分で組んだ組み合わせの残りの工程まで変わってしまう
+const WHOLE: [&str; 1] = ["engines"];
+
+/// `value` のうち、既定値と違うところ。同じなら None。構造体は項目ごとに比べ、配列は丸ごと比べる。
+/// 既定値にある項目が `value` にないもの（既定の項目を消したマップ）は、消したことが残るよう丸ごと返す
+fn changed(value: &Value, default: &Value) -> Option<Value> {
+    if value == default {
+        return None;
+    }
+    let (Value::Object(fields), Value::Object(defaults)) = (value, default) else {
+        return Some(value.clone());
+    };
+    if !defaults.keys().all(|key| fields.contains_key(key)) {
+        return Some(value.clone());
+    }
+    let kept = fields.iter().filter_map(|(key, field)| {
+        let field = match defaults.get(key) {
+            Some(default) if field == default => return None,
+            Some(default) if !WHOLE.contains(&key.as_str()) => changed(field, default)?,
+            _ => field.clone(),
+        };
+        Some((key.clone(), field))
+    });
+    Some(Value::Object(kept.collect()))
 }
 
 /// SteamID64（76561198…）でも 32bit のアカウント ID でも受け付ける
@@ -3855,23 +3878,89 @@ mod tests {
     }
 
     #[test]
-    fn only_customized_advanced_fields_are_saved() {
+    fn only_changed_settings_are_saved() {
         let dir = std::env::temp_dir().join(format!("overlays-settings-{}", std::process::id()));
         let path = dir.join(FILE);
         let saved = |s: &Settings| {
             save(&path, s).unwrap();
             serde_json::from_slice::<serde_json::Value>(&std::fs::read(&path).unwrap()).unwrap()
         };
-        let json = saved(&Settings::default());
-        for key in ADVANCED {
-            assert!(json.get(key).is_none(), "{key}");
-        }
-        assert!(json.get("translateTo").is_some());
+        // 何も変えていなければ、形の番号だけ
+        assert_eq!(saved(&Settings::default()), json!({ "format": FORMAT }));
+        assert_eq!(load(&path).unwrap(), Settings::default());
 
-        let mut s = Settings::default();
+        let mut s = Settings {
+            deadlock_mode: false,
+            ..Settings::default()
+        };
+        assert_eq!(
+            saved(&s),
+            json!({ "format": FORMAT, "deadlockMode": false })
+        );
         s.models.translate = "custom".into();
-        assert!(saved(&s).get("models").is_some());
+        s.translate_to = vec!["en".into(), "ko".into()];
+        s.subtitle_display.max_lines = 1;
+        s.engines = Engines::STANDARD;
+        assert_eq!(
+            saved(&s),
+            json!({
+                "format": FORMAT,
+                "models": { "translate": "custom" },
+                "translateTo": ["en", "ko"],
+                "subtitleDisplay": { "maxLines": 1 },
+                "deadlockMode": false,
+                // 工程の組み合わせは丸ごと
+                "engines": Engines::STANDARD,
+            })
+        );
+        assert_eq!(load(&path).unwrap(), s);
+
+        // 既定値があるものを空にしたことも残る
+        s.translate_to = Vec::new();
+        assert_eq!(saved(&s)["translateTo"], json!([]));
         assert_eq!(load(&path).unwrap(), s);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// 保存しなかった項目は、読むときに既定値で埋まる。どの項目を 1 つ抜いても既定値に戻ることを確かめる
+    /// （構造体に `#[serde(default)]` を付け忘れると、その項目を変えていない人の設定が読めなくなる）
+    #[test]
+    fn any_setting_left_out_of_the_file_reads_as_its_default() {
+        fn leaves(value: &Value, path: &mut Vec<String>, found: &mut Vec<Vec<String>>) {
+            match value {
+                Value::Object(fields) if !fields.is_empty() => {
+                    for (key, field) in fields {
+                        path.push(key.clone());
+                        leaves(field, path, found);
+                        path.pop();
+                    }
+                }
+                _ => found.push(path.clone()),
+            }
+        }
+        let defaults = serde_json::to_value(Settings::default()).unwrap();
+        let mut paths = Vec::new();
+        leaves(&defaults, &mut Vec::new(), &mut paths);
+        assert!(paths.len() > 50);
+        for path in paths {
+            let mut json = defaults.clone();
+            let (last, parents) = path.split_last().unwrap();
+            let parent = parents.iter().fold(&mut json, |at, key| &mut at[key]);
+            parent.as_object_mut().unwrap().remove(last);
+            assert_eq!(
+                serde_json::from_value::<Settings>(json).ok(),
+                Some(Settings::default()),
+                "{}",
+                path.join(".")
+            );
+        }
+    }
+
+    /// 既定の組み合わせのまま保存したファイルには `engines` がない。0.4 までのファイル（形の番号がない）と取り違えない
+    #[test]
+    fn a_file_without_engines_keeps_the_default_ones() {
+        let read = |saved: Value| parse(saved.to_string().as_bytes()).unwrap().engines;
+        assert_eq!(read(json!({ "format": FORMAT })), Engines::default());
+        assert_eq!(read(json!({})), Engines::OPENAI);
     }
 }
