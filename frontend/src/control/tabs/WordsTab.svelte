@@ -34,13 +34,15 @@
   // 切ってあるかは設定から見る（辞書の作り直しを待たずに、スイッチが動く）
   const off = (reference: string) => s.wordsOff.includes(reference);
   const toggle = (reference: string, on: boolean) =>
-    panel.update({
-      wordsOff: on ? s.wordsOff.filter((r) => r !== reference) : [...s.wordsOff, reference],
-    });
+    panel.update(({ wordsOff }) => ({
+      wordsOff: on ? wordsOff.filter((r) => r !== reference) : [...wordsOff, reference],
+    }));
 
   /** 足すときの言葉（話す言語での書き方と、英語） */
   let adding = $state({ spoken: "", en: "" });
-  const save = (words: Word[]) => panel.update({ words });
+  // 一覧は、送る番が来たときの値から作る（続けて変えても、前の変更を上書きしない）
+  const save = (next: (words: Word[]) => Word[]) =>
+    panel.update((settings) => ({ words: next(settings.words) }));
   // 標準の言葉（英字だけ）や API の用語（数字だけ）の id と重ならないよう、英字と数字を混ぜる
   const newId = () => `w${Math.random().toString(36).slice(2, 10)}0`;
   /** 1 字の言葉は、字幕の中で探さない */
@@ -70,10 +72,8 @@
     if (!usable(said)) return toast.error("言葉は 2 文字以上で入れてください");
     if (en && !usable(en)) return toast.error("英語は 2 文字以上で入れてください");
     if (taken(said)) return;
-    void save([
-      ...s.words,
-      { id: newId(), names: en ? { [spoken]: said, en } : { [spoken]: said } },
-    ]);
+    const word = { id: newId(), names: en ? { [spoken]: said, en } : { [spoken]: said } };
+    void save((words) => [...words, word]);
     adding = { spoken: "", en: "" };
   }
 
@@ -83,7 +83,7 @@
     if (!Object.values(names).length) return toast.error("言葉を 1 つは入れてください");
     if (!Object.values(names).every(usable)) return toast.error("2 文字以上で入れてください");
     if (lang === spoken && name.trim() && taken(name.trim(), word.id)) return;
-    void save(s.words.map((w) => (w.id === word.id ? { ...w, names } : w)));
+    void save((words) => words.map((w) => (w.id === word.id ? { ...w, names } : w)));
   }
 </script>
 
@@ -122,7 +122,8 @@
             variant="outline"
             size="icon"
             aria-label="削除"
-            onclick={() => save(s.words.filter((w) => w.id !== word.id))}><TrashIcon /></Button
+            onclick={() => save((words) => words.filter((w) => w.id !== word.id))}
+            ><TrashIcon /></Button
           >
         </div>
       {/each}

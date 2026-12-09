@@ -490,3 +490,32 @@ test("「音が届いていません」は、始めてから一度も音が来�
     vi.useRealTimers();
   }
 });
+
+test("続けて一覧を変えても、前の変更が届いてから次を作るので、上書きしない", async () => {
+  const next = freshPanel();
+  next.view = { settings: { wordsOff: [] } } as unknown as SettingsView;
+  // サーバーの代わり: 届いた変更を、少し遅れて返す
+  const sent = vi.spyOn(api, "updateSettings").mockImplementation(async (patch) => {
+    await new Promise((r) => setTimeout(r, 5));
+    return { settings: { ...next.settings, ...patch } } as unknown as SettingsView;
+  });
+  const off = (reference: string) =>
+    next.update(({ wordsOff }) => ({ wordsOff: [...wordsOff, reference] }));
+  await Promise.all([off("a"), off("b")]);
+  expect(sent.mock.calls.map(([patch]) => patch.wordsOff)).toEqual([["a"], ["a", "b"]]);
+  expect(next.settings?.wordsOff).toEqual(["a", "b"]);
+});
+
+test("保存に失敗しても、次の変更は送る", async () => {
+  const next = freshPanel();
+  next.view = { settings: { wordsOff: [] } } as unknown as SettingsView;
+  vi.spyOn(api, "updateSettings")
+    .mockRejectedValueOnce(new Error("届かない"))
+    .mockImplementation(async (patch) => ({ settings: patch }) as unknown as SettingsView);
+  const [first, second] = await Promise.all([
+    next.update({ wordsOff: ["a"] }),
+    next.update({ wordsOff: ["b"] }),
+  ]);
+  expect([first, second]).toEqual([false, true]);
+  expect(next.settings?.wordsOff).toEqual(["b"]);
+});

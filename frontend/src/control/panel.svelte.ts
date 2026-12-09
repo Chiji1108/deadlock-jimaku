@@ -11,6 +11,7 @@ import type { Provider } from "../generated/Provider";
 import type { ClientMsg } from "../generated/ClientMsg";
 import type { ServerMsg } from "../generated/ServerMsg";
 import type { SettingsPatch } from "../generated/SettingsPatch";
+import type { Settings } from "../generated/Settings";
 import type { SettingsView } from "../generated/SettingsView";
 import type { Mic } from "../generated/Mic";
 import type { MicError } from "../generated/MicError";
@@ -111,6 +112,8 @@ class Panel {
   betaOffer = $state<Engines>();
   /** 送った設定の変更の数 */
   private updates = 0;
+  /** 送っている設定の変更（終わったら次を送る。失敗しても `run` が受けるので、列は止まらない） */
+  private saving: Promise<unknown> = Promise.resolve();
   /** 音が来たかを数え始めた時刻（レベルが届き始めた、張り直しで届き直した、始め直した、マイクを替えた） */
   private startedAt = 0;
   /** 数え始めてから、SILENT_DB を超える音が来た */
@@ -335,7 +338,6 @@ class Panel {
     this.serverModels = await api.serverModels().catch(() => undefined);
   }
 
-  /** 続けて変えたとき、古い応答で新しい設定を上書きしない */
   /** 取っている間に設定を変えたら、古い応答で上書きしない */
   refreshSettings = async () => {
     const id = this.updates;
@@ -343,11 +345,23 @@ class Panel {
     if (view && id === this.updates) this.view = view;
   };
 
-  update = (patch: SettingsPatch) =>
+  /**
+   * 設定を変える。1 つずつ順に送り、前の変更の答えが届いてから次を送る。
+   * 一覧（人、用語、字幕に出す言葉）のように、今の値から次の値を作る変更は、関数で渡す。関数は自分の番が
+   * 来てから呼ぶので、続けて変えても、前の変更が届く前の古い一覧から作って上書きすることがない
+   */
+  update = (change: SettingsPatch | ((settings: Settings) => SettingsPatch)) => {
+    const saved = this.saving.then(() => this.save(change));
+    this.saving = saved;
+    return saved;
+  };
+
+  private save = (change: SettingsPatch | ((settings: Settings) => SettingsPatch)) =>
     this.run(async () => {
-      const id = ++this.updates;
-      const view = await api.updateSettings(patch);
-      if (id === this.updates) this.view = view;
+      const patch = typeof change === "function" ? change(this.settings!) : change;
+      // 取り直している途中の古い設定（refreshSettings）で、この変更を上書きさせない
+      this.updates += 1;
+      this.view = await api.updateSettings(patch);
       // 始め直したときと、マイクを替えたときは、音が来たかを数え直す（前のマイクの音で、新しいマイクの無音を隠さない）
       if ("micDevice" in patch || patch.transcriptionEnabled !== undefined) {
         this.startedAt = Date.now();

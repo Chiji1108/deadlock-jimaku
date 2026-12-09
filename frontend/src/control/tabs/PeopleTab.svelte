@@ -88,9 +88,11 @@
   /** アイコンを取っている人 */
   let fetching = $state<string>();
 
-  const save = (next: Person[]) => panel.update({ people: next });
+  // 一覧は、送る番が来たときの値から作る（続けて変えても、前の変更を上書きしない）
+  const save = (next: (people: Person[]) => Person[]) =>
+    panel.update((settings) => ({ people: next(settings.people) }));
   const change = (id: string, patch: Partial<Person>) =>
-    save(people.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+    save((all) => all.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const newId = () => Math.random().toString(36).slice(2, 10);
 
   function add(isMe: boolean) {
@@ -103,7 +105,7 @@
       aliases: [],
       firstPerson: [],
     };
-    void save(isMe ? [person, ...people] : [...people, person]);
+    void save((all) => (isMe ? [person, ...all] : [...all, person]));
     adding = isMe ? { ...adding, me: "" } : { ...adding, other: "" };
     // 足した人の入力欄を開いて、続きを入れられるようにする
     open = person.id;
@@ -221,7 +223,7 @@
         variant="ghost"
         size="icon"
         aria-label="この人を消す"
-        onclick={() => save(people.filter((p) => p.id !== person.id))}
+        onclick={() => save((all) => all.filter((p) => p.id !== person.id))}
       >
         <TrashIcon />
       </Button>
