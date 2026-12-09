@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Segment } from "../generated/Segment";
-import { draftTerms, isReady, revealed, showsSource, visibleLines } from "./subtitle-lines";
+import {
+  draftTerms,
+  isReady,
+  revealed,
+  rowOrder,
+  showsSource,
+  visibleLines,
+} from "./subtitle-lines";
 
 const NOW = 100_000;
 const TIMING = { minReadSeconds: 3, maxWaitSeconds: 6 };
@@ -124,4 +131,16 @@ describe("翻訳だけを出すとき", () => {
     expect(showsSource(seg({}), { showSource: false })).toBe(true);
     expect(showsSource(seg({ translations: { en: [] } }), { showSource: false })).toBe(true);
   });
+});
+
+it("行は操作パネルの並びで出し、話した言葉を決めた位置に挟む", () => {
+  // null は話した言葉
+  expect(rowOrder(["en", "ko"], ["ko", "en"], 0)).toEqual([null, "ko", "en"]);
+  expect(rowOrder(["en", "ko"], ["ko", "en"], 1)).toEqual(["ko", null, "en"]);
+  // 翻訳の数より大きければ一番下（「翻訳を上に出す」から読み替えた設定）
+  expect(rowOrder(["en", "ko"], ["ko", "en"], 4)).toEqual(["ko", "en", null]);
+  // まだ届いていない翻訳は飛ばす。あとから届いても、ほかの行の順は変わらない
+  expect(rowOrder(["en"], ["ko", "en"], 1)).toEqual([null, "en"]);
+  // 並びを知らないとき（LP の見本）は、話した言葉が先
+  expect(rowOrder(["en"], undefined, 0)).toEqual([null, "en"]);
 });

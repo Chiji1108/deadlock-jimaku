@@ -10,6 +10,22 @@ export const translationOnly = (s: Settings) =>
 /** 届いている訳文。書きかけのうちから出す */
 export const translationsOf = (s: Segment) => s.enriched?.translations ?? s.draft ?? {};
 
+/**
+ * 1 つの字幕の中の行の並び。null は話した言葉、ほかは翻訳の言語。翻訳は `targets`（操作パネルで決めた並び）の順で、
+ * 話した言葉はその `position` 番目に挟む。届いていない翻訳は飛ばす（あとから届いても、ほかの行の順は変わらない）
+ */
+export function rowOrder(
+  translated: string[],
+  targets: string[] | undefined,
+  position: number,
+): (string | null)[] {
+  const all = [...(targets ?? []), ...translated.filter((lang) => !targets?.includes(lang))];
+  const at = Math.min(position, targets?.length ?? all.length);
+  return [...all.slice(0, at), null, ...all.slice(at)].filter(
+    (lang) => lang === null || translated.includes(lang),
+  );
+}
+
 /** 翻訳だけを出すときは、翻訳が届くまで字幕を出さない */
 export const isReady = (s: Segment, { showSource }: Pick<SubtitleDisplay, "showSource">) =>
   showSource || s.enriched !== undefined || s.draft !== undefined;

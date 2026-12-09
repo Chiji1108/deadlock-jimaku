@@ -14,6 +14,8 @@
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
+    "@dnd-kit/helpers": "^0.5.3",
+    "@dnd-kit/svelte": "^0.5.3",
     "torph": "0.2.0"
   },
   "devDependencies": {

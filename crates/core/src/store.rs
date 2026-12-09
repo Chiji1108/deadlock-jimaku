@@ -766,6 +766,7 @@ fn display(settings: &Settings) -> ServerMsg {
             ..settings.subtitle_display.clone()
         },
         subtitle_style: Box::new(settings.subtitle_style.clone()),
+        translate_to: settings.translate_to.clone(),
         rank_language: settings.rank_language(),
         rank_content: settings.rank_content,
         rank_layout: settings.rank_layout,
@@ -1172,7 +1173,7 @@ mod tests {
             panic!("expected the display message");
         };
         assert_eq!(
-            subtitle_style.languages["ja"].font.as_deref(),
+            subtitle_style.languages["ja"].font.font.as_deref(),
             Some("Hiragino Sans")
         );
         assert_eq!(rank_style.font.font.as_deref(), Some("Georgia"));

@@ -1,6 +1,6 @@
 <script lang="ts">
   // モードの名前の横に並べる札。料金（「ベータ期間中は無料」のようなひとことがあれば、その代わりに）と、選ぶ理由。
-  // 「モード」のタブの一覧と、「マイクと翻訳」のタブの今のモードで、同じものを出す
+  // 「モード」のタブの一覧と、「マイクと言語」のタブの今のモードで、同じものを出す
   import { Badge } from "$lib/components/ui/badge";
   import { type MODES, monthly, price } from "../../lib/engines";
 

@@ -21,26 +21,17 @@
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import DisplayTimingDialog from "../parts/DisplayTimingDialog.svelte";
   import FlowIcon from "../parts/FlowIcon.svelte";
-  import FontPicker from "../parts/FontPicker.svelte";
-  import FontSizeDialog from "../parts/FontSizeDialog.svelte";
+  import CaptionLanguages from "../parts/CaptionLanguages.svelte";
   import StyleNumber from "../parts/StyleNumber.svelte";
   import TextStyleFields from "../parts/TextStyleFields.svelte";
   import { SUBTITLE_SIZE } from "../../lib/overlay-size";
   import { overlayUrl, panel } from "../panel.svelte";
-  import { paidLive, usesChrome } from "../../lib/engines";
-  import { translationOnly } from "../../lib/subtitle-lines";
 
   const ALIGNS: { value: Align; label: string; icon: typeof AlignStartIcon }[] = [
     { value: "left", label: "左寄せ", icon: AlignStartIcon },
     { value: "center", label: "中央", icon: AlignCenterIcon },
     { value: "right", label: "右寄せ", icon: AlignEndIcon },
   ];
-  /** 文字の大きさ（px）。もっと大きくしたいときは「数値で指定」 */
-  const SIZE_PRESETS = [12, 16, 20, 26, 32, 40];
-  const SIZES = [
-    { field: "fontSize", label: "話した言葉の大きさ" },
-    { field: "translationFontSize", label: "翻訳の大きさ" },
-  ] as const;
   /** 積み上げる方向。新しい字幕は反対の端に出る（上へ積むなら下の端） */
   const EDGES: { value: Edge; label: string }[] = [
     { value: "bottom", label: "上へ" },
@@ -59,9 +50,7 @@
 
   const s = $derived(panel.settings!);
   const d = $derived(s.subtitleDisplay);
-  const noTargets = $derived(s.translateTo.length === 0);
   const languages = $derived([...new Set([s.micLanguage, ...s.translateTo])]);
-  const onlyTranslation = $derived(translationOnly(s));
   /** 出し方。1 つだけ出して入れ替えるか、足して積み上げるか（`maxLines` が 1 かどうか） */
   const flow = $derived(d.maxLines === 1 ? "one" : "stack");
   const waits = $derived(d.maxWaitSeconds > 0);
@@ -99,32 +88,7 @@
     </Card.Header>
     <Card.Content class="flex flex-col gap-6">
       <Field.Group>
-        {#each SIZES as f (f.field)}
-          <Field.Field>
-            <div class="flex items-center justify-between">
-              <Field.Label>{f.label}</Field.Label>
-              <FontSizeDialog field={f.field} label={f.label} />
-            </div>
-            <!-- 数値で指定して選択肢から外れたら、どれも選ばない -->
-            <ToggleGroup.Root
-              type="single"
-              variant="outline"
-              class="w-full"
-              value={String(d[f.field])}
-              onValueChange={(v) => v && set({ [f.field]: Number(v) })}
-            >
-              {#each SIZE_PRESETS as px (px)}
-                <ToggleGroup.Item value={String(px)} class="flex-1">{px}px</ToggleGroup.Item>
-              {/each}
-            </ToggleGroup.Root>
-            {#if !SIZE_PRESETS.includes(d[f.field])}
-              <Field.Description>数値で指定しています（{d[f.field]}px）</Field.Description>
-            {/if}
-            {#if f.field === "fontSize" && d.fontSize < 16 && d.furigana && !onlyTranslation && s.micLanguage === "ja"}
-              <Field.Description>小さくすると、ふりがなが読みにくくなります</Field.Description>
-            {/if}
-          </Field.Field>
-        {/each}
+        <CaptionLanguages />
 
         <Field.Separator />
 
@@ -139,16 +103,6 @@
             ...languages.map((language) => s.subtitleStyle.languages[language]?.letterSpacing),
           ]}
         >
-          {#snippet fonts()}
-            {#each languages as language (language)}
-              <FontPicker
-                target={{ kind: "subtitle", language }}
-                {language}
-                label={panel.label(language)}
-                standardWeight={SUBTITLE_TEXT.weight}
-              />
-            {/each}
-          {/snippet}
           {#snippet band()}
             <Field.Field orientation="horizontal">
               <Field.Content>
@@ -204,66 +158,6 @@
             {/if}
           {/snippet}
         </TextStyleFields>
-
-        <Field.Separator />
-
-        <Field.Field orientation="horizontal">
-          <Field.Content>
-            <Field.Label for="only-translation">翻訳だけを出す</Field.Label>
-            <Field.Description>
-              {#if noTargets}
-                翻訳先を選ぶと使えます
-              {:else}
-                話した言葉は出しません。{#if paidLive(s.engines) || s.engines.furigana === "llm"}途中の字幕とふりがなの料金がかかりません。{/if}{#if usesChrome(s.engines)}訳は、話している途中から出ます。{:else}今のモードでは、訳は話し終えてから出ます（話している途中の訳は、途中の字幕が
-                  Chrome のときだけ出ます）。{/if}切り替えると、字幕は始め直します
-                {#if !usesChrome(s.engines)}
-                  <Button
-                    variant="link"
-                    size="sm"
-                    class="h-auto p-0 text-xs"
-                    onclick={() => (panel.tab = "engines")}
-                  >
-                    モードを変える
-                  </Button>
-                {/if}
-              {/if}
-            </Field.Description>
-          </Field.Content>
-          <Switch
-            id="only-translation"
-            checked={onlyTranslation}
-            disabled={noTargets}
-            onCheckedChange={(v) => set({ showSource: !v })}
-          />
-        </Field.Field>
-
-        <Field.Field orientation="horizontal">
-          <Field.Content>
-            <Field.Label for="translation-first">翻訳を上に出す</Field.Label>
-            <Field.Description>翻訳を、話した言葉の上に出します</Field.Description>
-          </Field.Content>
-          <Switch
-            id="translation-first"
-            checked={d.translationFirst}
-            disabled={noTargets || onlyTranslation}
-            onCheckedChange={(v) => set({ translationFirst: v })}
-          />
-        </Field.Field>
-
-        <Field.Field orientation="horizontal">
-          <Field.Content>
-            <Field.Label for="furigana"
-              >ふりがなを付ける<Help>漢字に読みを付けます（日本語を学んでいる視聴者向け）</Help
-              ></Field.Label
-            >
-          </Field.Content>
-          <Switch
-            id="furigana"
-            checked={d.furigana}
-            disabled={onlyTranslation && !s.translateTo.includes("ja")}
-            onCheckedChange={(v) => set({ furigana: v })}
-          />
-        </Field.Field>
 
         <Field.Separator />
 

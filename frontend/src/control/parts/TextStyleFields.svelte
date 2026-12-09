@@ -38,8 +38,8 @@
     colorHint?: string;
     onchange: (patch: MergePatch<TextLook>) => Promise<boolean>;
     onreset: () => Promise<boolean>;
-    /** フォントの行 */
-    fonts: Snippet;
+    /** フォントの行（字幕は、言語ごとの行に置くので渡さない） */
+    fonts?: Snippet;
     /** フォントの下に出す帯のスイッチ（字幕だけ） */
     band?: Snippet;
     /** 「詳しく」の行のうち、字幕とランクで違うもの（字幕の帯の色と濃さもここ） */
@@ -57,15 +57,17 @@
 </script>
 
 <div class="flex flex-col gap-6">
-  <Field.Field>
-    <Field.Label
-      >文字の見た目<Help
-        >Google Fonts のフォントと、この PC
-        に入っているフォントから選べます。太字の面がないフォントは、太字を合成して描きます</Help
-      ></Field.Label
-    >
-    {@render fonts()}
-  </Field.Field>
+  {#if fonts}
+    <Field.Field>
+      <Field.Label
+        >文字の見た目<Help
+          >Google Fonts のフォントと、この PC
+          に入っているフォントから選べます。太字の面がないフォントは、太字を合成して描きます</Help
+        ></Field.Label
+      >
+      {@render fonts()}
+    </Field.Field>
+  {/if}
 
   {@render band?.()}
 

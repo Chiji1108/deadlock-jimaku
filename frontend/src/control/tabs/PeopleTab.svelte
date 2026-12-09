@@ -287,7 +287,7 @@
         class="relative h-48 overflow-hidden rounded-lg border bg-[radial-gradient(ellipse_at_30%_20%,#3b4a5e,#11151c_70%)]"
       >
         {#if sample.length}
-          <Captions segments={sample} {display} look={s.subtitleStyle} />
+          <Captions segments={sample} {display} look={s.subtitleStyle} targets={s.translateTo} />
         {:else}
           <p class="absolute inset-0 flex items-center justify-center text-sm text-white/70">
             名前を入れると、字幕での見え方がここに出ます
