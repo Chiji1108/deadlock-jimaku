@@ -5,6 +5,7 @@
   import type { Segment } from "../generated/Segment";
   import type { SubtitleDisplay } from "../generated/SubtitleDisplay";
   import type { SubtitleStyle } from "../generated/SubtitleStyle";
+  import { clipped } from "./clipped";
   import GrowingText from "./GrowingText.svelte";
   import { fontVar } from "./overlay-fonts";
   import Rich from "./Rich.svelte";
@@ -35,6 +36,8 @@
   const edge = $derived(display?.edge ?? "bottom");
   /** 新しい字幕は、出す端の外側から入ってくる */
   const from = $derived(edge === "top" ? -1 : 1);
+  /** 折り返さない（入れ替えるときだけ効く） */
+  const nowrap = $derived(display?.wrap === false && display.maxLines === 1);
 </script>
 
 <!-- 見せ方は操作パネルから届く値を CSS 変数で当てる（操作パネルの値が優先。OBS のカスタム CSS で
@@ -44,7 +47,7 @@
   class="captions"
   data-align={display?.align ?? "center"}
   data-edge={edge}
-  data-wrap={display?.wrap === false && display.maxLines === 1 ? "off" : undefined}
+  data-wrap={nowrap ? "off" : undefined}
   data-background={look?.background.enabled ? "band" : "outline"}
   style={look && textVars(look)}
   style:--line-height={look?.lineHeight}
@@ -68,6 +71,7 @@
             style={fontCss(look?.languages[s.lang])}
             style:--font={fontVar(look?.languages[s.lang]?.font)}
             style:--source-size={sizeOf(s.lang)}
+            {@attach nowrap && clipped}
           >
             <!-- partial / final は増えた文字だけをフェードさせ、enriched ではふりがなとアイコンを足す。
                  途中から付いていたものは、出し直して見えないよう足し直さない。確定で初めて見つかった
@@ -101,6 +105,7 @@
             style:--font={fontVar(look?.languages[lang]?.font)}
             style:--translation-size={sizeOf(lang)}
             in:fly={{ y: 8 * from, duration: 250 }}
+            {@attach nowrap && clipped}
           >
             <span class="line"
               ><Rich
@@ -205,8 +210,24 @@
     --inset: calc(-1 * min(var(--edge, 0px), 12px));
     padding-inline: var(--edge, 0px);
   }
+  /* 頭が切れているときは、切れ目から文字をぼかして消す（続きが左にあると分かるように。切れ目の位置は clipped.ts が
+     --cut に入れる。収まっていれば、どこも消さない）。マスクは箱の外を描かないので、縁取り、影、ふりがなのぶん
+     箱を広げておく（文字の位置は変えない） */
   .captions[data-wrap="off"] .line {
+    --room: max(1em, var(--edge, 0px));
     flex: none;
+    margin: calc(-1 * var(--room));
+    padding: var(--room);
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent var(--cut, -2em),
+      #000 calc(var(--cut, -2em) + 1.5em)
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent var(--cut, -2em),
+      #000 calc(var(--cut, -2em) + 1.5em)
+    );
   }
   .caption:last-child p:last-child {
     margin-bottom: max(0px, calc(var(--edge, 0px) - 8px));
