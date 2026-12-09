@@ -1,9 +1,11 @@
 <script lang="ts">
+  import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import XIcon from "@lucide/svelte/icons/x";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import DownloadIcon from "@lucide/svelte/icons/download";
   import UploadIcon from "@lucide/svelte/icons/upload";
-  // 「プロフィール」のタブ。人の辞書（自分と、よく一緒に遊ぶ人）の、名前・呼ばれ方・アイコンを入れる。
+  // 「プロフィール」のタブ。人の辞書（自分と、よく名前を呼ぶ人。一緒に遊ぶ人やリスナー）の、名前・呼ばれ方・アイコンを入れる。
+  // 1 つの一覧に並べ、選んだ人だけ入力欄を開く（自分はいちばん上で、印を付ける。違いは一人称の欄と Steam のアイコンだけ）。
   // 入れた名前は、ヒーローの名前と同じように、字幕で強調してアイコンを付け、翻訳ではその言語の名前にする（DESIGN.md 9.12）。
   // この PC にだけ保存する。変えたらすぐ保存する
   import Help from "../parts/Help.svelte";
@@ -12,6 +14,7 @@
   import TrashIcon from "@lucide/svelte/icons/trash-2";
   import UserIcon from "@lucide/svelte/icons/user";
   import { toast } from "svelte-sonner";
+  import { slide } from "svelte/transition";
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
@@ -30,16 +33,22 @@
   const s = $derived(panel.settings!);
   const people = $derived(s.people);
   const me = $derived(people.find((p) => p.me));
-  const others = $derived(people.filter((p) => !p.me));
+  /** 一覧の並び（自分がいちばん上） */
+  const listed = $derived([...people.filter((p) => p.me), ...people.filter((p) => !p.me)]);
+  /** 入力欄を開いている人（1 人だけ開く）。初めは自分 */
+  let open = $state(panel.settings!.people.find((p) => p.me)?.id);
+  /** 一覧に出す名前（話す言語の名前。なければ、入っている名前） */
+  const nameOf = (person: Person) =>
+    person.names[s.micLanguage] || Object.values(person.names).find(Boolean) || "";
   // 名前を入れる言語（話す言語・英語・翻訳先）
   const languages = $derived([...new Set([s.micLanguage, "en", ...s.translateTo])]);
   const languageNames = new Intl.DisplayNames(["ja"], { type: "language" });
 
-  // 見本の字幕。入れた名前と一人称が、字幕でどう見えるかを出す（自分がいなければ、初めの人）
-  const shown = $derived(me ?? people[0]);
+  // 見本の字幕。入れた名前と一人称が、字幕でどう見えるかを出す（開いている人。誰も開いていなければ、一覧の初めの人）
+  const shown = $derived(people.find((p) => p.id === open) ?? listed[0]);
   const sample = $derived.by((): Segment[] => {
     const person = shown;
-    const name = person && (person.names[s.micLanguage] ?? Object.values(person.names)[0]);
+    const name = person && nameOf(person);
     if (!person || !name) return [];
     const ref = `person:${person.id}`;
     const line = (id: string, said: string, rest: string, en: Segment["tokens"]): Segment => ({
@@ -96,6 +105,8 @@
     };
     void save(isMe ? [person, ...people] : [...people, person]);
     adding = isMe ? { ...adding, me: "" } : { ...adding, other: "" };
+    // 足した人の入力欄を開いて、続きを入れられるようにする
+    open = person.id;
   }
 
   function rename(person: Person, lang: string, name: string) {
@@ -153,7 +164,11 @@
 </script>
 
 {#snippet editor(person: Person)}
-  <div class="flex flex-col gap-4 rounded-lg border p-4">
+  <div
+    id="{person.id}-editor"
+    class="flex flex-col gap-4 px-4 pt-1 pb-4"
+    transition:slide={{ duration: 150 }}
+  >
     <div class="flex flex-wrap items-start gap-4">
       <div
         class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
@@ -300,90 +315,111 @@
     </figure>
   {/snippet}
 
-  <div class="flex flex-col gap-6">
-    <Card.Root>
-      <Card.Header>
-        <Card.Title class="flex items-center gap-1.5"
-          >自分<Help>
-            <p>
-              字幕で自分の名前が、ヒーローの名前と同じように強調されます。翻訳では、その言語の名前になります
-            </p>
-            <p>
-              名前とアイコンは、この PC
-              にだけ保存します。名前は、用語と同じように、文字起こしや翻訳のサービスに送られることがあります（Chrome・Chrome+・ローカルのモードでは送りません）。アイコンは送りません
-            </p>
-          </Help></Card.Title
-        >
-      </Card.Header>
-      <Card.Content class="flex flex-col gap-4">
-        {#if me}
-          {@render editor(me)}
-        {:else}
-          <form
-            class="flex gap-2"
-            onsubmit={(e) => {
-              e.preventDefault();
-              add(true);
-            }}
+  <Card.Root>
+    <Card.Header>
+      <Card.Title class="flex flex-wrap items-center gap-2">
+        人
+        {#if people.length}<Badge variant="secondary">{people.length}</Badge>{/if}
+        <Help>
+          <p>
+            自分と、よく名前を呼ぶ人（一緒に遊ぶ人やリスナーさん）を入れておくと、文字起こしが名前を書き間違えにくくなります。字幕では、ヒーローの名前と同じように強調され、翻訳ではその言語の名前になります
+          </p>
+          <p>
+            名前とアイコンは、この PC
+            にだけ保存します。名前は、用語と同じように、文字起こしや翻訳のサービスに送られることがあります（Chrome・Chrome+・ローカルのモードでは送りません）。アイコンは送りません
+          </p>
+          <p>
+            書き出すと、アイコンごと 1
+            つのファイルになり、一緒に配信する人に渡せます。読み込むと、一覧に足されます
+          </p>
+        </Help>
+        <span class="ml-auto flex gap-2">
+          <Button variant="outline" size="sm" disabled={!people.length} onclick={exportPeople}>
+            <DownloadIcon />書き出す
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onclick={(e) =>
+              (e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click()}
           >
-            <Input class="flex-1" placeholder="自分の名前" bind:value={adding.me} />
-            <Button type="submit" disabled={!adding.me.trim()}><PlusIcon />追加</Button>
-          </form>
+            <UploadIcon />読み込む
+          </Button>
+          <input
+            type="file"
+            accept="application/json,.json"
+            class="hidden"
+            onchange={importPeople}
+          />
+        </span>
+      </Card.Title>
+    </Card.Header>
+    <Card.Content>
+      <ul class="divide-y rounded-lg border">
+        {#if !me && people.length < MAX_PEOPLE}
+          <li>
+            <form
+              class="flex gap-2 p-3"
+              onsubmit={(e) => {
+                e.preventDefault();
+                add(true);
+              }}
+            >
+              <Input class="flex-1" placeholder="自分の名前" bind:value={adding.me} />
+              <Button type="submit" disabled={!adding.me.trim()}><PlusIcon />自分を追加</Button>
+            </form>
+          </li>
         {/if}
-      </Card.Content>
-    </Card.Root>
-
-    <Card.Root>
-      <Card.Header>
-        <Card.Title class="flex items-center gap-2">
-          一緒に遊ぶ人
-          {#if others.length}<Badge variant="secondary">{others.length}</Badge>{/if}
-          <Help>よく名前を呼ぶ人を入れておくと、文字起こしが名前を書き間違えにくくなります</Help
-          ></Card.Title
-        >
-      </Card.Header>
-      <Card.Content class="flex flex-col gap-4">
-        {#each others as person (person.id)}
-          {@render editor(person)}
+        {#each listed as person (person.id)}
+          {@const opened = open === person.id}
+          <li>
+            <button
+              type="button"
+              class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50"
+              aria-expanded={opened}
+              aria-controls="{person.id}-editor"
+              onclick={() => (open = opened ? undefined : person.id)}
+            >
+              <span
+                class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+              >
+                {#if person.icon}
+                  <img class="size-full object-cover" src="/people/{person.icon}" alt="" />
+                {:else}
+                  <UserIcon class="size-4 text-muted-foreground" />
+                {/if}
+              </span>
+              <span class="truncate font-medium">{nameOf(person)}</span>
+              {#if person.me}<Badge variant="secondary">自分</Badge>{/if}
+              <span class="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                {person.aliases.filter(Boolean).join("、")}
+              </span>
+              <ChevronDownIcon
+                class="size-4 shrink-0 text-muted-foreground transition-transform {opened
+                  ? 'rotate-180'
+                  : ''}"
+              />
+            </button>
+            {#if opened}{@render editor(person)}{/if}
+          </li>
         {/each}
         {#if people.length < MAX_PEOPLE}
-          <form
-            class="flex gap-2"
-            onsubmit={(e) => {
-              e.preventDefault();
-              add(false);
-            }}
-          >
-            <Input class="flex-1" placeholder="足す人の名前" bind:value={adding.other} />
-            <Button type="submit" variant="outline" disabled={!adding.other.trim()}
-              ><PlusIcon />追加</Button
+          <li>
+            <form
+              class="flex gap-2 p-3"
+              onsubmit={(e) => {
+                e.preventDefault();
+                add(false);
+              }}
             >
-          </form>
+              <Input class="flex-1" placeholder="足す人の名前" bind:value={adding.other} />
+              <Button type="submit" variant="outline" disabled={!adding.other.trim()}
+                ><PlusIcon />追加</Button
+              >
+            </form>
+          </li>
         {/if}
-      </Card.Content>
-    </Card.Root>
-
-    <Card.Root>
-      <Card.Header>
-        <Card.Title class="flex items-center gap-1.5"
-          >書き出しと読み込み<Help
-            >アイコンごと 1
-            つのファイルにして、一緒に配信する人に渡せます。読み込むと、一覧に足されます</Help
-          ></Card.Title
-        >
-      </Card.Header>
-      <Card.Content class="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={!people.length} onclick={exportPeople}>
-          <DownloadIcon />ファイルに書き出す
-        </Button>
-        <Button
-          variant="outline"
-          onclick={(e) => (e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click()}
-        >
-          <UploadIcon />ファイルを読み込む
-        </Button>
-        <input type="file" accept="application/json,.json" class="hidden" onchange={importPeople} />
-      </Card.Content>
-    </Card.Root>
-  </div>
+      </ul>
+    </Card.Content>
+  </Card.Root>
 </OverlayPage>
