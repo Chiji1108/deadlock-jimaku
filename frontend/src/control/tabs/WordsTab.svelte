@@ -77,13 +77,22 @@
     adding = { spoken: "", en: "" };
   }
 
+  /** その言語の名前を替えた名前（空なら、その言語の名前を消す） */
+  function renamed(names: Word["names"], lang: string, name: string) {
+    const next = { ...names, [lang]: name.trim() };
+    if (!next[lang]) delete next[lang];
+    return next;
+  }
+
   function rename(word: Word, lang: string, name: string) {
-    const names = { ...word.names, [lang]: name.trim() };
-    if (!names[lang]) delete names[lang];
+    const names = renamed(word.names, lang, name);
     if (!Object.values(names).length) return toast.error("言葉を 1 つは入れてください");
     if (!Object.values(names).every(usable)) return toast.error("2 文字以上で入れてください");
     if (lang === spoken && name.trim() && taken(name.trim(), word.id)) return;
-    void save((words) => words.map((w) => (w.id === word.id ? { ...w, names } : w)));
+    // 保存する名前は、送る番が来たときの名前から作る（別の言語の名前を続けて直しても、前の直しを戻さない）
+    void save((words) =>
+      words.map((w) => (w.id === word.id ? { ...w, names: renamed(w.names, lang, name) } : w)),
+    );
   }
 </script>
 

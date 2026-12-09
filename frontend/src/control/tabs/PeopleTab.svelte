@@ -115,7 +115,12 @@
     const names = { ...person.names, [lang]: name.trim() };
     // 名前を全部消すと、その人は保存できない（消すなら「消す」を押す）
     if (!Object.values(names).some(Boolean)) return toast.error("名前を 1 つは入れてください");
-    void change(person.id, { names });
+    // 保存する名前は、送る番が来たときの名前から作る（別の言語の名前を続けて直しても、前の直しを戻さない）
+    void save((all) =>
+      all.map((p) =>
+        p.id === person.id ? { ...p, names: { ...p.names, [lang]: name.trim() } } : p,
+      ),
+    );
   }
 
   /** 「、」で区切った言葉 */
