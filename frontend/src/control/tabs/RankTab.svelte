@@ -151,7 +151,7 @@
       <Card.Header>
         <Card.Title class="flex items-center gap-1.5"
           >ランクオーバーレイ<Help
-            >ランクのアイコン・名前・ゲージを出します。試合の結果が反映されるまで少しかかります</Help
+            >ランクのアイコン・ランク名・ゲージを出します。試合の結果が反映されるまで少しかかります</Help
           ></Card.Title
         >
       </Card.Header>
@@ -159,7 +159,7 @@
         <Field.Field>
           <Field.Label
             >出すもの<Help
-              >アイコンはいつも出します。名前とゲージは、目のボタンで出すか隠すかを選べます。フォントは、Google
+              >アイコンはいつも出します。ランク名とゲージは、目のボタンで出すか隠すかを選べます。フォントは、Google
               Fonts のフォントと、この PC
               に入っているフォントから選べます。太字の面がないフォントは、太字を合成して描きます</Help
             ></Field.Label
@@ -168,13 +168,13 @@
             <li class="flex flex-col gap-4 rounded-lg border bg-card p-3">
               <div class="flex items-center gap-1">
                 <span class="flex-1 text-sm font-medium" class:text-muted-foreground={!named}
-                  >名前</span
+                  >ランク名</span
                 >
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={named ? "名前を隠す" : "名前を出す"}
-                  title={named ? "名前を隠す" : "名前を出す"}
+                  aria-label={named ? "ランク名を隠す" : "ランク名を出す"}
+                  title={named ? "ランク名を隠す" : "ランク名を出す"}
                   onclick={() => toggle("name")}
                   >{#if named}<EyeIcon />{:else}<EyeOffIcon />{/if}</Button
                 >
@@ -230,7 +230,7 @@
                   </StyleTool>
                 </div>
               {:else}
-                <p class="text-sm text-muted-foreground">名前は出しません</p>
+                <p class="text-sm text-muted-foreground">ランク名は出しません</p>
               {/if}
             </li>
             <li class="flex flex-col gap-4 rounded-lg border bg-card p-3">
@@ -293,7 +293,7 @@
           <Field.Field>
             <Field.Label
               >並べ方<Help
-                >「縦に並べる」は、アイコンの下に名前やゲージを出します。カメラの横など、幅を取れない所に置けます</Help
+                >「縦に並べる」は、アイコンの下にランク名やゲージを出します。カメラの横など、幅を取れない所に置けます</Help
               ></Field.Label
             >
             <ToggleGroup.Root
@@ -317,7 +317,7 @@
 
         {#if s.rankLayout === "column" && named}
           <Field.Field>
-            <Field.Label>揃え<Help>アイコンと名前を、どちら側で揃えるかです</Help></Field.Label>
+            <Field.Label>揃え<Help>アイコンとランク名を、どちら側で揃えるかです</Help></Field.Label>
             <AlignPicker
               value={s.rankAlign}
               onchange={(rankAlign) => panel.update({ rankAlign })}
