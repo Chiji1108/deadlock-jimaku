@@ -8,6 +8,7 @@ import type { Gpus } from "../generated/Gpus";
 import type { Mic } from "../generated/Mic";
 import type { Provider } from "../generated/Provider";
 import type { Purchase } from "../generated/Purchase";
+import type { RankSample } from "../generated/RankSample";
 import type { RankState } from "../generated/RankState";
 import type { ServerModel } from "../generated/ServerModel";
 import type { SettingsPatch } from "../generated/SettingsPatch";
@@ -89,8 +90,10 @@ export const api = {
   /** 統計をすべて消す */
   forgetStats: () => post("/api/stats", "DELETE"),
   /** ランクのプレビューの見本。その言語の名前とアイコンは、初めてのときに core が取ってくる */
-  rankSample: (lang: string, signal?: AbortSignal) =>
-    request<RankState>(`/api/rank/sample?lang=${encodeURIComponent(lang)}`, { signal }),
+  rankSample: (lang: string, sample: RankSample, signal?: AbortSignal) =>
+    request<RankState>(`/api/rank/sample?lang=${encodeURIComponent(lang)}&sample=${sample}`, {
+      signal,
+    }),
 
   /** 新しい版に入れ替えて再起動する（デスクトップアプリが行う。終わる前に返る） */
   updateApp: () => post("/api/update"),

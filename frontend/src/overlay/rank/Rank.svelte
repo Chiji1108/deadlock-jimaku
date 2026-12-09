@@ -5,6 +5,7 @@
   import type { RankContent } from "../../generated/RankContent";
   import type { Align } from "../../generated/Align";
   import type { RankLayout } from "../../generated/RankLayout";
+  import type { RankSample } from "../../generated/RankSample";
   import type { RankState } from "../../generated/RankState";
   import type { RankStyle } from "../../generated/RankStyle";
   import { placeItems } from "../../lib/anchor";
@@ -29,17 +30,22 @@
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Cpath fill='%23a8a29e' d='M48 6 82 20v28c0 20-14 34-34 42C28 82 14 68 14 48V20Z'/%3E%3C/svg%3E";
 
   /** 操作パネルのプレビュー（`?preview`）では、アカウントを入れる前でも見本を出しておく。OBS には出さない */
-  const preview = new URLSearchParams(location.search).has("preview");
+  const params = new URLSearchParams(location.search);
+  const preview = params.has("preview");
+  /** プレビューで選んだ見本（`?preview=long` など）。選んでいなければ、自分のランクを出し、なければ標準の見本を出す */
+  const chosen = (params.get("preview") || undefined) as RankSample | undefined;
   /** 見本は core が本物と同じ作り方で返す（ゲームの画像は配布物に入れず、取ってくる）。
    * 名前は英語とランクの言語の分だけ取るので、言語を変えたら、届くまで前の言語の名前のまま出す */
   let sample = $state<RankState | undefined>();
   let sampleLang = $state<string | undefined>();
-  const shown = $derived(rank ?? (sample && { ...sample, image: sample.image ?? FALLBACK_IMAGE }));
+  const shown = $derived(
+    (chosen ? undefined : rank) ?? (sample && { ...sample, image: sample.image ?? FALLBACK_IMAGE }),
+  );
   let request: { lang: string; controller: AbortController } | undefined;
 
-  /** 本物のランクがあれば取らない。取れなかった名前とアイコンは、次に display が届いたときに取り直す */
+  /** 見本を選んでいなくて、本物のランクがあれば取らない。取れなかった名前とアイコンは、次に display が届いたときに取り直す */
   function loadSample(want: string) {
-    if (!preview || rank) return;
+    if (!preview || (rank && !chosen)) return;
     if (sample?.names[want] && sample.image) {
       sampleLang = want;
       return;
@@ -50,7 +56,7 @@
     const controller = new AbortController();
     request = { lang: want, controller };
     api
-      .rankSample(want, controller.signal)
+      .rankSample(want, chosen ?? "standard", controller.signal)
       .then((s) => {
         sample = s;
         sampleLang = want;
