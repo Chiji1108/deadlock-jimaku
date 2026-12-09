@@ -163,7 +163,7 @@
           label="字間"
           value={style?.letterSpacing ?? null}
           standard={SUBTITLE_TEXT.letterSpacing}
-          presets={[0, 0.02, 0.05, 0.1]}
+          presets={[-0.05, 0, 0.05, 0.1]}
           percent
           range={{ min: -10, max: 50, step: 1 }}
           onchange={(letterSpacing) =>
