@@ -1,5 +1,5 @@
 // API の Worker の入口（wrangler.jsonc の main）。外からの要求は index.ts の app が受ける。
-// `Vault` は、管理画面の Worker（adminWorker.ts）だけが呼べる口（サービスバインディング。外からは呼べない）
+// `Vault` は、管理画面の Worker（admin/）だけが呼べる口（サービスバインディング。外からは呼べない）
 
 import { WorkerEntrypoint } from "cloudflare:workers";
 import app, { type Env } from "./index";

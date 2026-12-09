@@ -15,6 +15,11 @@ pre-commit:
       exclude:
         - "frontend/src/generated/**"
       run: mise exec -- pnpm exec oxlint {staged_files}
+    - name: admin-fmt
+      root: admin/
+      glob: "*.{ts,js,json,svelte,css}"
+      run: mise exec -- pnpm exec oxfmt {staged_files}
+      stage_fixed: true
     - name: rust-fmt
       glob: "*.rs"
       run: mise exec -- cargo fmt --all

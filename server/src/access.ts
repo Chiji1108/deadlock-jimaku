@@ -31,7 +31,7 @@ async function signingKeys(team: string, now: number, kid: unknown): Promise<Jwk
   return cached.keys;
 }
 
-function decoded(part: string): Uint8Array {
+function decoded(part: string): Uint8Array<ArrayBuffer> {
   const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
   return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
 }

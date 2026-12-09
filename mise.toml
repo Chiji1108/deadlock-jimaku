@@ -46,12 +46,15 @@ run = "node web/scripts/announce.ts"
 description = "整形・リント・型チェック・テストをまとめて実行する"
 run = [
   "pnpm --dir frontend fmt:check",
+  "pnpm --dir admin fmt:check",
   "pnpm --dir frontend lint",
   "pnpm --dir frontend check",
   "pnpm --dir web check",
   "pnpm --dir server check",
+  "pnpm --dir admin check",
   "pnpm --dir frontend test",
   "pnpm --dir server test",
+  "pnpm --dir admin test",
   "pnpm --dir web test",
   "cargo fmt --all --check",
   "cargo clippy --workspace --all-targets -- -D warnings",
