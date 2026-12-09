@@ -1,2 +1,6 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# アプリ（別のオリジン）が読む
+/changelog.md
+  Access-Control-Allow-Origin: *
