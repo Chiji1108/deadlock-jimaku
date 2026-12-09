@@ -37,9 +37,9 @@
     <header class="flex flex-wrap items-center gap-3 pt-4">
       <h1 class="font-semibold">Deadlock字幕 管理</h1>
       {#if data.summary.closed}
-        <Badge variant="destructive">閉じています</Badge>
+        <Badge variant="destructive">ベータ停止中</Badge>
       {:else}
-        <Badge variant="outline">開いています</Badge>
+        <Badge variant="outline">ベータ受付中</Badge>
       {/if}
       <span class="ml-auto text-xs text-muted-foreground">{data.email}</span>
     </header>
