@@ -5,7 +5,7 @@ declare namespace Cloudflare {
     TEAM_DOMAIN?: string;
     /** Access のアプリケーションの AUD */
     POLICY_AUD?: string;
-    /** 手元で画面を確かめるときだけ使う（src/hooks.server.ts） */
+    /** 手元で画面を確かめるときだけ使う（server/src/access.ts の `admitted`） */
     ADMIN_DEV_EMAIL?: string;
   }
 }

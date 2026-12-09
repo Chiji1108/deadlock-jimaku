@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { accessEmail } from "./access";
+import { accessEmail, admitted } from "./access";
 
 const TEAM = "https://team.cloudflareaccess.com";
 const AUD = "admin-aud";
@@ -68,4 +68,20 @@ it("lets nobody in until the team and the application are configured", async () 
   const token = await sign(claims);
   expect(await accessEmail(request(token), {}, NOW)).toBeUndefined();
   expect(await accessEmail(request(token), { TEAM_DOMAIN: TEAM }, NOW)).toBeUndefined();
+});
+
+it("lets in only who passed Access, and skips Access only on the developer's own machine", async () => {
+  // 前のテストが覚えさせた鍵を、取り直させる
+  const later = NOW + 2 * 60 * 60 * 1000;
+  const sign = await issuer();
+  expect(await admitted(request(await sign({ ...claims, exp: later / 1000 + 60 })), env, later)).toBe("dev@example.com");
+  expect(await admitted(request(), env)).toBe(401);
+  // Access の設定を入れるまで、誰も通さない
+  expect(await admitted(request(), { TEAM_DOMAIN: TEAM })).toBe(503);
+  // 手元で確かめるための設定は、ホストが localhost のときだけ効く（本番に入れても効かない）
+  const dev = { ...env, ADMIN_DEV_EMAIL: "me@localhost" };
+  expect(await admitted(new Request("http://localhost:5173/keys"), { ADMIN_DEV_EMAIL: "me@localhost" })).toBe("me@localhost");
+  expect(await admitted(new Request("http://127.0.0.1:5173/"), dev)).toBe("me@localhost");
+  expect(await admitted(request(), dev)).toBe(401);
+  expect(await admitted(new Request("https://localhost.example/"), dev)).toBe(401);
 });

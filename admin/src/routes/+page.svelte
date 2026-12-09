@@ -63,7 +63,7 @@
           size="sm"
           variant={data.period === period.days ? "secondary" : "ghost"}
           aria-current={data.period === period.days ? "true" : undefined}
-          data-sveltekit-noscroll
+          data-sveltekit-reset={false}
         >
           {period.label}
         </Button>

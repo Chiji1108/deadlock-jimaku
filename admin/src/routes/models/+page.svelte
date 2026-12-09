@@ -34,7 +34,16 @@
         </Card.Action>
       </Card.Header>
       <Card.Content class="grid gap-3">
-        <form method="POST" action="?/model" use:enhance>
+        <form
+          method="POST"
+          action="?/model"
+          use:enhance={({ formElement }) =>
+            async ({ result, update }) => {
+              await update();
+              // 断られたら、選択欄を今のモデルに戻す
+              if (result.type === "failure") formElement.model.value = task.model;
+            }}
+        >
           <input type="hidden" name="task" value={task.name} />
           <NativeSelect.Root
             name="model"
