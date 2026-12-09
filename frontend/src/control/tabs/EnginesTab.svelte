@@ -1,5 +1,5 @@
 <script lang="ts">
-  // 「モード」のタブ。モードを選ぶのはここだけ（「マイクと言語」は今のモードを出すだけ）。モードを選ぶと工程ごとの作り方がまとめて決まり、工程ごとにも変えられる（DESIGN.md 9.6）。
+  // 「モード」のタブ。モードを選ぶのはここだけ（「マイク」は今のモードを出すだけ）。モードを選ぶと工程ごとの作り方がまとめて決まり、工程ごとにも変えられる（DESIGN.md 9.6）。
   // 押したらすぐ保存する
   import Help from "../parts/Help.svelte";
   import ChevronIcon from "@lucide/svelte/icons/chevron-down";

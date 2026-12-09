@@ -1,6 +1,6 @@
 <script lang="ts">
   // マイクの警告。どのタブでも、いちばん上（Control.svelte の警告の並び）に出す。
-  // 直す場所は「マイクと言語」なので、ほかのタブではそこへ送るボタンを付ける
+  // 直す場所は「マイク」なので、ほかのタブではそこへ送るボタンを付ける
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
   import * as Alert from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";

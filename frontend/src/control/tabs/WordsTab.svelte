@@ -15,6 +15,7 @@
   import type { Word } from "../../generated/Word";
   import { api } from "../../lib/api";
   import { glossary } from "../../lib/glossary.svelte";
+  import DeadlockModeCard from "../parts/DeadlockModeCard.svelte";
   import Help from "../parts/Help.svelte";
   import { panel } from "../panel.svelte";
 
@@ -87,6 +88,7 @@
 </script>
 
 <div class="flex flex-col gap-6">
+  <DeadlockModeCard />
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"

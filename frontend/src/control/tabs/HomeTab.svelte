@@ -9,6 +9,7 @@
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
   import ChromeWindow from "../parts/ChromeWindow.svelte";
+  import DeadlockModeCard from "../parts/DeadlockModeCard.svelte";
   import HotkeyCard from "../parts/HotkeyCard.svelte";
   import LevelMeter from "../parts/LevelMeter.svelte";
   import ModeBadges from "../parts/ModeBadges.svelte";
@@ -155,11 +156,8 @@
       </Card.Root>
       <Card.Root>
         <Card.Header>
-          <Card.Title>言語</Card.Title>
-          <Card.Description>
-            {panel.label(s.micLanguage)}{#if s.translateTo.length}
-              → {s.translateTo.map(panel.label).join("、")}{:else}（翻訳なし）{/if}
-          </Card.Description>
+          <Card.Title>話す言語</Card.Title>
+          <Card.Description>{panel.label(s.micLanguage)}</Card.Description>
           <Card.Action>
             <Button variant="outline" size="sm" onclick={() => (panel.tab = "audio")}>
               変える<ArrowRightIcon />
@@ -167,6 +165,22 @@
           </Card.Action>
         </Card.Header>
       </Card.Root>
+      <Card.Root>
+        <Card.Header>
+          <Card.Title>翻訳先</Card.Title>
+          <Card.Description
+            >{s.translateTo.length
+              ? s.translateTo.map(panel.label).join("、")
+              : "翻訳なし"}</Card.Description
+          >
+          <Card.Action>
+            <Button variant="outline" size="sm" onclick={() => (panel.tab = "display")}>
+              変える<ArrowRightIcon />
+            </Button>
+          </Card.Action>
+        </Card.Header>
+      </Card.Root>
+      <DeadlockModeCard />
       <HotkeyCard />
     </div>
   </div>

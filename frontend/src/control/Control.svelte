@@ -59,7 +59,7 @@
     { value: "home", label: "ホーム", icon: HouseIcon, page: HomeTab, wide: true },
     {
       value: "audio",
-      label: "マイクと言語",
+      label: "マイク",
       icon: MicIcon,
       page: AudioTab,
       heading: "字幕の作り方",
@@ -179,7 +179,7 @@
 
   {#if s}
     <WhatsNew />
-    <!-- 「おすすめ」は、どのタブからも選べる（モードのタブ、マイクと言語の提案、更新の知らせ） -->
+    <!-- 「おすすめ」は、どのタブからも選べる（モードのタブ、マイクの提案、更新の知らせ） -->
     <BetaDialog />
     <Tabs.Root bind:value={panel.tab} orientation="vertical" class="min-h-0 flex-1 gap-0">
       <!-- サイドバーは高さいっぱいに伸ばし、入りきらなければサイドバーだけスクロールする。
