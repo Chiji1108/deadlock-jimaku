@@ -10,7 +10,6 @@
     name = label,
     icon: Icon,
     changed = false,
-    disabled = false,
     hint,
     children,
   }: {
@@ -21,7 +20,6 @@
     icon: Component;
     /** 標準から変えてある */
     changed?: boolean;
-    disabled?: boolean;
     /** マウスを乗せたときの説明 */
     hint?: string;
     children: Snippet;
@@ -38,7 +36,6 @@
         aria-label={changed ? `${name}（変更中）` : name}
         title={hint}
         {...props}
-        {disabled}
       >
         <Icon /><span class="truncate">{label}</span>
         {#if changed}<span class="size-1.5 shrink-0 rounded-full bg-primary"></span>{/if}

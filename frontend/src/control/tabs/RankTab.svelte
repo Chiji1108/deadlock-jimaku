@@ -216,7 +216,7 @@
         >
           {#snippet fonts()}
             <StyleTool
-              label={panel.chosenFont({ kind: "rank" }) ?? STANDARD}
+              label={s.rankStyle.font || STANDARD}
               name="ランクのフォント"
               hint="フォントと太さ"
               icon={FontIcon}
