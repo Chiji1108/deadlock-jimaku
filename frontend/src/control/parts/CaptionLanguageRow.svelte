@@ -75,13 +75,9 @@
       {@attach sortable.attachHandle}><GripVerticalIcon class="size-4" /></button
     >
     <span class="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-      <!-- 狭い幅では、言葉の名前を残して、バッジのほうを縮める -->
-      <span class="shrink-0" class:text-muted-foreground={off}>{name}</span>
-      {#if source}
-        <Badge variant="secondary" class="min-w-0 shrink justify-start overflow-hidden"
-          ><span class="truncate">話した言葉</span></Badge
-        >
-      {/if}
+      <span class="truncate" class:text-muted-foreground={off}>{name}</span>
+      <!-- 狭い幅では、バッジを出さない（名前とふりがなのスイッチが 1 行に収まらなくなる） -->
+      {#if source}<Badge variant="secondary" class="hidden sm:inline-flex">話した言葉</Badge>{/if}
     </span>
     {#if code === "ja" && !off}
       <!-- ふりがなは文字の見た目ではなく、行に何を出すかなので、目のボタンと同じ 1 行目に置く。
