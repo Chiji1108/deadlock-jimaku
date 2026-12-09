@@ -588,6 +588,9 @@ async fn rank_image(State(store): State<Arc<Store>>, Path(file): Path<String>) -
 #[derive(Deserialize)]
 struct RankSampleQuery {
     lang: LangCode,
+    /// どの見本か。なければ標準の見本
+    #[serde(default)]
+    sample: rank::RankSample,
 }
 
 /// プレビューの見本のランク。`lang` の名前とアイコンは、まだ取れていなければ取ってくる。取れなかったものは欠けたまま
@@ -596,7 +599,7 @@ async fn rank_sample(
     Query(query): Query<RankSampleQuery>,
 ) -> Result<Json<RankState>, StatusCode> {
     let language = lang::find(&query.lang).ok_or(StatusCode::BAD_REQUEST)?;
-    Ok(Json(rank::sample(&store, language).await))
+    Ok(Json(rank::sample(&store, language, query.sample).await))
 }
 
 /// URL に版やバッジを含むアセット（中身が変わらない）を長くキャッシュさせて返す

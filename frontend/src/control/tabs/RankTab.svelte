@@ -4,6 +4,8 @@
   import ColorIcon from "@lucide/svelte/icons/palette";
   import LetterSpacingIcon from "@lucide/svelte/icons/letter-spacing";
   import FontIcon from "@lucide/svelte/icons/type";
+  import EyeIcon from "@lucide/svelte/icons/eye";
+  import EyeOffIcon from "@lucide/svelte/icons/eye-off";
   import Help from "../parts/Help.svelte";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
@@ -13,6 +15,7 @@
   import { toast } from "svelte-sonner";
   import type { RankContent } from "../../generated/RankContent";
   import type { RankLayout } from "../../generated/RankLayout";
+  import type { RankSample } from "../../generated/RankSample";
   import type { Region } from "../../generated/Region";
   import { REGIONS } from "../../lib/regions";
   import AlignPicker from "../parts/AlignPicker.svelte";
@@ -34,11 +37,12 @@
   import type { RankStyle } from "../../generated/RankStyle";
   import { overlayUrl, panel } from "../panel.svelte";
 
-  const CONTENTS: { value: RankContent; label: string }[] = [
-    { value: "gauge", label: "すべて" },
-    { value: "name", label: "名前" },
-    { value: "bar", label: "ゲージ" },
-    { value: "icon", label: "アイコン" },
+  /** プレビューに出すランク。自分のランクでは見られない形（長い名前、エターナスの文字）を確かめる。保存しない */
+  const OWN = "";
+  const SAMPLES: { value: RankSample; label: string }[] = [
+    { value: "long", label: "長い名前" },
+    { value: "placement", label: "エターナス（順位）" },
+    { value: "points", label: "エターナス（ポイント）" },
   ];
   const LAYOUTS: { value: RankLayout; label: string }[] = [
     { value: "row", label: "横に並べる" },
@@ -48,6 +52,18 @@
   const NO_REGION = "";
 
   const s = $derived(panel.settings!);
+  let sample = $state<RankSample | typeof OWN>(OWN);
+  /** アカウントを入れる前は、自分のランクの代わりに見本が出る */
+  const own = $derived(s.rankAccount == null ? "見本のランク" : "自分のランク");
+  /** 順位の見本は、選んだ地域で出す。地域を変えたら読み直す */
+  const src = $derived(
+    `/overlay/rank.html?preview=${sample}${sample === "placement" ? `&region=${s.rankRegion ?? ""}` : ""}`,
+  );
+  /** 出すものは、名前とゲージを出すかどうかの組み合わせ（アイコンはいつも出す） */
+  const named = $derived(s.rankContent === "gauge" || s.rankContent === "name");
+  const gauged = $derived(s.rankContent === "gauge" || s.rankContent === "bar");
+  const contentOf = (name: boolean, gauge: boolean): RankContent =>
+    name ? (gauge ? "gauge" : "name") : gauge ? "bar" : "icon";
   const size = $derived(rankSize(s.rankContent, s.rankLayout, s.rankStyle));
 
   /**
@@ -88,7 +104,7 @@
     resized(rankSize(s.rankContent, s.rankLayout, { size, gauge: { height } }));
     return panel.update({ rankStyle: patch });
   }
-  /** 「文字の見た目」を標準に戻す。ゲージの見た目は残す */
+  /** 「文字の見た目」を標準に戻す（名前の行の大きさ、フォント、字間も）。ゲージの見た目は残す */
   const resetText = () => {
     const { gauge: _, ...text } = s.rankStyle;
     return setStyle(cleared(text));
@@ -97,11 +113,19 @@
 
 <OverlayPage>
   {#snippet preview()}
-    <OverlayPreview
-      src="/overlay/rank.html?preview"
-      title="ランクオーバーレイのプレビュー"
-      {size}
-    />
+    <OverlayPreview {src} title="ランクオーバーレイのプレビュー" {size}>
+      <Select.Root type="single" bind:value={sample}>
+        <Select.Trigger size="sm" aria-label="プレビューに出すランク">
+          {SAMPLES.find((x) => x.value === sample)?.label ?? own}
+        </Select.Trigger>
+        <Select.Content>
+          <Select.Item value={OWN}>{own}</Select.Item>
+          {#each SAMPLES as x (x.value)}
+            <Select.Item value={x.value}>{x.label}</Select.Item>
+          {/each}
+        </Select.Content>
+      </Select.Root>
+    </OverlayPreview>
     <AddToObs
       url={overlayUrl("rank")}
       name="ランク"
@@ -125,25 +149,134 @@
         <Field.Field>
           <Field.Label
             >出すもの<Help
-              >「すべて」はアイコン・名前・ゲージ、「名前」はアイコンと名前、「ゲージ」はアイコンとゲージを出します</Help
+              >アイコンはいつも出します。名前とゲージは、目のボタンで出すか隠すかを選べます。フォントは、Google
+              Fonts のフォントと、この PC
+              に入っているフォントから選べます。太字の面がないフォントは、太字を合成して描きます</Help
             ></Field.Label
           >
-          <ToggleGroup.Root
-            type="single"
-            variant="outline"
-            class="w-full"
-            value={s.rankContent}
-            onValueChange={(v) => v && reshape({ rankContent: v as RankContent })}
-          >
-            {#each CONTENTS as c (c.value)}
-              <ToggleGroup.Item value={c.value} class="h-auto flex-1 flex-col gap-1 py-2"
-                ><RankShapeIcon
-                  content={c.value}
-                  layout={s.rankLayout}
-                />{c.label}</ToggleGroup.Item
-              >
-            {/each}
-          </ToggleGroup.Root>
+          <ul class="flex flex-col gap-2">
+            <li class="flex flex-col gap-4 rounded-lg border bg-card p-3">
+              <div class="flex items-center gap-1">
+                <span class="flex-1 text-sm font-medium" class:text-muted-foreground={!named}
+                  >名前</span
+                >
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={named ? "名前を隠す" : "名前を出す"}
+                  title={named ? "名前を隠す" : "名前を出す"}
+                  onclick={() => reshape({ rankContent: contentOf(!named, gauged) })}
+                  >{#if named}<EyeIcon />{:else}<EyeOffIcon />{/if}</Button
+                >
+              </div>
+              {#if named}
+                <div class="flex flex-wrap items-center gap-2">
+                  <StyleTool
+                    label="{Math.round((s.rankStyle.size ?? 1) * 100)}%"
+                    name="ランクの文字の大きさ"
+                    hint="文字の大きさ"
+                    icon={SizeIcon}
+                    changed={isSet(s.rankStyle.size)}
+                  >
+                    <StyleNumber
+                      label="文字の大きさ"
+                      value={s.rankStyle.size}
+                      standard={1}
+                      presets={[0.8, 1, 1.25, 1.5]}
+                      percent
+                      range={{ min: 50, max: 200, step: 5 }}
+                      onchange={(size) => setStyle({ size })}
+                    />
+                  </StyleTool>
+                  <StyleTool
+                    label={s.rankStyle.font || STANDARD}
+                    name="ランクのフォント"
+                    hint="フォントと太さ"
+                    icon={FontIcon}
+                    changed={isSet(s.rankStyle.font, s.rankStyle.weight)}
+                  >
+                    <FontPicker
+                      target={{ kind: "rank" }}
+                      language={language || s.micLanguage}
+                      label="フォント"
+                      subject="ランク"
+                      standardWeight={RANK_TEXT.weight}
+                    />
+                  </StyleTool>
+                  <StyleTool
+                    label="字間"
+                    icon={LetterSpacingIcon}
+                    changed={isSet(s.rankStyle.letterSpacing)}
+                  >
+                    <StyleNumber
+                      label="字間"
+                      value={s.rankStyle.letterSpacing}
+                      standard={RANK_TEXT.letterSpacing}
+                      presets={[-0.05, 0, 0.05, 0.1]}
+                      percent
+                      range={{ min: -10, max: 10, step: 1 }}
+                      onchange={(letterSpacing) => setStyle({ letterSpacing })}
+                    />
+                  </StyleTool>
+                </div>
+              {:else}
+                <p class="text-sm text-muted-foreground">名前は出しません</p>
+              {/if}
+            </li>
+            <li class="flex flex-col gap-4 rounded-lg border bg-card p-3">
+              <div class="flex items-center gap-1">
+                <span
+                  class="flex flex-1 items-center gap-1.5 text-sm font-medium"
+                  class:text-muted-foreground={!gauged}
+                  >ゲージ<Help
+                    >今のサブランクの中での進み具合です。エターナスは、ゲージの代わりに順位かポイントを出します</Help
+                  ></span
+                >
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={gauged ? "ゲージを隠す" : "ゲージを出す"}
+                  title={gauged ? "ゲージを隠す" : "ゲージを出す"}
+                  onclick={() => reshape({ rankContent: contentOf(named, !gauged) })}
+                  >{#if gauged}<EyeIcon />{:else}<EyeOffIcon />{/if}</Button
+                >
+              </div>
+              {#if gauged}
+                <div class="flex flex-wrap items-center gap-2">
+                  <StyleTool
+                    label="太さ"
+                    name="ゲージの太さ"
+                    icon={ThicknessIcon}
+                    changed={isSet(s.rankStyle.gauge.height)}
+                  >
+                    <StyleNumber
+                      label="ゲージの太さ"
+                      value={s.rankStyle.gauge.height}
+                      standard={GAUGE.height}
+                      presets={[8, 12, 16, 24]}
+                      range={{ min: 4, max: 40, step: 1 }}
+                      onchange={(height) => setStyle({ gauge: { height } })}
+                    />
+                  </StyleTool>
+                  <StyleTool
+                    label="色"
+                    name="ゲージの色"
+                    icon={ColorIcon}
+                    changed={isSet(s.rankStyle.gauge.color)}
+                  >
+                    <ColorField
+                      label="ゲージの色"
+                      value={s.rankStyle.gauge.color}
+                      standard={GAUGE.color}
+                      onchange={(color) => setStyle({ gauge: { color } })}
+                    />
+                  </StyleTool>
+                </div>
+              {:else}
+                <p class="text-sm text-muted-foreground">ゲージは出しません</p>
+              {/if}
+            </li>
+          </ul>
         </Field.Field>
 
         {#if s.rankContent !== "icon"}
@@ -172,7 +305,7 @@
           </Field.Field>
         {/if}
 
-        {#if s.rankLayout === "column" && (s.rankContent === "gauge" || s.rankContent === "name")}
+        {#if s.rankLayout === "column" && named}
           <Field.Field>
             <Field.Label>揃え<Help>アイコンと名前を、どちら側で揃えるかです</Help></Field.Label>
             <AlignPicker
@@ -245,95 +378,7 @@
           standard={RANK_TEXT}
           onchange={setStyle}
           onreset={resetText}
-        >
-          {#snippet fonts()}
-            <StyleTool
-              label={s.rankStyle.font || STANDARD}
-              name="ランクのフォント"
-              hint="フォントと太さ"
-              icon={FontIcon}
-              changed={isSet(s.rankStyle.font, s.rankStyle.weight)}
-            >
-              <FontPicker
-                target={{ kind: "rank" }}
-                language={language || s.micLanguage}
-                label="フォント"
-                subject="ランク"
-                standardWeight={RANK_TEXT.weight}
-              />
-            </StyleTool>
-          {/snippet}
-          {#snippet tools()}
-            <StyleTool
-              label="{Math.round((s.rankStyle.size ?? 1) * 100)}%"
-              name="ランクの文字の大きさ"
-              hint="文字の大きさ"
-              icon={SizeIcon}
-              changed={isSet(s.rankStyle.size)}
-            >
-              <StyleNumber
-                label="文字の大きさ"
-                value={s.rankStyle.size}
-                standard={1}
-                presets={[0.8, 1, 1.25, 1.5]}
-                percent
-                range={{ min: 50, max: 200, step: 5 }}
-                onchange={(size) => setStyle({ size })}
-              />
-            </StyleTool>
-            <StyleTool
-              label="字間"
-              icon={LetterSpacingIcon}
-              changed={isSet(s.rankStyle.letterSpacing)}
-            >
-              <StyleNumber
-                label="字間"
-                value={s.rankStyle.letterSpacing}
-                standard={RANK_TEXT.letterSpacing}
-                presets={[-0.05, 0, 0.05, 0.1]}
-                percent
-                range={{ min: -10, max: 10, step: 1 }}
-                onchange={(letterSpacing) => setStyle({ letterSpacing })}
-              />
-            </StyleTool>
-          {/snippet}
-        </TextStyleFields>
-
-        {#if s.rankContent === "gauge" || s.rankContent === "bar"}
-          <Field.Field>
-            <Field.Label>ゲージの見た目</Field.Label>
-            <div class="flex flex-wrap items-center gap-2">
-              <StyleTool
-                label="太さ"
-                name="ゲージの太さ"
-                icon={ThicknessIcon}
-                changed={isSet(s.rankStyle.gauge.height)}
-              >
-                <StyleNumber
-                  label="ゲージの太さ"
-                  value={s.rankStyle.gauge.height}
-                  standard={GAUGE.height}
-                  presets={[8, 12, 16, 24]}
-                  range={{ min: 4, max: 40, step: 1 }}
-                  onchange={(height) => setStyle({ gauge: { height } })}
-                />
-              </StyleTool>
-              <StyleTool
-                label="色"
-                name="ゲージの色"
-                icon={ColorIcon}
-                changed={isSet(s.rankStyle.gauge.color)}
-              >
-                <ColorField
-                  label="ゲージの色"
-                  value={s.rankStyle.gauge.color}
-                  standard={GAUGE.color}
-                  onchange={(color) => setStyle({ gauge: { color } })}
-                />
-              </StyleTool>
-            </div>
-          </Field.Field>
-        {/if}
+        />
       </Card.Content>
     </Card.Root>
   </div>

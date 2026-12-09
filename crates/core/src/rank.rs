@@ -9,6 +9,7 @@ use anyhow::{Context, ensure};
 use futures_util::FutureExt;
 use futures_util::future::{BoxFuture, Shared};
 use serde::Deserialize;
+use ts_rs::TS;
 
 use crate::lang::{self, Language};
 use crate::settings::Region;
@@ -27,9 +28,43 @@ const ETERNUS: u32 = 11;
 const LEADERBOARD_INTERVAL: Duration = Duration::from_secs(15 * 60);
 /// これより古い順位は出さない（取れない状態が続いたら、ポイントに戻す）
 const LEADERBOARD_MAX_AGE: Duration = Duration::from_secs(2 * 60 * 60);
-/// 操作パネルのプレビューで、アカウントを入れる前に出す見本（ティア、サブランク、累積ポイント）。
-/// エミッサリー III の 640 / 1000
-const SAMPLE: (u32, u32, u32) = (7, 3, 41_640);
+/// 操作パネルのプレビューで出す見本。アカウントを入れる前に出すものと、自分のランクでは見られない形を確かめるもの
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum RankSample {
+    /// エミッサリー III の 640 / 1000
+    #[default]
+    Standard,
+    /// アセンダント VI の 100 / 1500。名前が長く、ゲージがほぼ空
+    Long,
+    /// エターナスで、順位が取れないとき（累積のポイントを出す）
+    Points,
+    /// エターナスで、リーダーボードに載っているとき（順位を出す）
+    Placement,
+}
+
+impl RankSample {
+    /// ティア、サブランク、累積ポイント
+    const fn spec(self) -> (u32, u32, u32) {
+        match self {
+            RankSample::Standard => (7, 3, 41_640),
+            RankSample::Long => (10, 6, 63_600),
+            RankSample::Points | RankSample::Placement => (ETERNUS, 4, 78_400),
+        }
+    }
+
+    /// アイコンを取りに行く仕事の名前（同じバッジを同時に求められたら、同じ取得を待つ）
+    const fn icon(self) -> &'static str {
+        match self {
+            RankSample::Standard => "icon:standard",
+            RankSample::Long => "icon:long",
+            RankSample::Points | RankSample::Placement => "icon:eternus",
+        }
+    }
+}
+/// 見本の順位
+const SAMPLE_PLACEMENT: u32 = 123;
 
 #[derive(Deserialize)]
 struct PlayerRank {
@@ -338,12 +373,11 @@ type Flight = Shared<BoxFuture<'static, ()>>;
 #[derive(Default)]
 struct SampleCache {
     tiers: Tiers,
-    image: Option<String>,
-    /// 言語のコードか `ICON`。同じものを同時に求められたら、同じ取得を待つ
+    /// バッジごとのアイコン
+    images: BTreeMap<u32, String>,
+    /// 言語のコードか `RankSample::icon`。同じものを同時に求められたら、同じ取得を待つ
     flights: BTreeMap<&'static str, Flight>,
 }
-
-const ICON: &str = "icon";
 
 static SAMPLE_CACHE: LazyLock<Mutex<SampleCache>> = LazyLock::new(Default::default);
 
@@ -370,8 +404,8 @@ impl SampleCache {
     }
 }
 
-fn sample_player() -> PlayerRank {
-    let (rank, subrank, points) = SAMPLE;
+fn sample_player(sample: RankSample) -> PlayerRank {
+    let (rank, subrank, points) = sample.spec();
     PlayerRank {
         badge: rank * 10 + subrank,
         rank,
@@ -385,8 +419,16 @@ fn sample_player() -> PlayerRank {
 /// プレビューの見本。本物と同じく、名前はティアの一覧から、進み具合はポイントから出し、アイコンは取ってきて保存する。
 /// 名前は英語（オーバーレイは名前のない言語を英語で出す）と `language` の分を取り、それまでに取れたほかの言語の名前も返す。
 /// 取れなかった名前やアイコンは欠けたまま返し、次に開いたときに取り直す
-pub async fn sample(store: &Store, language: &'static Language) -> RankState {
-    sample_from(&SAMPLE_CACHE, API, &store.rank_images(), language).await
+pub async fn sample(store: &Store, language: &'static Language, sample: RankSample) -> RankState {
+    let mut state = sample_from(&SAMPLE_CACHE, API, &store.rank_images(), language, sample).await;
+    if sample == RankSample::Placement {
+        // 地域を選んでいなければ、アジアで見せる
+        state.leaderboard = Some(LeaderboardRank {
+            region: store.settings().rank_region.unwrap_or(Region::Asia),
+            rank: SAMPLE_PLACEMENT,
+        });
+    }
+    state
 }
 
 /// ロックは覚えたものを読み書きする間だけ持つ（取りに行く間、ほかの言語の見本を待たせない）
@@ -395,9 +437,10 @@ async fn sample_from(
     api: &str,
     dir: &Path,
     language: &'static Language,
+    sample: RankSample,
 ) -> RankState {
     let english = lang::find("en").expect("English is supported");
-    let player = sample_player();
+    let player = sample_player(sample);
     let flights = {
         let mut c = cache.lock().unwrap();
         let mut flights = Vec::new();
@@ -410,13 +453,15 @@ async fn sample_from(
                 }));
             }
         }
-        if c.image.is_none() {
+        if !c.images.contains_key(&player.badge) {
             match image_source(&player, &c.tiers) {
                 Ok(source) => {
                     let (dir, badge) = (dir.to_owned(), player.badge);
-                    flights.push(c.flight(cache, ICON, async move {
+                    flights.push(c.flight(cache, sample.icon(), async move {
                         match ensure_image(&dir, badge, &source).await {
-                            Ok(url) => cache.lock().unwrap().image = Some(url),
+                            Ok(url) => {
+                                cache.lock().unwrap().images.insert(badge, url);
+                            }
                             Err(e) => tracing::warn!("rank sample image: {e:#}"),
                         }
                     }));
@@ -428,7 +473,7 @@ async fn sample_from(
     };
     futures_util::future::join_all(flights).await;
     let c = cache.lock().unwrap();
-    state(&player, &c.tiers, c.image.clone())
+    state(&player, &c.tiers, c.images.get(&player.badge).cloned())
 }
 
 #[cfg(test)]
@@ -464,6 +509,25 @@ mod tests {
     }
 
     #[test]
+    fn samples_cover_the_gauge_and_both_eternus_forms() {
+        let tiers = Tiers::default();
+        let long = state(&sample_player(RankSample::Long), &tiers, None);
+        assert_eq!((long.tier, long.subrank), (10, 6));
+        assert_eq!(
+            long.progress,
+            Some(RankProgress {
+                value: 100,
+                max: 1500
+            })
+        );
+        for sample in [RankSample::Points, RankSample::Placement] {
+            let eternus = state(&sample_player(sample), &tiers, None);
+            assert_eq!(eternus.points, Some(78_400));
+            assert_eq!(eternus.progress, None);
+        }
+    }
+
+    #[test]
     fn only_eternus_shows_points() {
         let tiers = Tiers::default();
         let eternus = state(&player(110, Some(72_000)), &tiers, None);
@@ -485,7 +549,7 @@ mod tests {
             )]),
             ..Tiers::default()
         };
-        let s = state(&sample_player(), &tiers, None);
+        let s = state(&sample_player(RankSample::Standard), &tiers, None);
         assert_eq!((s.badge, s.tier, s.subrank), (73, 7, 3));
         assert_eq!(s.names, tiers.names[&7]);
         assert_eq!(s.points, None);
@@ -535,8 +599,11 @@ mod tests {
     /// 見本のアイコンを置いたディレクトリ（取りに行かない）
     fn sample_dir() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
-        let (tier, subrank, _) = SAMPLE;
-        let name = image_name(sample_player().badge, &subrank_image(tier, subrank));
+        let (tier, subrank, _) = RankSample::Standard.spec();
+        let name = image_name(
+            sample_player(RankSample::Standard).badge,
+            &subrank_image(tier, subrank),
+        );
         std::fs::write(dir.path().join(name), b"RIFF\0\0\0\0WEBPVP8 ").unwrap();
         dir
     }
@@ -556,7 +623,14 @@ mod tests {
         let (cache, dir) = (new_cache(), sample_dir());
         let mut last = None;
         for code in ["en", "en", "ja", "en", "ko", "ja"] {
-            let s = sample_from(cache, &api, dir.path(), language(code)).await;
+            let s = sample_from(
+                cache,
+                &api,
+                dir.path(),
+                language(code),
+                RankSample::Standard,
+            )
+            .await;
             assert_eq!(s.names[code], format!("Emissary ({})", language(code).api));
             assert!(s.image.is_some());
             last = Some(s);
@@ -571,8 +645,20 @@ mod tests {
         let api = serve_tiers(asked.clone(), &[], &[]).await;
         let (cache, dir) = (new_cache(), sample_dir());
         let (en, ja) = tokio::join!(
-            sample_from(cache, &api, dir.path(), language("en")),
-            sample_from(cache, &api, dir.path(), language("ja")),
+            sample_from(
+                cache,
+                &api,
+                dir.path(),
+                language("en"),
+                RankSample::Standard
+            ),
+            sample_from(
+                cache,
+                &api,
+                dir.path(),
+                language("ja"),
+                RankSample::Standard
+            ),
         );
         assert!(en.names.contains_key("en"));
         assert!(ja.names.contains_key("en") && ja.names.contains_key("ja"));
@@ -588,11 +674,24 @@ mod tests {
         let (cache, dir) = (new_cache(), sample_dir());
         // 取りに行き始めたところで取り消す（オーバーレイが前の言語の要求を取り消したとき）
         assert!(
-            sample_from(cache, &api, dir.path(), language("ja"))
-                .now_or_never()
-                .is_none()
+            sample_from(
+                cache,
+                &api,
+                dir.path(),
+                language("ja"),
+                RankSample::Standard
+            )
+            .now_or_never()
+            .is_none()
         );
-        let s = sample_from(cache, &api, dir.path(), language("ja")).await;
+        let s = sample_from(
+            cache,
+            &api,
+            dir.path(),
+            language("ja"),
+            RankSample::Standard,
+        )
+        .await;
         assert!(s.names.contains_key("ja"));
         let mut asked = asked.lock().unwrap().clone();
         asked.sort();
@@ -605,7 +704,14 @@ mod tests {
         let api = serve_tiers(asked.clone(), &["koreana"], &[]).await;
         let (cache, dir) = (new_cache(), sample_dir());
         for _ in 0..2 {
-            let s = sample_from(cache, &api, dir.path(), language("ko")).await;
+            let s = sample_from(
+                cache,
+                &api,
+                dir.path(),
+                language("ko"),
+                RankSample::Standard,
+            )
+            .await;
             assert_eq!(
                 s.names,
                 BTreeMap::from([("en".into(), "Emissary (english)".into())])
@@ -622,10 +728,22 @@ mod tests {
         let asked = Arc::new(Mutex::new(Vec::new()));
         let api = serve_tiers(asked.clone(), &[], &["japanese"]).await;
         let (cache, dir) = (new_cache(), sample_dir());
-        let stuck = sample_from(cache, &api, dir.path(), language("ja"));
+        let stuck = sample_from(
+            cache,
+            &api,
+            dir.path(),
+            language("ja"),
+            RankSample::Standard,
+        );
         let other = tokio::time::timeout(
             Duration::from_secs(5),
-            sample_from(cache, &api, dir.path(), language("ko")),
+            sample_from(
+                cache,
+                &api,
+                dir.path(),
+                language("ko"),
+                RankSample::Standard,
+            ),
         );
         tokio::select! {
             biased;

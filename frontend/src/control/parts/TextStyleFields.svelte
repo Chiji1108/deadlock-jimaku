@@ -31,7 +31,6 @@
     colorHint,
     onchange,
     onreset,
-    fonts,
     tools,
   }: {
     /** 帯は字幕だけが持つ。帯があれば縁取りと影の標準が変わる */
@@ -40,10 +39,8 @@
     colorHint?: string;
     onchange: (patch: MergePatch<TextLook>) => Promise<boolean>;
     onreset: () => Promise<boolean>;
-    /** 帯の頭に並べるフォントのボタン（字幕は、言語ごとの行に置くので渡さない） */
-    fonts?: Snippet;
-    /** 帯に続けて並べる、字幕とランクで違うボタン（字幕は行間と帯、ランクは字間） */
-    tools: Snippet;
+    /** 帯に続けて並べる、字幕だけのボタン（行間と帯） */
+    tools?: Snippet;
   } = $props();
 
   let confirming = $state(false);
@@ -56,9 +53,7 @@
   <div class="flex items-center justify-between">
     <Field.Label
       >文字の見た目<Help
-        >ボタンを押すと、その項目を変えられます。標準から変えてある項目には、印が付きます{#if fonts}。フォントは、Google
-          Fonts のフォントと、この PC
-          に入っているフォントから選べます。太字の面がないフォントは、太字を合成して描きます{/if}</Help
+        >ボタンを押すと、その項目を変えられます。標準から変えてある項目には、印が付きます</Help
       ></Field.Label
     >
     <Button
@@ -72,7 +67,6 @@
     </Button>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    {@render fonts?.()}
     <StyleTool label="色" name="文字の色" icon={BaselineIcon} changed={isSet(look.color)}>
       <ColorField
         label="文字の色"
@@ -130,7 +124,7 @@
         />
       {/if}
     </StyleTool>
-    {@render tools()}
+    {@render tools?.()}
   </div>
 </Field.Field>
 
