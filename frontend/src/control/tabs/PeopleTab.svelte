@@ -88,9 +88,11 @@
   /** アイコンを取っている人 */
   let fetching = $state<string>();
 
-  const save = (next: Person[]) => panel.update({ people: next });
+  // 一覧は、送る番が来たときの値から作る（続けて変えても、前の変更を上書きしない）
+  const save = (next: (people: Person[]) => Person[]) =>
+    panel.update((settings) => ({ people: next(settings.people) }));
   const change = (id: string, patch: Partial<Person>) =>
-    save(people.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+    save((all) => all.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const newId = () => Math.random().toString(36).slice(2, 10);
 
   function add(isMe: boolean) {
@@ -103,7 +105,7 @@
       aliases: [],
       firstPerson: [],
     };
-    void save(isMe ? [person, ...people] : [...people, person]);
+    void save((all) => (isMe ? [person, ...all] : [...all, person]));
     adding = isMe ? { ...adding, me: "" } : { ...adding, other: "" };
     // 足した人の入力欄を開いて、続きを入れられるようにする
     open = person.id;
@@ -113,7 +115,12 @@
     const names = { ...person.names, [lang]: name.trim() };
     // 名前を全部消すと、その人は保存できない（消すなら「消す」を押す）
     if (!Object.values(names).some(Boolean)) return toast.error("名前を 1 つは入れてください");
-    void change(person.id, { names });
+    // 保存する名前は、送る番が来たときの名前から作る（別の言語の名前を続けて直しても、前の直しを戻さない）
+    void save((all) =>
+      all.map((p) =>
+        p.id === person.id ? { ...p, names: { ...p.names, [lang]: name.trim() } } : p,
+      ),
+    );
   }
 
   /** 「、」で区切った言葉 */
@@ -221,7 +228,7 @@
         variant="ghost"
         size="icon"
         aria-label="この人を消す"
-        onclick={() => save(people.filter((p) => p.id !== person.id))}
+        onclick={() => save((all) => all.filter((p) => p.id !== person.id))}
       >
         <TrashIcon />
       </Button>

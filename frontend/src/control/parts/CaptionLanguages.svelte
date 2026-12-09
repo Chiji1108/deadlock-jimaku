@@ -6,6 +6,7 @@
   import PlusIcon from "@lucide/svelte/icons/plus";
   import * as Field from "$lib/components/ui/field";
   import * as Select from "$lib/components/ui/select";
+  import type { Settings } from "../../generated/Settings";
   import { llmTranslation } from "../../lib/engines";
   import { panel } from "../panel.svelte";
   import CaptionLanguageRow from "./CaptionLanguageRow.svelte";
@@ -15,11 +16,13 @@
   const MAX_TRANSLATE_TO = 4;
 
   const s = $derived(panel.settings!);
-  /** 保存してある並び。翻訳の並びに、話した言葉を挟む */
-  const saved = $derived.by(() => {
-    const at = Math.min(s.subtitleDisplay.sourcePosition, s.translateTo.length);
-    return [...s.translateTo.slice(0, at), s.micLanguage, ...s.translateTo.slice(at)];
-  });
+  /** 翻訳の並びに、話した言葉を挟んだ並び */
+  const rowsOf = ({ subtitleDisplay, translateTo, micLanguage }: Settings) => {
+    const at = Math.min(subtitleDisplay.sourcePosition, translateTo.length);
+    return [...translateTo.slice(0, at), micLanguage, ...translateTo.slice(at)];
+  };
+  /** 保存してある並び */
+  const saved = $derived(rowsOf(s));
   /** 掴んでいる間の並び。離したら保存して、保存してある並びに戻る */
   let dragged = $state<string[]>();
   const rows = $derived(dragged ?? saved);
@@ -27,11 +30,15 @@
   const full = $derived(s.translateTo.length >= MAX_TRANSLATE_TO);
   let adding = $state("");
 
-  /** 並びを保存する。翻訳の並びと、話した言葉の位置に分けて送る */
-  const order = (next: string[]) =>
-    panel.update({
-      translateTo: next.filter((code) => code !== s.micLanguage),
-      subtitleDisplay: { sourcePosition: next.indexOf(s.micLanguage) },
+  /** 並びを保存する。翻訳の並びと、話した言葉の位置に分けて送る。
+   * 次の並びは、送る番が来たときの並びから作る（続けて足したり外したりしても、前の変更を上書きしない） */
+  const order = (next: (rows: string[]) => string[]) =>
+    panel.update((settings) => {
+      const rows = next(rowsOf(settings));
+      return {
+        translateTo: rows.filter((code) => code !== settings.micLanguage),
+        subtitleDisplay: { sourcePosition: rows.indexOf(settings.micLanguage) },
+      };
     });
 </script>
 
@@ -48,7 +55,7 @@
     onDragEnd={async (event) => {
       const next = dragged;
       // 保存が届くまで掴んでいたときの並びを見せておく（一瞬、元の並びに戻って見えないように）
-      if (next && !event.canceled && next.join() !== saved.join()) await order(next);
+      if (next && !event.canceled && next.join() !== saved.join()) await order(() => next);
       dragged = undefined;
     }}
   >
@@ -57,7 +64,7 @@
         <CaptionLanguageRow
           {code}
           {index}
-          onremove={() => void order(saved.filter((row) => row !== code))}
+          onremove={() => void order((rows) => rows.filter((row) => row !== code))}
         />
       {/each}
     </ol>
@@ -69,7 +76,7 @@
     disabled={full}
     onValueChange={(code) => {
       adding = "";
-      if (code) void order([...saved, code]);
+      if (code) void order((rows) => [...rows, code]);
     }}
   >
     <Select.Trigger class="w-full" aria-label="翻訳を足す">
