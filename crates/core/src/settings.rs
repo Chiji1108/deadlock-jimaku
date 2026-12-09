@@ -2141,6 +2141,7 @@ fn changed(value: &Value, default: &Value) -> Option<Value> {
     }
     let kept = fields.iter().filter_map(|(key, field)| {
         let field = match defaults.get(key) {
+            Some(default) if field == default => return None,
             Some(default) if !WHOLE.contains(&key.as_str()) => changed(field, default)?,
             _ => field.clone(),
         };
@@ -3888,11 +3889,17 @@ mod tests {
         assert_eq!(saved(&Settings::default()), json!({ "format": FORMAT }));
         assert_eq!(load(&path).unwrap(), Settings::default());
 
-        let mut s = Settings::default();
+        let mut s = Settings {
+            deadlock_mode: false,
+            ..Settings::default()
+        };
+        assert_eq!(
+            saved(&s),
+            json!({ "format": FORMAT, "deadlockMode": false })
+        );
         s.models.translate = "custom".into();
         s.translate_to = vec!["en".into(), "ko".into()];
         s.subtitle_display.max_lines = 1;
-        s.deadlock_mode = false;
         s.engines = Engines::STANDARD;
         assert_eq!(
             saved(&s),
