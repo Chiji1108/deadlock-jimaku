@@ -1,6 +1,6 @@
 <script lang="ts">
   // 「字幕に出す言葉」の 1 行。つまみを掴んで並べ替える（dnd-kit は、行ごとに部品を分けることを求める）。
-  // 大きさ、フォント、字間、ふりがなは言語に付くので、その言語の行の 2 行目に、ボタンの帯で並べる
+  // 大きさ、フォント、字間は言語に付くので、その言語の行の 2 行目に、ボタンの帯で並べる
   // （「文字の見た目」と同じ StyleTool。ボタンに今の値を出し、押すとそばに枠が開く）
   import { createSortable } from "@dnd-kit/svelte/sortable";
   import EyeIcon from "@lucide/svelte/icons/eye";
@@ -75,9 +75,29 @@
       {@attach sortable.attachHandle}><GripVerticalIcon class="size-4" /></button
     >
     <span class="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-      <span class="truncate" class:text-muted-foreground={off}>{name}</span>
-      {#if source}<Badge variant="secondary">話した言葉</Badge>{/if}
+      <!-- 狭い幅では、言葉の名前を残して、バッジのほうを縮める -->
+      <span class="shrink-0" class:text-muted-foreground={off}>{name}</span>
+      {#if source}
+        <Badge variant="secondary" class="min-w-0 shrink justify-start overflow-hidden"
+          ><span class="truncate">話した言葉</span></Badge
+        >
+      {/if}
     </span>
+    {#if code === "ja" && !off}
+      <!-- ふりがなは文字の見た目ではなく、行に何を出すかなので、目のボタンと同じ 1 行目に置く。
+           オンオフなので、枠が開く帯のボタンと見分けが付くよう、スイッチにする -->
+      <label
+        class="mr-1 flex shrink-0 items-center gap-2 text-sm"
+        title="漢字に読みを付けます（日本語を学んでいる視聴者向け）"
+      >
+        ふりがな
+        <Switch
+          size="sm"
+          checked={d.furigana}
+          onCheckedChange={(furigana) => panel.update({ subtitleDisplay: { furigana } })}
+        />
+      </label>
+    {/if}
     {#if source}
       <!-- 翻訳先がなければ、話した言葉を隠せない（出すものがなくなる） -->
       <Button
@@ -100,8 +120,8 @@
     {/if}
   </div>
   {#if !off}
-    <!-- 文字の帯。つまみの幅だけ下げて、名前と頭を揃える -->
-    <div class="flex flex-wrap items-center gap-2 pl-8">
+    <!-- 文字の帯。つまみの幅だけ下げて、名前と頭を揃える（狭い幅では下げずに、1 行に収める） -->
+    <div class="flex flex-wrap items-center gap-2 sm:pl-8">
       <StyleTool
         label="{size ?? standard}px"
         name="{name}の大きさ"
@@ -154,20 +174,6 @@
             panel.setFontStyle({ kind: "subtitle", language: code }, { letterSpacing })}
         />
       </StyleTool>
-      {#if code === "ja"}
-        <!-- オンオフなので、枠が開くボタンと見分けが付くよう、スイッチにして帯の右の端に置く -->
-        <label
-          class="ml-auto flex items-center gap-2 text-sm"
-          title="漢字に読みを付けます（日本語を学んでいる視聴者向け）"
-        >
-          ふりがな
-          <Switch
-            size="sm"
-            checked={d.furigana}
-            onCheckedChange={(furigana) => panel.update({ subtitleDisplay: { furigana } })}
-          />
-        </label>
-      {/if}
     </div>
   {:else}
     <p class="text-sm text-muted-foreground">
