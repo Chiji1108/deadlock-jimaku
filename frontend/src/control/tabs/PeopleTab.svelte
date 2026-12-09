@@ -325,7 +325,7 @@
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex flex-wrap items-center gap-2">
-        人
+        プロフィール
         {#if people.length}<Badge variant="secondary">{people.length}</Badge>{/if}
         <Help>
           <p>
