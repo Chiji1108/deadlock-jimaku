@@ -23,13 +23,16 @@
     target,
     language,
     label,
+    subject = label,
     standardWeight,
   }: {
     target: FontTarget;
     /** 見本の言語。Google Fonts の見出しはこの言語で絞る */
     language: string;
-    /** 字幕は言語名、ランクは「ランク」 */
+    /** 行の見出し */
     label: string;
+    /** 何のフォントか（ダイアログの題と、読み上げの名前。字幕は言語名）。なければ行の見出し */
+    subject?: string;
     /** 太さの標準 */
     standardWeight: number;
   } = $props();
@@ -167,7 +170,7 @@
       if (opening && value) void panel.loadWeights(value);
     }}
   >
-    <Select.Trigger class="w-36 shrink-0" aria-label="{label}の太さ">
+    <Select.Trigger class="w-36 shrink-0" aria-label="{subject}のフォントの太さ">
       {weight ? weightLabel(weight) : standardLabel}
     </Select.Trigger>
     <Select.Content>
@@ -188,14 +191,14 @@
   >
     <Dialog.Trigger>
       {#snippet child({ props })}
-        <Button variant="outline" size="sm" aria-label="{label}のフォントを変更" {...props}
+        <Button variant="outline" size="sm" aria-label="{subject}のフォントを変更" {...props}
           >変更</Button
         >
       {/snippet}
     </Dialog.Trigger>
     <Dialog.Content class="flex max-h-[calc(100%-2rem)] flex-col sm:max-w-2xl" {onkeydown}>
       <Dialog.Header>
-        <Dialog.Title>{label}のフォント</Dialog.Title>
+        <Dialog.Title>{subject}のフォント</Dialog.Title>
       </Dialog.Header>
       <Input bind:ref={search} bind:value={query} placeholder="フォントを検索" />
       <!-- 画面外のカードは content-visibility で描かず、見本のフォントも読み込ませない。カードの高さは固定なので、スクロールの量は変わらない -->

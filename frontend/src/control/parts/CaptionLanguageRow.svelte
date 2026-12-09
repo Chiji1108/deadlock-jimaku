@@ -1,17 +1,21 @@
 <script lang="ts">
   // 「字幕に出す言葉」の 1 行。つまみを掴んで並べ替える（dnd-kit は、行ごとに部品を分けることを求める）。
-  // 大きさ、フォント、ふりがなは言語に付くので、その言語の行に置く
+  // 大きさ、フォント、ふりがなは言語に付くので、その言語の行の「文字」のボタンから開く（行は 1 行に収め、
+  // 今の値だけを出す。開く枠はボタンのそばに出すので、右のプレビューを見ながら変えられる）
   import { createSortable } from "@dnd-kit/svelte/sortable";
   import EyeIcon from "@lucide/svelte/icons/eye";
   import EyeOffIcon from "@lucide/svelte/icons/eye-off";
   import GripVerticalIcon from "@lucide/svelte/icons/grip-vertical";
+  import TypeIcon from "@lucide/svelte/icons/a-large-small";
   import XIcon from "@lucide/svelte/icons/x";
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
   import * as Field from "$lib/components/ui/field";
+  import * as Popover from "$lib/components/ui/popover";
   import { Switch } from "$lib/components/ui/switch";
   import { paidLive, usesChrome } from "../../lib/engines";
   import { translationOnly } from "../../lib/subtitle-lines";
+  import { STANDARD } from "../../lib/font-samples";
   import { SUBTITLE_TEXT } from "../../lib/text-style";
   import { panel } from "../panel.svelte";
   import FontPicker from "./FontPicker.svelte";
@@ -52,8 +56,47 @@
   /** 言語ごとに決めていなければ、話した言葉か翻訳かで決まる大きさ */
   const standard = $derived(source ? d.fontSize : d.translationFontSize);
   const size = $derived(s.subtitleStyle.languages[code]?.size ?? null);
+  const font = $derived(s.subtitleStyle.languages[code]?.font);
   const toggle = $derived(off ? "話した言葉を出す" : "話した言葉を出さない（翻訳だけを出す）");
 </script>
+
+{#snippet text()}
+  <div class="flex flex-col gap-2">
+    <StyleNumber
+      label="大きさ（px）"
+      value={size}
+      {standard}
+      presets={SIZES}
+      range={SIZE_RANGE}
+      onchange={(px) => panel.update({ subtitleStyle: { languages: { [code]: { size: px } } } })}
+    />
+    {#if code === "ja" && d.furigana && (size ?? standard) < 16}
+      <Field.Description>小さくすると、ふりがなが読みにくくなります</Field.Description>
+    {/if}
+  </div>
+  <FontPicker
+    target={{ kind: "subtitle", language: code }}
+    language={code}
+    label="フォント"
+    subject={name}
+    standardWeight={SUBTITLE_TEXT.weight}
+  />
+  {#if code === "ja"}
+    <Field.Field orientation="horizontal">
+      <Field.Content>
+        <Field.Label for="furigana"
+          >ふりがなを付ける<Help>漢字に読みを付けます（日本語を学んでいる視聴者向け）</Help
+          ></Field.Label
+        >
+      </Field.Content>
+      <Switch
+        id="furigana"
+        checked={d.furigana}
+        onCheckedChange={(furigana) => panel.update({ subtitleDisplay: { furigana } })}
+      />
+    </Field.Field>
+  {/if}
+{/snippet}
 
 <li
   class="flex flex-col gap-4 rounded-lg border bg-card p-3 data-[dragging=true]:shadow-md"
@@ -72,6 +115,27 @@
       <span class="truncate" class:text-muted-foreground={off}>{name}</span>
       {#if source}<Badge variant="secondary">話した言葉</Badge>{/if}
     </span>
+    {#if !off}
+      <span class="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+        {size ?? standard}px・{font || STANDARD}
+      </span>
+      <Popover.Root>
+        <Popover.Trigger>
+          {#snippet child({ props })}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="{name}の文字（大きさとフォント）"
+              title="文字の大きさとフォント"
+              {...props}><TypeIcon /></Button
+            >
+          {/snippet}
+        </Popover.Trigger>
+        <Popover.Content align="end" class="flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-4">
+          {@render text()}
+        </Popover.Content>
+      </Popover.Root>
+    {/if}
     {#if source}
       <!-- 翻訳先がなければ、話した言葉を隠せない（出すものがなくなる） -->
       <Button
@@ -108,40 +172,5 @@
         </Button>
       {/if}
     </p>
-  {:else}
-    <div class="flex flex-col gap-2">
-      <StyleNumber
-        label="大きさ（px）"
-        value={size}
-        {standard}
-        presets={SIZES}
-        range={SIZE_RANGE}
-        onchange={(px) => panel.update({ subtitleStyle: { languages: { [code]: { size: px } } } })}
-      />
-      {#if code === "ja" && d.furigana && (size ?? standard) < 16}
-        <Field.Description>小さくすると、ふりがなが読みにくくなります</Field.Description>
-      {/if}
-    </div>
-    <FontPicker
-      target={{ kind: "subtitle", language: code }}
-      language={code}
-      label="フォント"
-      standardWeight={SUBTITLE_TEXT.weight}
-    />
-    {#if code === "ja"}
-      <Field.Field orientation="horizontal">
-        <Field.Content>
-          <Field.Label for="furigana"
-            >ふりがなを付ける<Help>漢字に読みを付けます（日本語を学んでいる視聴者向け）</Help
-            ></Field.Label
-          >
-        </Field.Content>
-        <Switch
-          id="furigana"
-          checked={d.furigana}
-          onCheckedChange={(furigana) => panel.update({ subtitleDisplay: { furigana } })}
-        />
-      </Field.Field>
-    {/if}
   {/if}
 </li>
