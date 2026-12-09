@@ -23,7 +23,13 @@
     lineHeight: null,
     languages: { ja: look.fontStyle, en: look.english },
   });
-  const rank = $derived<RankStyle>({ ...look.text, ...look.fontStyle });
+  // 見本は文字の見た目だけを変える（文字の大きさとゲージは標準のまま）
+  const rank = $derived<RankStyle>({
+    ...look.text,
+    ...look.fontStyle,
+    size: null,
+    gauge: { height: null, color: null },
+  });
   const segment = enriched("look", LINES[0]!, "en");
 
   /** 見た目ごとの、読み込むフォント（日本語と英語） */
