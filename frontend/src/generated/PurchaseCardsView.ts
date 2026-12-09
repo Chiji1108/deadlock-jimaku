@@ -6,6 +6,6 @@ import type { Anchor } from "./Anchor";
  */
 export type PurchaseCardsView = { holdSeconds: number, 
 /**
- * アイテムの名前の言語
+ * 表示の言語（アイテムとヒーローの名前、統計のラベル）
  */
 language: string, anchor: Anchor, showRate: boolean, };

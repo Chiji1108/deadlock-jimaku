@@ -644,7 +644,7 @@ pub struct ItemCardsView {
 #[ts(export)]
 pub struct PurchaseCardsView {
     pub hold_seconds: f32,
-    /// アイテムの名前の言語
+    /// 表示の言語（アイテムとヒーローの名前、統計のラベル）
     pub language: LangCode,
     pub anchor: crate::settings::Anchor,
     pub show_rate: bool,

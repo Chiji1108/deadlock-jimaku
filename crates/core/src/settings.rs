@@ -291,7 +291,7 @@ pub struct ItemCardsPatch {
 pub struct PurchaseCards {
     /// 買ったアイテムを出しておく秒数
     pub hold_seconds: f32,
-    /// アイテムの名前の言語。None なら話す言語
+    /// 表示の言語（アイテムとヒーローの名前、統計のラベル）。None なら話す言語
     #[ts(optional)]
     pub language: Option<LangCode>,
     /// ソースの箱のどこに寄せるか
