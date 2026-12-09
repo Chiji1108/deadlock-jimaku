@@ -2,15 +2,18 @@
   import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
   import Help from "./Help.svelte";
   import type { Snippet } from "svelte";
-  import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
+  import BaselineIcon from "@lucide/svelte/icons/baseline";
+  import LayersIcon from "@lucide/svelte/icons/layers-2";
+  import TypeOutlineIcon from "@lucide/svelte/icons/type-outline";
   import { Button } from "$lib/components/ui/button";
   import * as Field from "$lib/components/ui/field";
   import { Switch } from "$lib/components/ui/switch";
   import type { TextLook } from "../../generated/TextLook";
   import {
-    changedDetails,
+    isSet,
     outlineStandard,
     shadowOn,
+    shadowSet,
     type Look,
     type MergePatch,
     type TextStandard,
@@ -18,8 +21,9 @@
   import ColorField from "./ColorField.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import StyleNumber from "./StyleNumber.svelte";
+  import StyleTool from "./StyleTool.svelte";
 
-  // 字幕とランクで共通の「文字の見た目」。フォント（と字幕の帯）だけを見せ、残りは「詳しく」に畳む。
+  // 字幕とランクで共通の「文字の見た目」。項目ごとのボタンを 1 列の帯に並べ、押すとそばに枠が開く（StyleTool）。
   // 変えると表示中のオーバーレイとプレビューにそのまま届く
   let {
     look,
@@ -28,9 +32,7 @@
     onchange,
     onreset,
     fonts,
-    band,
-    details,
-    detailValues,
+    tools,
   }: {
     /** 帯は字幕だけが持つ。帯があれば縁取りと影の標準が変わる */
     look: Look;
@@ -38,46 +40,40 @@
     colorHint?: string;
     onchange: (patch: MergePatch<TextLook>) => Promise<boolean>;
     onreset: () => Promise<boolean>;
-    /** フォントの行（字幕は、言語ごとの行に置くので渡さない） */
+    /** 帯の頭に並べるフォントのボタン（字幕は、言語ごとの行に置くので渡さない） */
     fonts?: Snippet;
-    /** フォントの下に出す帯のスイッチ（字幕だけ） */
-    band?: Snippet;
-    /** 「詳しく」の行のうち、字幕とランクで違うもの（字幕の帯の色と濃さもここ） */
-    details: Snippet;
-    /** `details` の行の値（標準から変えている数を出す） */
-    detailValues: (number | null | undefined)[];
+    /** 帯に続けて並べる、字幕とランクで違うボタン（字幕は行間と帯、ランクは字間） */
+    tools: Snippet;
   } = $props();
 
   let confirming = $state(false);
   const OUTLINE_RANGE = { min: 0, max: 50, step: 1 };
   const BLUR_RANGE = { min: 0, max: 100, step: 1 };
   const outlineWidth = $derived(outlineStandard(look, standard));
-  const changed = $derived(changedDetails(look, detailValues));
-  const summary = $derived(changed ? `詳しく（${changed} つ変更中）` : "詳しく");
 </script>
 
-<div class="flex flex-col gap-6">
-  {#if fonts}
-    <Field.Field>
-      <Field.Label
-        >文字の見た目<Help
-          >Google Fonts のフォントと、この PC
-          に入っているフォントから選べます。太字の面がないフォントは、太字を合成して描きます</Help
-        ></Field.Label
-      >
-      {@render fonts()}
-    </Field.Field>
-  {/if}
-
-  {@render band?.()}
-
-  <details class="group flex flex-col">
-    <summary
-      class="flex cursor-pointer list-none items-center gap-1 text-sm font-medium select-none"
+<Field.Field>
+  <div class="flex items-center justify-between">
+    <Field.Label
+      >文字の見た目<Help
+        >ボタンを押すと、その項目を変えられます。標準から変えてある項目には、印が付きます{#if fonts}。フォントは、Google
+          Fonts のフォントと、この PC
+          に入っているフォントから選べます。太字の面がないフォントは、太字を合成して描きます{/if}</Help
+      ></Field.Label
     >
-      <ChevronRightIcon class="size-4 transition-transform group-open:rotate-90" />{summary}
-    </summary>
-    <div class="flex flex-col gap-6 pt-4">
+    <Button
+      variant="ghost"
+      size="sm"
+      class="-my-1.5"
+      title="文字の見た目を標準に戻す"
+      onclick={() => (confirming = true)}
+    >
+      <RotateCcwIcon />標準に戻す
+    </Button>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    {@render fonts?.()}
+    <StyleTool label="色" name="文字の色" icon={BaselineIcon} changed={isSet(look.color)}>
       <ColorField
         label="文字の色"
         description={colorHint}
@@ -85,7 +81,12 @@
         standard={standard.color}
         onchange={(color) => onchange({ color })}
       />
-
+    </StyleTool>
+    <StyleTool
+      label="縁取り"
+      icon={TypeOutlineIcon}
+      changed={isSet(look.outline.width, look.outline.color)}
+    >
       <StyleNumber
         label="縁取りの幅"
         value={look.outline.width}
@@ -101,7 +102,8 @@
         standard={standard.outlineColor}
         onchange={(color) => onchange({ outline: { color } })}
       />
-
+    </StyleTool>
+    <StyleTool label="影" icon={LayersIcon} changed={shadowSet(look)}>
       <Field.Field orientation="horizontal">
         <Field.Label class="flex-1">影</Field.Label>
         <Switch
@@ -127,15 +129,10 @@
           onchange={(color) => onchange({ shadow: { color } })}
         />
       {/if}
-      {@render details()}
-      <div>
-        <Button variant="outline" size="sm" onclick={() => (confirming = true)}>
-          <RotateCcwIcon />文字の見た目を標準に戻す
-        </Button>
-      </div>
-    </div>
-  </details>
-</div>
+    </StyleTool>
+    {@render tools()}
+  </div>
+</Field.Field>
 
 <ConfirmDialog
   bind:open={confirming}

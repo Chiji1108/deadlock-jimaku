@@ -42,20 +42,13 @@ const banded = (look: Look) => look.background?.enabled ?? false;
 /** 帯があれば標準では影を付けない */
 export const shadowOn = (look: Look) => look.shadow.enabled ?? !banded(look);
 
-/**
- * 「詳しく」の中で標準から変えている項目の数。隠れている項目（影を消したときのぼかし、帯がないときの帯の色）は
- * 効かないので数えない。`extra` は字幕とランクで違う項目の値
- */
-export const changedDetails = (look: Look, extra: (number | null | undefined)[]) =>
-  [
-    look.color,
-    look.outline.width,
-    look.outline.color,
-    look.shadow.enabled,
-    ...(shadowOn(look) ? [look.shadow.blur, look.shadow.color] : []),
-    ...(look.background?.enabled ? [look.background.color, look.background.opacity] : []),
-    ...extra,
-  ].filter((value) => value !== null && value !== undefined).length;
+/** 標準から変えてある値が 1 つでもある（null と undefined は、標準のまま） */
+export const isSet = (...values: unknown[]) =>
+  values.some((value) => value !== null && value !== undefined);
+
+/** 影を標準から変えてある。影を消しているときのぼかしと色は効かないので、見ない */
+export const shadowSet = (look: Look) =>
+  isSet(look.shadow.enabled, ...(shadowOn(look) ? [look.shadow.blur, look.shadow.color] : []));
 
 export const outlineStandard = (look: Look, standard: TextStandard) =>
   banded(look) ? BAND_OUTLINE : standard.outlineWidth;
