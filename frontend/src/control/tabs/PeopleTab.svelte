@@ -164,7 +164,11 @@
 </script>
 
 {#snippet editor(person: Person)}
-  <div class="flex flex-col gap-4 px-4 pt-1 pb-4" transition:slide={{ duration: 150 }}>
+  <div
+    id="{person.id}-editor"
+    class="flex flex-col gap-4 px-4 pt-1 pb-4"
+    transition:slide={{ duration: 150 }}
+  >
     <div class="flex flex-wrap items-start gap-4">
       <div
         class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
@@ -373,6 +377,7 @@
               type="button"
               class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/50"
               aria-expanded={opened}
+              aria-controls="{person.id}-editor"
               onclick={() => (open = opened ? undefined : person.id)}
             >
               <span
