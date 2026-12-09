@@ -25,7 +25,8 @@
   import StyleNumber from "../parts/StyleNumber.svelte";
   import StyleTool from "../parts/StyleTool.svelte";
   import TextStyleFields from "../parts/TextStyleFields.svelte";
-  import { SUBTITLE_SIZE } from "../../lib/overlay-size";
+  import { subtitleSize } from "../../lib/overlay-size";
+  import { toast } from "svelte-sonner";
   import { overlayUrl, panel } from "../panel.svelte";
 
   /** 積み重ねる方向。新しい字幕は反対の端に出る（上へ積むなら下の端） */
@@ -49,6 +50,26 @@
   const languages = $derived([...new Set([s.micLanguage, ...s.translateTo])]);
   /** 出し方。1 つだけ出して入れ替えるか、足して積み重ねるか（`maxLines` が 1 かどうか） */
   const flow = $derived(d.maxLines === 1 ? "one" : "stack");
+  const size = $derived(subtitleSize(s));
+  /**
+   * ソースの高さが変わるのに OBS にもう置いてあるなら、知らせる（OBS のソースの大きさは、アプリからは変えられない）。
+   * 高くなるときは、合わせないと字幕が切れる。低くなるときは、そのままでも出る。高さを変える設定は多い
+   * （出し方、折り返し、出す言葉、文字の大きさ、行の高さ、帯、縁取り、影）ので、設定ごとではなく、高さを見て知らせる
+   */
+  let placed: number | undefined;
+  $effect(() => {
+    const [width, height] = size;
+    if (placed !== undefined && placed !== height && panel.obs.includes("subtitles")) {
+      const options = {
+        id: "subtitle-size",
+        description: `ソースのプロパティで、幅 ${width}、高さ ${height} にします`,
+        duration: 15_000,
+      };
+      if (height > placed) toast.warning("OBS の字幕の高さを合わせ直してください", options);
+      else toast.info("OBS の字幕の高さを低くできます", options);
+    }
+    placed = height;
+  });
   const waits = $derived(d.maxWaitSeconds > 0);
   const bg = $derived(s.subtitleStyle.background);
   /** 変えた項目だけを送る（続けて変えても、前の変更を古い値で戻さない） */
@@ -61,7 +82,7 @@
     <OverlayPreview
       src="/overlay/subtitles.html?preview={languages.join(',')}"
       title="字幕オーバーレイのプレビュー"
-      size={SUBTITLE_SIZE}
+      {size}
     >
       <Button variant="outline" size="sm" onclick={panel.demo}>
         <PlayIcon />テスト字幕を流す
@@ -70,7 +91,7 @@
     <AddToObs
       url={overlayUrl("subtitles")}
       name="字幕"
-      size={SUBTITLE_SIZE}
+      {size}
       hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さで変えてください"
     />
   {/snippet}
@@ -166,7 +187,7 @@
           </ToggleGroup.Root>
           <Field.Description>
             {#if flow === "one"}
-              字幕を 1 つだけ出して、次の字幕と入れ替えます
+              字幕を 1 つだけ出して、次の字幕と入れ替えます。場所を取らないので、画面を広く使えます
             {:else}
               新しい字幕を{d.edge === "top" ? "上" : "下"}に足して、古い字幕を{d.edge === "top"
                 ? "下"

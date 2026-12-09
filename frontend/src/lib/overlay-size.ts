@@ -1,8 +1,39 @@
 import type { RankContent } from "../generated/RankContent";
 import type { RankLayout } from "../generated/RankLayout";
+import type { Settings } from "../generated/Settings";
+import { LINE_HEIGHT, shadowOn } from "./text-style";
 
 /** OBS のブラウザソースの既定の大きさ（操作パネルの案内と、オーバーレイの基準を同じ値にする） */
 export const SUBTITLE_SIZE: [number, number] = [1000, 400];
+/**
+ * 字幕の既定のソースの大きさ。入れ替えて折り返さないときは、出す行の数が決まるので、ちょうど収まる高さにする
+ * （画面に字幕の帯を作って、場所を取らずに出す人向け）。積み重ねるときと折り返すときは、行の数が決まらないので広く取る。
+ * Captions.svelte の CSS と同じ値を持つ: 端の余白 8（縁取りと影が太ければ、その幅）、行の高さ、帯の上下の余白（0.08em ずつ）。
+ * 上には、ふりがなと縁取りと影がはみ出すぶんを空ける（いちばん大きい行の半分か、縁取りと影の幅の、大きいほう）
+ */
+export function subtitleSize({
+  micLanguage,
+  translateTo,
+  subtitleDisplay: d,
+  subtitleStyle: look,
+}: Pick<Settings, "micLanguage" | "translateTo" | "subtitleDisplay" | "subtitleStyle">): [
+  number,
+  number,
+] {
+  const rows = [
+    ...(d.showSource ? [look.languages[micLanguage]?.size ?? d.fontSize] : []),
+    ...translateTo.map((lang) => look.languages[lang]?.size ?? d.translationFontSize),
+  ];
+  if (d.maxLines !== 1 || d.wrap || rows.length === 0) return SUBTITLE_SIZE;
+  const line = (look.lineHeight ?? LINE_HEIGHT) + (look.background.enabled ? 0.16 : 0);
+  const edge = (look.outline.width ?? 0) / 2 + (shadowOn(look) ? (look.shadow.blur ?? 0) : 0);
+  const largest = Math.max(...rows);
+  const height =
+    Math.max(8, largest * edge) +
+    rows.reduce((sum, size) => sum + size * line, 0) +
+    largest * Math.max(0.5, edge);
+  return [SUBTITLE_SIZE[0], Math.ceil(height / 10) * 10];
+}
 export const ITEMS_SIZE: [number, number] = [420, 480];
 /** 買ったアイテム。3 つまで縦に並ぶ */
 export const PURCHASES_SIZE: [number, number] = [380, 330];
