@@ -7,6 +7,10 @@ import type { Shadow } from "./Shadow";
  */
 export type RankStyle = { 
 /**
+ * 名前（とエターナスの順位・ポイント）の文字の大きさ。標準に対する倍率（アイコンの大きさは変えない）。ソースの箱も、この分だけ変わる
+ */
+size: number | null, 
+/**
  * 通常の文字の色。ヒーロー名などの色分けは変えない
  */
 color: string | null, outline: Outline, shadow: Shadow, 

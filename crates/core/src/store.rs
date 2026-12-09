@@ -770,6 +770,7 @@ fn display(settings: &Settings) -> ServerMsg {
         rank_language: settings.rank_language(),
         rank_content: settings.rank_content,
         rank_layout: settings.rank_layout,
+        rank_align: settings.rank_align,
         rank_anchor: settings.rank_anchor,
         rank_style: Box::new(settings.rank_style.clone()),
         item_cards: ItemCardsView {

@@ -178,6 +178,7 @@ pub enum ServerMsg {
         rank_language: LangCode,
         rank_content: crate::settings::RankContent,
         rank_layout: crate::settings::RankLayout,
+        rank_align: crate::settings::RankAlign,
         rank_anchor: crate::settings::Anchor,
         rank_style: Box<crate::settings::RankStyle>,
         item_cards: ItemCardsView,

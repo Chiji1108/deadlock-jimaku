@@ -9,6 +9,7 @@ import type { Overlay } from "./Overlay";
 import type { Periods } from "./Periods";
 import type { Purchase } from "./Purchase";
 import type { PurchaseCardsView } from "./PurchaseCardsView";
+import type { RankAlign } from "./RankAlign";
 import type { RankContent } from "./RankContent";
 import type { RankLayout } from "./RankLayout";
 import type { RankState } from "./RankState";
@@ -33,4 +34,4 @@ downloading: Downloading | null, } | { "type": "display", subtitles: SubtitleDis
 /**
  * 翻訳の行の並び（`Settings::translate_to` の順）
  */
-translateTo: Array<string>, rankLanguage: string, rankContent: RankContent, rankLayout: RankLayout, rankAnchor: Anchor, rankStyle: RankStyle, itemCards: ItemCardsView, purchaseCards: PurchaseCardsView, } | { "type": "audio.level", db: number, } | { "type": "usage", usage: Periods<{ [key in Use]?: Amount }>, } | { "type": "stats", stats: StatsView, } | { "type": "live.status", status: LiveStatus | null, } | { "type": "chrome.status", status: LiveStatus | null, } | { "type": "chrome.mic", mic: ChromeMic | null, } | { "type": "obs.status", overlays: Array<Overlay>, } | { "type": "settings.changed" } | { "type": "purchase", purchase: Purchase, } | { "type": "screen.status", status: ScreenStatus, };
+translateTo: Array<string>, rankLanguage: string, rankContent: RankContent, rankLayout: RankLayout, rankAlign: RankAlign, rankAnchor: Anchor, rankStyle: RankStyle, itemCards: ItemCardsView, purchaseCards: PurchaseCardsView, } | { "type": "audio.level", db: number, } | { "type": "usage", usage: Periods<{ [key in Use]?: Amount }>, } | { "type": "stats", stats: StatsView, } | { "type": "live.status", status: LiveStatus | null, } | { "type": "chrome.status", status: LiveStatus | null, } | { "type": "chrome.mic", mic: ChromeMic | null, } | { "type": "obs.status", overlays: Array<Overlay>, } | { "type": "settings.changed" } | { "type": "purchase", purchase: Purchase, } | { "type": "screen.status", status: ScreenStatus, };

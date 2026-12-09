@@ -5,6 +5,7 @@ import type { ItemCards } from "./ItemCards";
 import type { Models } from "./Models";
 import type { Person } from "./Person";
 import type { PurchaseCards } from "./PurchaseCards";
+import type { RankAlign } from "./RankAlign";
 import type { RankContent } from "./RankContent";
 import type { RankLayout } from "./RankLayout";
 import type { RankStyle } from "./RankStyle";
@@ -92,6 +93,10 @@ rankContent: RankContent,
  * アイコンと名前の並べ方
  */
 rankLayout: RankLayout, 
+/**
+ * 縦に並べるときの、アイコンと名前の揃え方
+ */
+rankAlign: RankAlign, 
 /**
  * ランクをソースの箱のどこに寄せるか
  */

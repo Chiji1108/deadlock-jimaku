@@ -1,4 +1,8 @@
 <script lang="ts">
+  import SizeIcon from "@lucide/svelte/icons/a-large-small";
+  import AlignCenterIcon from "@lucide/svelte/icons/align-center-vertical";
+  import AlignRightIcon from "@lucide/svelte/icons/align-end-vertical";
+  import AlignLeftIcon from "@lucide/svelte/icons/align-start-vertical";
   import LetterSpacingIcon from "@lucide/svelte/icons/letter-spacing";
   import FontIcon from "@lucide/svelte/icons/type";
   import Help from "../parts/Help.svelte";
@@ -8,6 +12,7 @@
   import * as Select from "$lib/components/ui/select";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
   import { toast } from "svelte-sonner";
+  import type { RankAlign } from "../../generated/RankAlign";
   import type { RankContent } from "../../generated/RankContent";
   import type { RankLayout } from "../../generated/RankLayout";
   import type { Region } from "../../generated/Region";
@@ -39,27 +44,40 @@
     { value: "row", label: "横に並べる" },
     { value: "column", label: "縦に並べる" },
   ];
+  const ALIGNS = [
+    { value: "left", label: "左", icon: AlignLeftIcon },
+    { value: "center", label: "中央", icon: AlignCenterIcon },
+    { value: "right", label: "右", icon: AlignRightIcon },
+  ] satisfies { value: RankAlign; label: string; icon: typeof AlignLeftIcon }[];
   const regions = Object.entries(REGIONS) as [Region, { ja: string }][];
   const NO_REGION = "";
 
   const s = $derived(panel.settings!);
-  const size = $derived(rankSize(s.rankContent, s.rankLayout));
+  const size = $derived(rankSize(s.rankContent, s.rankLayout, s.rankStyle.size ?? 1));
 
   /**
-   * 出すものや並べ方を変える。ソースの大きさが変わるのに OBS にもう置いてあるなら、合わせ直すよう知らせる
-   * （OBS のソースの大きさは、アプリからは変えられない。合わせないと、小さく出る）
+   * ソースの大きさが変わるのに OBS にもう置いてあるなら、合わせ直すよう知らせる
+   * （OBS のソースの大きさは、アプリからは変えられない。合わせないと、小さく出る）。続けて変えたら、知らせは 1 つにまとめる
    */
-  function reshape(patch: { rankContent?: RankContent; rankLayout?: RankLayout }) {
-    const [width, height] = rankSize(
-      patch.rankContent ?? s.rankContent,
-      patch.rankLayout ?? s.rankLayout,
-    );
+  function resized([width, height]: [number, number]) {
     if (panel.obs.includes("rank") && (width !== size[0] || height !== size[1])) {
       toast.warning("OBS のランクの大きさを合わせ直してください", {
+        id: "rank-size",
         description: `ソースのプロパティで、幅 ${width}、高さ ${height} にします`,
         duration: 15_000,
       });
     }
+  }
+
+  /** 出すものや並べ方を変える */
+  function reshape(patch: { rankContent?: RankContent; rankLayout?: RankLayout }) {
+    resized(
+      rankSize(
+        patch.rankContent ?? s.rankContent,
+        patch.rankLayout ?? s.rankLayout,
+        s.rankStyle.size ?? 1,
+      ),
+    );
     void panel.update(patch);
   }
   // ランク名を取ってくる言語（話す言語・英語・翻訳先）から選ぶ
@@ -70,7 +88,11 @@
     s.rankLanguage && languages.includes(s.rankLanguage) ? s.rankLanguage : FOLLOW,
   );
 
-  const setStyle = (patch: MergePatch<RankStyle>) => panel.update({ rankStyle: patch });
+  /** 文字の見た目を変える。文字の大きさは、ソースの大きさも変える */
+  function setStyle(patch: MergePatch<RankStyle>) {
+    if (patch.size !== undefined) resized(rankSize(s.rankContent, s.rankLayout, patch.size ?? 1));
+    return panel.update({ rankStyle: patch });
+  }
 </script>
 
 <OverlayPage>
@@ -84,7 +106,7 @@
       url={overlayUrl("rank")}
       name="ランク"
       {size}
-      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変え、出すものや並べ方を変えたらプレビューの下の大きさに合わせ直してください"
+      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変え、出すものや並べ方、文字の大きさを変えたらプレビューの下の大きさに合わせ直してください"
     />
   {/snippet}
 
@@ -144,6 +166,25 @@
                     content={s.rankContent}
                     layout={l.value}
                   />{l.label}</ToggleGroup.Item
+                >
+              {/each}
+            </ToggleGroup.Root>
+          </Field.Field>
+        {/if}
+
+        {#if s.rankLayout === "column" && (s.rankContent === "gauge" || s.rankContent === "name")}
+          <Field.Field>
+            <Field.Label>揃え方<Help>アイコンと名前を、どちら側で揃えるかです</Help></Field.Label>
+            <ToggleGroup.Root
+              type="single"
+              variant="outline"
+              class="w-full"
+              value={s.rankAlign}
+              onValueChange={(v) => v && panel.update({ rankAlign: v as RankAlign })}
+            >
+              {#each ALIGNS as a (a.value)}
+                <ToggleGroup.Item value={a.value} class="flex-1"
+                  ><a.icon />{a.label}</ToggleGroup.Item
                 >
               {/each}
             </ToggleGroup.Root>
@@ -232,6 +273,23 @@
             </StyleTool>
           {/snippet}
           {#snippet tools()}
+            <StyleTool
+              label="{Math.round((s.rankStyle.size ?? 1) * 100)}%"
+              name="ランクの文字の大きさ"
+              hint="文字の大きさ"
+              icon={SizeIcon}
+              changed={isSet(s.rankStyle.size)}
+            >
+              <StyleNumber
+                label="文字の大きさ"
+                value={s.rankStyle.size}
+                standard={1}
+                presets={[0.8, 1, 1.25, 1.5]}
+                percent
+                range={{ min: 50, max: 200, step: 5 }}
+                onchange={(size) => setStyle({ size })}
+              />
+            </StyleTool>
             <StyleTool
               label="字間"
               icon={LetterSpacingIcon}
