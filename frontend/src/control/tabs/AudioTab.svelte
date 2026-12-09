@@ -1,14 +1,11 @@
 <script lang="ts">
   import Help from "../parts/Help.svelte";
-  import ArrowRightIcon from "@lucide/svelte/icons/arrow-right";
   import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
   import * as Field from "$lib/components/ui/field";
   import * as Select from "$lib/components/ui/select";
-  import { Switch } from "$lib/components/ui/switch";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
-  import DeadlockModeDialog from "../parts/DeadlockModeDialog.svelte";
   import LevelMeter from "../parts/LevelMeter.svelte";
   import PauseDialog from "../parts/PauseDialog.svelte";
   import { panel } from "../panel.svelte";
@@ -86,17 +83,18 @@
 
   <Card.Root>
     <Card.Header>
-      <Card.Title>言語</Card.Title>
+      <Card.Title>話す言語</Card.Title>
     </Card.Header>
     <Card.Content class="flex flex-col gap-5">
       <Field.Field>
-        <Field.Label>話す言語</Field.Label>
         <Select.Root
           type="single"
           value={s.micLanguage}
           onValueChange={(v) => panel.update({ micLanguage: v })}
         >
-          <Select.Trigger class="w-full">{panel.label(s.micLanguage)}</Select.Trigger>
+          <Select.Trigger class="w-full" aria-label="話す言語"
+            >{panel.label(s.micLanguage)}</Select.Trigger
+          >
           <Select.Content>
             {#each panel.languages as code (code)}
               <Select.Item value={code}>{panel.label(code)}</Select.Item>
@@ -106,34 +104,6 @@
         {#if t.translation === "chromeTranslator" && s.micLanguage !== "ja"}
           <Field.Description>ふりがなと用語の強調は日本語のときだけ出ます</Field.Description>
         {/if}
-      </Field.Field>
-
-      <Field.Field orientation="horizontal">
-        <Field.Content>
-          <Field.Label for="deadlock-mode">デッドロックモード</Field.Label>
-          <Field.Description>
-            ヒーロー・スキル・アイテムを強調し、アイテム説明を出します
-            <DeadlockModeDialog />
-          </Field.Description>
-        </Field.Content>
-        <Switch
-          id="deadlock-mode"
-          checked={s.deadlockMode}
-          onCheckedChange={(v) => panel.update({ deadlockMode: v })}
-        />
-      </Field.Field>
-
-      <!-- 翻訳先は、字幕の中の並びや大きさと一緒に「字幕」のタブで決める -->
-      <Field.Field orientation="horizontal">
-        <Field.Content>
-          <Field.Label>翻訳先</Field.Label>
-          <Field.Description>
-            {s.translateTo.length ? s.translateTo.map(panel.label).join("、") : "翻訳なし"}
-          </Field.Description>
-        </Field.Content>
-        <Button variant="outline" size="sm" onclick={() => (panel.tab = "display")}>
-          字幕のタブで選ぶ<ArrowRightIcon />
-        </Button>
       </Field.Field>
     </Card.Content>
   </Card.Root>

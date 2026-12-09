@@ -51,7 +51,9 @@
       {#if !s.deadlockMode}
         <Alert.Root>
           <CircleAlertIcon />
-          <Alert.Title>デッドロックモードがオフなので、アイテム説明は出ません</Alert.Title>
+          <Alert.Title
+            >デッドロックモードがオフなので、アイテム説明は出ません（ホームで変えられます）</Alert.Title
+          >
         </Alert.Root>
       {/if}
       <Field.Group>
