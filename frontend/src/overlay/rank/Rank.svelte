@@ -3,7 +3,7 @@
   import { scale } from "svelte/transition";
   import type { Anchor } from "../../generated/Anchor";
   import type { RankContent } from "../../generated/RankContent";
-  import type { RankAlign } from "../../generated/RankAlign";
+  import type { Align } from "../../generated/Align";
   import type { RankLayout } from "../../generated/RankLayout";
   import type { RankState } from "../../generated/RankState";
   import type { RankStyle } from "../../generated/RankStyle";
@@ -20,7 +20,7 @@
   /** 表示の設定が届くまでは描かない（設定と違う形で一瞬出さない） */
   let content = $state<RankContent | undefined>();
   let layout = $state<RankLayout>("row");
-  let align = $state<RankAlign>("center");
+  let align = $state<Align>("center");
   let anchor = $state<Anchor>("top-left");
   let look = $state<RankStyle | undefined>();
 
@@ -66,7 +66,7 @@
   // 大きさは --scale で描く（zoom だとポイントの数字のアニメーションの位置がずれる）
   $effect(() =>
     content
-      ? fitSource(rankBasis(content, layout, look?.size ?? 1), (factor) =>
+      ? fitSource(rankBasis(content, layout, look), (factor) =>
           document.documentElement.style.setProperty("--scale", String(factor)),
         )
       : undefined,

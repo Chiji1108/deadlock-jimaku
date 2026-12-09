@@ -3,9 +3,6 @@
   import LineHeightIcon from "@lucide/svelte/icons/line-height";
   import BandIcon from "@lucide/svelte/icons/panel-bottom";
   import PlayIcon from "@lucide/svelte/icons/play";
-  import AlignCenterIcon from "@lucide/svelte/icons/text-align-center";
-  import AlignEndIcon from "@lucide/svelte/icons/text-align-end";
-  import AlignStartIcon from "@lucide/svelte/icons/text-align-start";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
   import * as Field from "$lib/components/ui/field";
@@ -19,6 +16,7 @@
   import type { SubtitleStyle } from "../../generated/SubtitleStyle";
   import AddToObs from "../parts/AddToObs.svelte";
   import ColorField from "../parts/ColorField.svelte";
+  import AlignPicker from "../parts/AlignPicker.svelte";
   import OverlayPage from "../parts/OverlayPage.svelte";
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import DisplayTimingDialog from "../parts/DisplayTimingDialog.svelte";
@@ -30,11 +28,6 @@
   import { SUBTITLE_SIZE } from "../../lib/overlay-size";
   import { overlayUrl, panel } from "../panel.svelte";
 
-  const ALIGNS: { value: Align; label: string; icon: typeof AlignStartIcon }[] = [
-    { value: "left", label: "左寄せ", icon: AlignStartIcon },
-    { value: "center", label: "中央", icon: AlignCenterIcon },
-    { value: "right", label: "右寄せ", icon: AlignEndIcon },
-  ];
   /** 積み重ねる方向。新しい字幕は反対の端に出る（上へ積むなら下の端） */
   const EDGES: { value: Edge; label: string }[] = [
     { value: "bottom", label: "上へ" },
@@ -280,18 +273,7 @@
             >揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
             ></Field.Label
           >
-          <ToggleGroup.Root
-            type="single"
-            variant="outline"
-            class="w-full"
-            value={d.align}
-            onValueChange={(v) => v && set({ align: v as Align })}
-          >
-            {#each ALIGNS as a (a.value)}
-              <ToggleGroup.Item value={a.value} class="flex-1"><a.icon />{a.label}</ToggleGroup.Item
-              >
-            {/each}
-          </ToggleGroup.Root>
+          <AlignPicker value={d.align} onchange={(align) => set({ align })} />
         </Field.Field>
       </Field.Group>
     </Card.Content>

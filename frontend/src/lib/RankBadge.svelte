@@ -3,7 +3,7 @@
   import { TextMorph } from "torph/svelte";
   import type { LeaderboardRank } from "../generated/LeaderboardRank";
   import type { RankContent } from "../generated/RankContent";
-  import type { RankAlign } from "../generated/RankAlign";
+  import type { Align } from "../generated/Align";
   import type { RankLayout } from "../generated/RankLayout";
   import type { RankState } from "../generated/RankState";
   import type { RankStyle } from "../generated/RankStyle";
@@ -25,7 +25,7 @@
     /** アイコンと名前の並べ方。縦なら、アイコンの下に名前とゲージを出す */
     layout?: RankLayout;
     /** 縦に並べるときの揃え方 */
-    align?: RankAlign;
+    align?: Align;
     look?: RankStyle;
   } = $props();
 
@@ -61,6 +61,8 @@
   style={look && textVars(look, BLUR_EM)}
   style:--font={fontVar(look?.font)}
   style:--text-scale={look?.size}
+  style:--gauge-height={look?.gauge.height}
+  style:--gauge-color={look?.gauge.color}
 >
   <!-- アイコンが届くまでは同じ大きさの枠だけを出し、届いたときに文字がずれないようにする -->
   {#if rank.image}<img class="badge" src={rank.image} alt="" />{:else}<span class="badge pending"
@@ -187,7 +189,7 @@
   .bar {
     position: relative;
     min-width: var(--gauge-thin-width, calc(120px * var(--scale)));
-    height: var(--gauge-thin-height, calc(12px * var(--scale)));
+    height: var(--gauge-thin-height, calc(var(--gauge-height, 12) * 1px * var(--scale)));
     border-radius: 999px;
     background: rgb(0 0 0 / 0.55);
     box-shadow: 0 0 0 calc(2px * var(--scale)) rgb(0 0 0 / 0.6);
