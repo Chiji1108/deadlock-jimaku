@@ -104,8 +104,7 @@
           </Field.Field>
           <Field.Field>
             <Field.Label
-              >アイテムの名前の言語<Help>統計のラベルは、日本語のほかは英語で出します</Help
-              ></Field.Label
+              >表示言語<Help>統計のラベルは、日本語のほかは英語で出します</Help></Field.Label
             >
             <Select.Root
               type="single"
