@@ -1,8 +1,7 @@
 <script lang="ts">
   import SizeIcon from "@lucide/svelte/icons/a-large-small";
-  import AlignCenterIcon from "@lucide/svelte/icons/align-center-vertical";
-  import AlignRightIcon from "@lucide/svelte/icons/align-end-vertical";
-  import AlignLeftIcon from "@lucide/svelte/icons/align-start-vertical";
+  import ThicknessIcon from "@lucide/svelte/icons/equal";
+  import ColorIcon from "@lucide/svelte/icons/palette";
   import LetterSpacingIcon from "@lucide/svelte/icons/letter-spacing";
   import FontIcon from "@lucide/svelte/icons/type";
   import Help from "../parts/Help.svelte";
@@ -12,14 +11,15 @@
   import * as Select from "$lib/components/ui/select";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
   import { toast } from "svelte-sonner";
-  import type { RankAlign } from "../../generated/RankAlign";
   import type { RankContent } from "../../generated/RankContent";
   import type { RankLayout } from "../../generated/RankLayout";
   import type { Region } from "../../generated/Region";
   import { REGIONS } from "../../lib/regions";
+  import AlignPicker from "../parts/AlignPicker.svelte";
   import AddToObs from "../parts/AddToObs.svelte";
   import OverlayPage from "../parts/OverlayPage.svelte";
   import AnchorPicker from "../parts/AnchorPicker.svelte";
+  import ColorField from "../parts/ColorField.svelte";
   import FontPicker from "../parts/FontPicker.svelte";
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import RankShapeIcon from "../parts/RankShapeIcon.svelte";
@@ -27,7 +27,7 @@
   import StyleNumber from "../parts/StyleNumber.svelte";
   import StyleTool from "../parts/StyleTool.svelte";
   import TextStyleFields from "../parts/TextStyleFields.svelte";
-  import { rankSize } from "../../lib/overlay-size";
+  import { GAUGE, rankSize } from "../../lib/overlay-size";
   import type { MergePatch } from "../../lib/text-style";
   import { cleared, isSet, RANK_TEXT } from "../../lib/text-style";
   import { STANDARD } from "../../lib/font-samples";
@@ -44,16 +44,11 @@
     { value: "row", label: "横に並べる" },
     { value: "column", label: "縦に並べる" },
   ];
-  const ALIGNS = [
-    { value: "left", label: "左", icon: AlignLeftIcon },
-    { value: "center", label: "中央", icon: AlignCenterIcon },
-    { value: "right", label: "右", icon: AlignRightIcon },
-  ] satisfies { value: RankAlign; label: string; icon: typeof AlignLeftIcon }[];
   const regions = Object.entries(REGIONS) as [Region, { ja: string }][];
   const NO_REGION = "";
 
   const s = $derived(panel.settings!);
-  const size = $derived(rankSize(s.rankContent, s.rankLayout, s.rankStyle.size ?? 1));
+  const size = $derived(rankSize(s.rankContent, s.rankLayout, s.rankStyle));
 
   /**
    * ソースの大きさが変わるのに OBS にもう置いてあるなら、合わせ直すよう知らせる
@@ -72,11 +67,7 @@
   /** 出すものや並べ方を変える */
   function reshape(patch: { rankContent?: RankContent; rankLayout?: RankLayout }) {
     resized(
-      rankSize(
-        patch.rankContent ?? s.rankContent,
-        patch.rankLayout ?? s.rankLayout,
-        s.rankStyle.size ?? 1,
-      ),
+      rankSize(patch.rankContent ?? s.rankContent, patch.rankLayout ?? s.rankLayout, s.rankStyle),
     );
     void panel.update(patch);
   }
@@ -88,11 +79,18 @@
     s.rankLanguage && languages.includes(s.rankLanguage) ? s.rankLanguage : FOLLOW,
   );
 
-  /** 文字の見た目を変える。文字の大きさは、ソースの大きさも変える */
+  /** 文字やゲージの見た目を変える。文字の大きさとゲージの太さは、ソースの大きさも変える */
   function setStyle(patch: MergePatch<RankStyle>) {
-    if (patch.size !== undefined) resized(rankSize(s.rankContent, s.rankLayout, patch.size ?? 1));
+    const { size = s.rankStyle.size, gauge } = patch;
+    const height = gauge === null ? null : (gauge?.height ?? s.rankStyle.gauge.height);
+    resized(rankSize(s.rankContent, s.rankLayout, { size, gauge: { height } }));
     return panel.update({ rankStyle: patch });
   }
+  /** 「文字の見た目」を標準に戻す。ゲージの見た目は残す */
+  const resetText = () => {
+    const { gauge: _, ...text } = s.rankStyle;
+    return setStyle(cleared(text));
+  };
 </script>
 
 <OverlayPage>
@@ -106,7 +104,7 @@
       url={overlayUrl("rank")}
       name="ランク"
       {size}
-      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変え、出すものや並べ方、文字の大きさを変えたらプレビューの下の大きさに合わせ直してください"
+      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変え、出すものや並べ方、文字の大きさ、ゲージの太さを変えたらプレビューの下の大きさに合わせ直してください"
     />
   {/snippet}
 
@@ -174,20 +172,11 @@
 
         {#if s.rankLayout === "column" && (s.rankContent === "gauge" || s.rankContent === "name")}
           <Field.Field>
-            <Field.Label>揃え方<Help>アイコンと名前を、どちら側で揃えるかです</Help></Field.Label>
-            <ToggleGroup.Root
-              type="single"
-              variant="outline"
-              class="w-full"
+            <Field.Label>揃え<Help>アイコンと名前を、どちら側で揃えるかです</Help></Field.Label>
+            <AlignPicker
               value={s.rankAlign}
-              onValueChange={(v) => v && panel.update({ rankAlign: v as RankAlign })}
-            >
-              {#each ALIGNS as a (a.value)}
-                <ToggleGroup.Item value={a.value} class="flex-1"
-                  ><a.icon />{a.label}</ToggleGroup.Item
-                >
-              {/each}
-            </ToggleGroup.Root>
+              onchange={(rankAlign) => panel.update({ rankAlign })}
+            />
           </Field.Field>
         {/if}
 
@@ -253,7 +242,7 @@
           look={s.rankStyle}
           standard={RANK_TEXT}
           onchange={setStyle}
-          onreset={() => setStyle(cleared(s.rankStyle))}
+          onreset={resetText}
         >
           {#snippet fonts()}
             <StyleTool
@@ -307,6 +296,42 @@
             </StyleTool>
           {/snippet}
         </TextStyleFields>
+
+        {#if s.rankContent === "gauge" || s.rankContent === "bar"}
+          <Field.Field>
+            <Field.Label>ゲージの見た目</Field.Label>
+            <div class="flex flex-wrap items-center gap-2">
+              <StyleTool
+                label="太さ"
+                name="ゲージの太さ"
+                icon={ThicknessIcon}
+                changed={isSet(s.rankStyle.gauge.height)}
+              >
+                <StyleNumber
+                  label="ゲージの太さ"
+                  value={s.rankStyle.gauge.height}
+                  standard={GAUGE.height}
+                  presets={[8, 12, 16, 24]}
+                  range={{ min: 4, max: 40, step: 1 }}
+                  onchange={(height) => setStyle({ gauge: { height } })}
+                />
+              </StyleTool>
+              <StyleTool
+                label="色"
+                name="ゲージの色"
+                icon={ColorIcon}
+                changed={isSet(s.rankStyle.gauge.color)}
+              >
+                <ColorField
+                  label="ゲージの色"
+                  value={s.rankStyle.gauge.color}
+                  standard={GAUGE.color}
+                  onchange={(color) => setStyle({ gauge: { color } })}
+                />
+              </StyleTool>
+            </div>
+          </Field.Field>
+        {/if}
       </Card.Content>
     </Card.Root>
   </div>

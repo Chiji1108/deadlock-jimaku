@@ -9,40 +9,51 @@ export const PURCHASES_SIZE: [number, number] = [380, 330];
 /** アイテム説明のカード（deadlock-ui）の幅。既定のソースでは、カードを縮めてソースの幅に合わせる */
 export const ITEM_CARD_WIDTH = 450;
 
-/** アイコンだけの箱（アイコン 96 と、まわりの余白） */
-const ICON = 112;
+/** ゲージの標準の見た目（太さは基準の箱での px） */
+export const GAUGE = { height: 12, color: "#ffffff" };
+
+/** 箱の大きさを変える見た目（文字の大きさの倍率と、ゲージの太さ） */
+type RankShape = { size?: number | null; gauge?: { height?: number | null } };
+
+/** アイコン（96）と、まわりの余白（8）。RankBadge.svelte の CSS と同じ値 */
+const BADGE = 96;
+const PAD = 8;
+const LINE = 1.2;
 /**
- * 箱のうち、文字の大きさで変わらない分（アイコン、余白、ゲージ）と、文字が占める分（文字の大きさが標準のとき）。
- * 足すと、標準の箱になる（横は 400×112、縦は 220×164。名前を出さないときは 330×112 と 190×140）。
- * 縦に並べるときは、名前を小さく出す。幅を長いランク名に、高さをアイコン・名前・ゲージの 3 段に合わせる。
- * 名前を出さないときは、幅をエターナスの順位（#1,234 N. America）に合わせる。
- * 横の高さはアイコンで決まる（文字は、アイコンより高くなるまで箱を広げない）
+ * 並べ方ごとの、アイコンとの間、文字の大きさ（名前、エターナスの順位・ポイント）、名前とゲージの間、
+ * 文字の幅（名前を出すときは長いランク名、出さないときはエターナスの順位「#1,234 N. America」）。
+ * 縦に並べるときは、名前を小さく出す
  */
-const BOXES = {
-  row: {
-    named: { fixed: [126, 34], text: [274, 41] },
-    bar: { fixed: [126, 16], text: [204, 24] },
-  },
-  column: {
-    named: { fixed: [16, 140], text: [204, 24] },
-    bar: { fixed: [16, 121], text: [174, 19] },
-  },
-} as const;
+const TEXT = {
+  row: { gap: 14, name: 34, points: 20, between: 6, width: { named: 274, bar: 204 } },
+  column: { gap: 4, name: 20, points: 16, between: 4, width: { named: 204, bar: 174 } },
+};
 
 /**
- * ランクの中身を描くときの基準の大きさ。出すものと並べ方、文字の大きさに合わせる
+ * ランクの中身を描くときの基準の大きさ。出すものと並べ方、文字の大きさ、ゲージの太さに合わせる
  * （アイコンだけなのに箱が横に広いと OBS で置きにくい。文字を大きくしたのに箱がそのままだと切れる）。
- * `textScale` は文字の大きさの、標準に対する倍率
+ * 標準の見た目では、横は 400×112（名前を出さないなら 330×112）、縦は 220×164（同じく 190×136）
  */
 export const rankBasis = (
   content: RankContent,
   layout: RankLayout,
-  textScale = 1,
+  shape: RankShape = {},
 ): [number, number] => {
-  if (content === "icon") return [ICON, ICON];
-  const { fixed, text } = BOXES[layout][content === "bar" ? "bar" : "named"];
-  const side = (i: 0 | 1) => Math.max(ICON, Math.round(fixed[i] + text[i] * textScale));
-  return [side(0), side(1)];
+  const icon = BADGE + PAD * 2;
+  if (content === "icon") return [icon, icon];
+  const t = TEXT[layout];
+  const scale = shape.size ?? 1;
+  const named = content !== "bar";
+  const width = t.width[named ? "named" : "bar"] * scale;
+  // 名前の下は、ゲージか、エターナスの順位・ポイント。高いほうに合わせる（「名前」だけのときは出さない）
+  const below =
+    content === "name" ? 0 : Math.max(shape.gauge?.height ?? GAUGE.height, t.points * LINE * scale);
+  const height = (named ? t.name * LINE * scale + (below && t.between) : 0) + below;
+  const [w, h] =
+    layout === "column"
+      ? [PAD * 2 + width, PAD * 2 + BADGE + t.gap + height]
+      : [PAD * 2 + BADGE + t.gap + width, PAD * 2 + height];
+  return [Math.max(icon, Math.ceil(w)), Math.max(icon, Math.ceil(h))];
 };
 
 /**
@@ -53,9 +64,9 @@ export const rankBasis = (
 export const rankSize = (
   content: RankContent,
   layout: RankLayout,
-  textScale = 1,
+  shape?: RankShape,
 ): [number, number] => {
-  const [width, height] = rankBasis(content, layout, textScale);
+  const [width, height] = rankBasis(content, layout, shape);
   const factor = 330 / 400;
   return [Math.round(width * factor), Math.round(height * factor)];
 };
