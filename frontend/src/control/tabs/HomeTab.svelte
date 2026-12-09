@@ -17,7 +17,7 @@
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import { panel, transcriptionErrorText } from "../panel.svelte";
   import { BETA, chromeFinals, modeOf, usesChrome } from "../../lib/engines";
-  import { SUBTITLE_SIZE } from "../../lib/overlay-size";
+  import { subtitleSize } from "../../lib/overlay-size";
 
   const s = $derived(panel.settings!);
   const t = $derived(s.engines);
@@ -95,7 +95,7 @@
         </Card.Action>
       </Card.Header>
       <Card.Content class="flex flex-col gap-4">
-        <OverlayPreview {src} title="字幕" size={SUBTITLE_SIZE}>
+        <OverlayPreview {src} title="字幕" size={subtitleSize(s)}>
           <Button variant="outline" size="sm" onclick={panel.demo}>
             <PlayIcon />テスト字幕を流す
           </Button>
