@@ -60,10 +60,13 @@
     `/overlay/rank.html?preview=${sample}${sample === "placement" ? `&region=${s.rankRegion ?? ""}` : ""}`,
   );
   /** 出すものは、名前とゲージを出すかどうかの組み合わせ（アイコンはいつも出す） */
-  const named = $derived(s.rankContent === "gauge" || s.rankContent === "name");
-  const gauged = $derived(s.rankContent === "gauge" || s.rankContent === "bar");
-  const contentOf = (name: boolean, gauge: boolean): RankContent =>
+  const partsOf = (content: RankContent) => ({
+    name: content === "gauge" || content === "name",
+    gauge: content === "gauge" || content === "bar",
+  });
+  const contentOf = ({ name, gauge }: { name: boolean; gauge: boolean }): RankContent =>
     name ? (gauge ? "gauge" : "name") : gauge ? "bar" : "icon";
+  const { name: named, gauge: gauged } = $derived(partsOf(s.rankContent));
   const size = $derived(rankSize(s.rankContent, s.rankLayout, s.rankStyle));
 
   /**
@@ -80,12 +83,19 @@
     }
   }
 
-  /** 出すものや並べ方を変える */
-  function reshape(patch: { rankContent?: RankContent; rankLayout?: RankLayout }) {
-    resized(
-      rankSize(patch.rankContent ?? s.rankContent, patch.rankLayout ?? s.rankLayout, s.rankStyle),
-    );
-    void panel.update(patch);
+  /** 並べ方を変える */
+  function arrange(rankLayout: RankLayout) {
+    resized(rankSize(s.rankContent, rankLayout, s.rankStyle));
+    void panel.update({ rankLayout });
+  }
+  /** 名前かゲージを、出す・隠すで切り替える。続けて押しても前の変更を打ち消さないよう、保存するときの設定から決める */
+  function toggle(part: "name" | "gauge") {
+    void panel.update((now) => {
+      const parts = partsOf(now.rankContent);
+      const rankContent = contentOf({ ...parts, [part]: !parts[part] });
+      resized(rankSize(rankContent, now.rankLayout, now.rankStyle));
+      return { rankContent };
+    });
   }
   // ランク名を取ってくる言語（話す言語・英語・翻訳先）から選ぶ
   const languages = $derived([...new Set([s.micLanguage, "en", ...s.translateTo])]);
@@ -165,7 +175,7 @@
                   size="icon-sm"
                   aria-label={named ? "名前を隠す" : "名前を出す"}
                   title={named ? "名前を隠す" : "名前を出す"}
-                  onclick={() => reshape({ rankContent: contentOf(!named, gauged) })}
+                  onclick={() => toggle("name")}
                   >{#if named}<EyeIcon />{:else}<EyeOffIcon />{/if}</Button
                 >
               </div>
@@ -237,7 +247,7 @@
                   size="icon-sm"
                   aria-label={gauged ? "ゲージを隠す" : "ゲージを出す"}
                   title={gauged ? "ゲージを隠す" : "ゲージを出す"}
-                  onclick={() => reshape({ rankContent: contentOf(named, !gauged) })}
+                  onclick={() => toggle("gauge")}
                   >{#if gauged}<EyeIcon />{:else}<EyeOffIcon />{/if}</Button
                 >
               </div>
@@ -291,7 +301,7 @@
               variant="outline"
               class="w-full"
               value={s.rankLayout}
-              onValueChange={(v) => v && reshape({ rankLayout: v as RankLayout })}
+              onValueChange={(v) => v && arrange(v as RankLayout)}
             >
               {#each LAYOUTS as l (l.value)}
                 <ToggleGroup.Item value={l.value} class="h-auto flex-1 flex-col gap-1 py-2"
