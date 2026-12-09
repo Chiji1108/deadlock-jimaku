@@ -9,7 +9,13 @@
   import ReleaseNotes from "./ReleaseNotes.svelte";
 
   let all = $state<Release[]>([]);
-  onMount(() => void load().then((r) => (all = r), () => {}));
+  onMount(
+    () =>
+      void load().then(
+        (r) => (all = r),
+        () => {},
+      ),
+  );
 
   const version = $derived(panel.view?.version);
   const releases = $derived(version ? unseen(all, panel.settings?.notesSeen, version) : []);

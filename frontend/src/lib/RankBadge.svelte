@@ -3,6 +3,7 @@
   import { TextMorph } from "torph/svelte";
   import type { LeaderboardRank } from "../generated/LeaderboardRank";
   import type { RankContent } from "../generated/RankContent";
+  import type { RankAlign } from "../generated/RankAlign";
   import type { RankLayout } from "../generated/RankLayout";
   import type { RankState } from "../generated/RankState";
   import type { RankStyle } from "../generated/RankStyle";
@@ -15,13 +16,16 @@
     lang,
     content,
     layout = "row",
+    align = "center",
     look,
   }: {
     rank: RankState;
     lang: string;
     content: RankContent;
-    /** アイコンと名前の並べ方。縦なら、アイコンの下に名前とゲージを中央で揃える */
+    /** アイコンと名前の並べ方。縦なら、アイコンの下に名前とゲージを出す */
     layout?: RankLayout;
+    /** 縦に並べるときの揃え方 */
+    align?: RankAlign;
     look?: RankStyle;
   } = $props();
 
@@ -52,9 +56,11 @@
   class="rank"
   data-layout={layout}
   data-content={content}
+  data-align={align}
   lang={shown}
   style={look && textVars(look, BLUR_EM)}
   style:--font={fontVar(look?.font)}
+  style:--text-scale={look?.size}
 >
   <!-- アイコンが届くまでは同じ大きさの枠だけを出し、届いたときに文字がずれないようにする -->
   {#if rank.image}<img class="badge" src={rank.image} alt="" />{:else}<span class="badge pending"
@@ -107,7 +113,7 @@
         var(--shadow-color, rgb(0 0 0 / 0.6))
     );
   }
-  /* 縦に並べる: アイコンの下に名前とゲージ。左右の余白は同じにして、真ん中で揃える */
+  /* 縦に並べる: アイコンの下に名前とゲージ。左右の余白は同じにして、選んだ側（標準は真ん中）で揃える */
   .rank[data-layout="column"] {
     flex-direction: column;
     gap: calc(4px * var(--scale));
@@ -118,12 +124,26 @@
     align-items: center;
     gap: calc(4px * var(--scale));
   }
+  .rank[data-layout="column"][data-align="left"] {
+    align-items: flex-start;
+    text-align: start;
+  }
+  .rank[data-layout="column"][data-align="right"] {
+    align-items: flex-end;
+    text-align: end;
+  }
+  .rank[data-layout="column"][data-align="left"] .text {
+    align-items: flex-start;
+  }
+  .rank[data-layout="column"][data-align="right"] .text {
+    align-items: flex-end;
+  }
   /* 縦は幅を取れない所に置くので、名前はアイコンに添える大きさにする（横と同じ大きさだと、名前がアイコンの 3 倍の幅になる） */
   .rank[data-layout="column"] .name {
-    font-size: var(--name-size, calc(20px * var(--scale)));
+    font-size: var(--name-size, calc(20px * var(--scale) * var(--text-scale, 1)));
   }
   .rank[data-layout="column"] .points {
-    font-size: var(--points-size, calc(16px * var(--scale)));
+    font-size: var(--points-size, calc(16px * var(--scale) * var(--text-scale, 1)));
   }
   /* ゲージは名前の幅に伸ばす（中央で揃えると、中身のない棒は最小の幅に縮む） */
   .rank[data-layout="column"] .bar {
@@ -156,7 +176,7 @@
   }
   /* ティアの色はゲームの中で見かけないので使わず、字幕と同じく白に黒の縁取り */
   .name {
-    font-size: var(--name-size, calc(34px * var(--scale)));
+    font-size: var(--name-size, calc(34px * var(--scale) * var(--text-scale, 1)));
   }
   .text {
     display: flex;
@@ -180,7 +200,7 @@
     transition: width 0.6s ease-out;
   }
   .points {
-    font-size: var(--points-size, calc(20px * var(--scale)));
+    font-size: var(--points-size, calc(20px * var(--scale) * var(--text-scale, 1)));
     font-variant-numeric: tabular-nums;
   }
   .unit {

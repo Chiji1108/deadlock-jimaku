@@ -72,6 +72,8 @@ pub struct Settings {
     pub rank_content: RankContent,
     /// アイコンと名前の並べ方
     pub rank_layout: RankLayout,
+    /// 縦に並べるときの、アイコンと名前の揃え方
+    pub rank_align: RankAlign,
     /// ランクをソースの箱のどこに寄せるか
     pub rank_anchor: Anchor,
     /// エターナスの順位を調べるリーダーボードの地域。None なら調べない
@@ -528,6 +530,8 @@ pub struct RankStyle {
     pub look: TextLook,
     #[serde(flatten)]
     pub font: FontStyle,
+    /// 名前（とエターナスの順位・ポイント）の文字の大きさ。標準に対する倍率（アイコンの大きさは変えない）。ソースの箱も、この分だけ変わる
+    pub size: Option<f64>,
 }
 
 const OUTLINE_WIDTH: std::ops::RangeInclusive<f64> = 0.0..=0.5;
@@ -539,6 +543,7 @@ const WEIGHT: std::ops::RangeInclusive<u16> = 1..=1000;
 const LETTER_SPACING: std::ops::RangeInclusive<f64> = -0.1..=0.5;
 /// ランクの既定の箱（幅 400）に、長い名前が収まる字間
 const RANK_LETTER_SPACING: std::ops::RangeInclusive<f64> = -0.1..=0.1;
+const RANK_SIZE: std::ops::RangeInclusive<f64> = 0.5..=2.0;
 
 fn valid_color(color: &Option<String>) -> bool {
     color.as_deref().is_none_or(|c| {
@@ -609,9 +614,12 @@ impl RankStyle {
     fn validate(&self) -> Result<(), String> {
         self.look.validate()?;
         self.font.validate()?;
-        within(self.font.letter_spacing, &RANK_LETTER_SPACING)
+        if !within(self.font.letter_spacing, &RANK_LETTER_SPACING) {
+            return Err("letterSpacing is out of range".into());
+        }
+        within(self.size, &RANK_SIZE)
             .then_some(())
-            .ok_or("letterSpacing is out of range".into())
+            .ok_or("size is out of range".into())
     }
 
     fn apply(&self, patch: &Value) -> Result<Self, String> {
@@ -670,6 +678,17 @@ pub enum RankLayout {
     Row,
     /// アイコンの下に、名前とゲージ（幅を取れない所に置く人向け）
     Column,
+}
+
+/// 縦に並べたランクの、アイコンと名前の揃え方
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum RankAlign {
+    Left,
+    #[default]
+    Center,
+    Right,
 }
 
 /// オーバーレイの中身をソースの箱のどこに寄せるか（3×3 のどれか）
@@ -1463,6 +1482,7 @@ impl Default for Settings {
             rank_language: None,
             rank_content: RankContent::Gauge,
             rank_layout: RankLayout::Row,
+            rank_align: RankAlign::Center,
             rank_anchor: Anchor::TopLeft,
             obs_seen: false,
             onboarding_closed: false,
@@ -1807,6 +1827,9 @@ impl Settings {
         if let Some(layout) = patch.rank_layout {
             next.rank_layout = layout;
         }
+        if let Some(align) = patch.rank_align {
+            next.rank_align = align;
+        }
         if let Some(anchor) = patch.rank_anchor {
             next.rank_anchor = anchor;
         }
@@ -1901,6 +1924,8 @@ pub struct SettingsPatch {
     pub rank_content: Option<RankContent>,
     #[ts(optional)]
     pub rank_layout: Option<RankLayout>,
+    #[ts(optional)]
+    pub rank_align: Option<RankAlign>,
     #[ts(optional)]
     pub rank_anchor: Option<Anchor>,
     #[ts(optional)]
@@ -3423,6 +3448,17 @@ mod tests {
     }
 
     #[test]
+    fn rank_style_takes_a_size_within_the_range() {
+        let s = Settings::default();
+        let next = s.apply(rank_style(json!({ "size": 1.5 }))).unwrap();
+        assert_eq!(next.rank_style.size, Some(1.5));
+        assert!(s.apply(rank_style(json!({ "size": 0.4 }))).is_err());
+        assert!(s.apply(rank_style(json!({ "size": 2.1 }))).is_err());
+        let back = next.apply(rank_style(json!({ "size": null }))).unwrap();
+        assert_eq!(back.rank_style.size, None);
+    }
+
+    #[test]
     fn rank_style_takes_one_font_and_leaves_the_subtitle_style_alone() {
         let s = Settings::default()
             .apply(subtitle_style(
@@ -3532,7 +3568,8 @@ mod tests {
                 "shadow": { "enabled": null, "blur": null, "color": null },
                 "font": null,
                 "weight": null,
-                "letterSpacing": null
+                "letterSpacing": null,
+                "size": null
             })
         );
     }
@@ -3768,6 +3805,7 @@ mod tests {
             .apply(SettingsPatch {
                 rank_content: Some(RankContent::Bar),
                 rank_layout: Some(RankLayout::Column),
+                rank_align: Some(RankAlign::Left),
                 rank_region: Some("Asia".into()),
                 ..Default::default()
             })
@@ -3775,6 +3813,8 @@ mod tests {
         assert_eq!(next.rank_content, RankContent::Bar);
         assert_eq!(s.rank_layout, RankLayout::Row);
         assert_eq!(next.rank_layout, RankLayout::Column);
+        assert_eq!(s.rank_align, RankAlign::Center);
+        assert_eq!(next.rank_align, RankAlign::Left);
         assert_eq!(next.rank_region, Some(Region::Asia));
         let off = next
             .apply(SettingsPatch {

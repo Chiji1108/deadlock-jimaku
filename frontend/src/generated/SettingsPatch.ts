@@ -4,6 +4,7 @@ import type { Engines } from "./Engines";
 import type { ItemCardsPatch } from "./ItemCardsPatch";
 import type { Person } from "./Person";
 import type { PurchaseCardsPatch } from "./PurchaseCardsPatch";
+import type { RankAlign } from "./RankAlign";
 import type { RankContent } from "./RankContent";
 import type { RankLayout } from "./RankLayout";
 import type { SubtitleDisplayPatch } from "./SubtitleDisplayPatch";
@@ -48,7 +49,7 @@ minSilenceMs?: number,
 /**
  * 空文字列なら話す言語
  */
-rankLanguage?: string, rankContent?: RankContent, rankLayout?: RankLayout, rankAnchor?: Anchor, obsSeen?: boolean, onboardingClosed?: boolean, hybridHintClosed?: boolean, trayNoticeSeen?: boolean, 
+rankLanguage?: string, rankContent?: RankContent, rankLayout?: RankLayout, rankAlign?: RankAlign, rankAnchor?: Anchor, obsSeen?: boolean, onboardingClosed?: boolean, hybridHintClosed?: boolean, trayNoticeSeen?: boolean, 
 /**
  * 空なら使わない
  */
