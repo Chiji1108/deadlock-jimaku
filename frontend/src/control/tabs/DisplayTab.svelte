@@ -46,7 +46,7 @@
     { value: "bottom", label: "上へ" },
     { value: "top", label: "下へ" },
   ];
-  /** 積み上げるときに、同時に出す字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
+  /** 積み上げる字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
   const LINES = [
     { value: 2, label: "2" },
     { value: 3, label: "3" },
@@ -99,37 +99,6 @@
     </Card.Header>
     <Card.Content class="flex flex-col gap-6">
       <Field.Group>
-        <Field.Field>
-          <Field.Label
-            >揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
-            ></Field.Label
-          >
-          <ToggleGroup.Root
-            type="single"
-            variant="outline"
-            class="w-full"
-            value={d.align}
-            onValueChange={(v) => v && set({ align: v as Align })}
-          >
-            {#each ALIGNS as a (a.value)}
-              <ToggleGroup.Item value={a.value} class="flex-1"><a.icon />{a.label}</ToggleGroup.Item
-              >
-            {/each}
-          </ToggleGroup.Root>
-        </Field.Field>
-        <Field.Field orientation="horizontal">
-          <Field.Content>
-            <Field.Label for="wrap">長い字幕を折り返す</Field.Label>
-            <Field.Description>
-              {#if d.wrap}
-                ソースの幅に収まらない字幕を、次の行へ折り返します
-              {:else}
-                1 行のまま出します。ソースの幅に収まらない字幕は、終わりのほうを残して頭を切ります
-              {/if}
-            </Field.Description>
-          </Field.Content>
-          <Switch id="wrap" checked={d.wrap} onCheckedChange={(v) => set({ wrap: v })} />
-        </Field.Field>
         {#each SIZES as f (f.field)}
           <Field.Field>
             <div class="flex items-center justify-between">
@@ -299,6 +268,37 @@
         <Field.Separator />
 
         <Field.Field>
+          <Field.Label
+            >揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
+            ></Field.Label
+          >
+          <ToggleGroup.Root
+            type="single"
+            variant="outline"
+            class="w-full"
+            value={d.align}
+            onValueChange={(v) => v && set({ align: v as Align })}
+          >
+            {#each ALIGNS as a (a.value)}
+              <ToggleGroup.Item value={a.value} class="flex-1"><a.icon />{a.label}</ToggleGroup.Item
+              >
+            {/each}
+          </ToggleGroup.Root>
+        </Field.Field>
+        <Field.Field orientation="horizontal">
+          <Field.Content>
+            <Field.Label for="wrap">長い字幕を折り返す</Field.Label>
+            <Field.Description>
+              {#if d.wrap}
+                ソースの幅に収まらない字幕を、次の行へ折り返します
+              {:else}
+                1 行のまま出します。ソースの幅に収まらない字幕は、終わりのほうを残して頭を切ります
+              {/if}
+            </Field.Description>
+          </Field.Content>
+          <Switch id="wrap" checked={d.wrap} onCheckedChange={(v) => set({ wrap: v })} />
+        </Field.Field>
+        <Field.Field>
           <Field.Label>字幕の出し方</Field.Label>
           <ToggleGroup.Root
             type="single"
@@ -365,7 +365,7 @@
             </ToggleGroup.Root>
           </Field.Field>
           <Field.Field>
-            <Field.Label>同時に出す数</Field.Label>
+            <Field.Label>積み上げる数</Field.Label>
             <ToggleGroup.Root
               type="single"
               variant="outline"
