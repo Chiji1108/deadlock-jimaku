@@ -116,7 +116,7 @@
       {#if source}<Badge variant="secondary">話した言葉</Badge>{/if}
     </span>
     {#if !off}
-      <span class="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+      <span class="hidden max-w-[50%] shrink-0 truncate text-xs text-muted-foreground sm:inline">
         {size ?? standard}px・{font || STANDARD}
       </span>
       <Popover.Root>
