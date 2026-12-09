@@ -1,5 +1,5 @@
 <script lang="ts">
-  // 字幕の見た目。OBS のオーバーレイと LP の見本で同じものを使う。親の下の端に揃えて上へ積み上げる
+  // 字幕の見た目。OBS のオーバーレイと LP の見本で同じものを使う。親の下の端に揃えて上へ積み重ねる
   // （`display.edge` が top なら、上の端に揃えて下へ積む）
   import { fade, fly } from "svelte/transition";
   import type { Segment } from "../generated/Segment";
@@ -135,7 +135,7 @@
     --outline-color: rgb(0 0 0 / 0.85);
     --gap: 12px;
   }
-  /* オーバーレイは字幕の箱（置く場所は OBS で決める）。下から積み上げ、箱の幅で折り返す */
+  /* オーバーレイは字幕の箱（置く場所は OBS で決める）。下から積み重ね、箱の幅で折り返す */
   .captions {
     position: absolute;
     inset: auto 0 0 0;
