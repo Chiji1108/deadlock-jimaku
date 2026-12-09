@@ -5,7 +5,7 @@
   import unidic from "../../../../notices/unidic.txt?raw";
   import { SITE } from "../../lib/site";
   import { panel } from "../panel.svelte";
-  import { RELEASES } from "../../lib/changelog";
+  import { load } from "../../lib/changelog";
   import CreditCopy from "./CreditCopy.svelte";
   import ReleaseNotes from "./ReleaseNotes.svelte";
 
@@ -28,6 +28,8 @@
   ];
   // 全文は 300KB あるので、開いたときに読み込む（毎日開くページのバンドルに入れない）
   let thirdParty = $state<Promise<string>>();
+  /** 「更新の内容」を開いたか（開いたときにサイトから読む） */
+  let notesOpen = $state(false);
 </script>
 
 <Dialog.Root>
@@ -55,9 +57,19 @@
       <CreditCopy />
     </div>
     <div class="flex flex-col gap-1 text-xs">
-      <details>
+      <details bind:open={notesOpen}>
         <summary class="cursor-pointer">更新の内容</summary>
-        <div class="mt-2 max-h-64 overflow-y-auto"><ReleaseNotes releases={RELEASES} /></div>
+        <div class="mt-2 max-h-64 overflow-y-auto">
+          {#if notesOpen}
+            {#await load()}
+              <p>読み込んでいます…</p>
+            {:then releases}
+              <ReleaseNotes {releases} />
+            {:catch}
+              <p>読み込めませんでした。インターネットにつながっているか確かめてください</p>
+            {/await}
+          {/if}
+        </div>
       </details>
       {#each NOTICES as notice (notice.name)}
         <details>
