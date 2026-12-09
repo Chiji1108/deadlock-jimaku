@@ -12,15 +12,20 @@ export const ITEM_CARD_WIDTH = 450;
 /** アイコンだけの箱（アイコン 96 と、まわりの余白） */
 const ICON = 112;
 /**
- * 文字の大きさが標準のときの箱と、そのうち文字が占める分（文字の大きさを変えると、この分だけ箱が変わる）。
+ * 箱のうち、文字の大きさで変わらない分（アイコン、余白、ゲージ）と、文字が占める分（文字の大きさが標準のとき）。
+ * 足すと、標準の箱になる（横は 400×112、縦は 220×164。名前を出さないときは 330×112 と 190×140）。
  * 縦に並べるときは、名前を小さく出す。幅を長いランク名に、高さをアイコン・名前・ゲージの 3 段に合わせる。
- * 名前を出さないときは、幅をエターナスの順位（#1,234 N. America）に合わせる
+ * 名前を出さないときは、幅をエターナスの順位（#1,234 N. America）に合わせる。
+ * 横の高さはアイコンで決まる（文字は、アイコンより高くなるまで箱を広げない）
  */
 const BOXES = {
-  row: { named: { box: [400, ICON], text: [274, 41] }, bar: { box: [330, ICON], text: [204, 24] } },
+  row: {
+    named: { fixed: [126, 34], text: [274, 41] },
+    bar: { fixed: [126, 16], text: [204, 24] },
+  },
   column: {
-    named: { box: [220, 164], text: [204, 24] },
-    bar: { box: [190, 140], text: [174, 19] },
+    named: { fixed: [16, 140], text: [204, 24] },
+    bar: { fixed: [16, 121], text: [174, 19] },
   },
 } as const;
 
@@ -35,9 +40,9 @@ export const rankBasis = (
   textScale = 1,
 ): [number, number] => {
   if (content === "icon") return [ICON, ICON];
-  const { box, text } = BOXES[layout][content === "bar" ? "bar" : "named"];
-  const [width, height] = [0, 1].map((i) => Math.round(box[i]! + text[i]! * (textScale - 1)));
-  return [Math.max(ICON, width!), Math.max(ICON, height!)];
+  const { fixed, text } = BOXES[layout][content === "bar" ? "bar" : "named"];
+  const side = (i: 0 | 1) => Math.max(ICON, Math.round(fixed[i] + text[i] * textScale));
+  return [side(0), side(1)];
 };
 
 /**
