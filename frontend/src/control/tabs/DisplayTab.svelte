@@ -35,18 +35,18 @@
     { value: "center", label: "中央", icon: AlignCenterIcon },
     { value: "right", label: "右寄せ", icon: AlignEndIcon },
   ];
-  /** 積み上げる方向。新しい字幕は反対の端に出る（上へ積むなら下の端） */
+  /** 積み重ねる方向。新しい字幕は反対の端に出る（上へ積むなら下の端） */
   const EDGES: { value: Edge; label: string }[] = [
     { value: "bottom", label: "上へ" },
     { value: "top", label: "下へ" },
   ];
-  /** 積み上げる字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
+  /** 積み重ねる字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
   const LINES = [
     { value: 2, label: "2" },
     { value: 3, label: "3" },
     { value: 0, label: "制限なし" },
   ];
-  /** 「積み上げる」を選んだときの数と、「待たせる」をオンにしたときの上限（秒）。どちらも既定の値 */
+  /** 「積み重ねる」を選んだときの数と、「待たせる」をオンにしたときの上限（秒）。どちらも既定の値 */
   const STACKED = 3;
   const WAIT = 6;
   const HOLDS = [2, 4, 6, 8];
@@ -54,7 +54,7 @@
   const s = $derived(panel.settings!);
   const d = $derived(s.subtitleDisplay);
   const languages = $derived([...new Set([s.micLanguage, ...s.translateTo])]);
-  /** 出し方。1 つだけ出して入れ替えるか、足して積み上げるか（`maxLines` が 1 かどうか） */
+  /** 出し方。1 つだけ出して入れ替えるか、足して積み重ねるか（`maxLines` が 1 かどうか） */
   const flow = $derived(d.maxLines === 1 ? "one" : "stack");
   const waits = $derived(d.maxWaitSeconds > 0);
   const bg = $derived(s.subtitleStyle.background);
@@ -168,7 +168,7 @@
               ><FlowIcon flow="one" edge={d.edge} />入れ替える</ToggleGroup.Item
             >
             <ToggleGroup.Item value="stack" class="flex-1"
-              ><FlowIcon flow="stack" edge={d.edge} />積み上げる</ToggleGroup.Item
+              ><FlowIcon flow="stack" edge={d.edge} />積み重ねる</ToggleGroup.Item
             >
           </ToggleGroup.Root>
           <Field.Description>
@@ -218,7 +218,7 @@
         {:else}
           <Field.Field>
             <Field.Label
-              >積み上げる方向<Help>画面の上のほうに字幕を置くなら「下へ」にします</Help
+              >積み重ねる方向<Help>画面の上のほうに字幕を置くなら「下へ」にします</Help
               ></Field.Label
             >
             <ToggleGroup.Root
@@ -236,7 +236,7 @@
             </ToggleGroup.Root>
           </Field.Field>
           <Field.Field>
-            <Field.Label>積み上げる数</Field.Label>
+            <Field.Label>積み重ねる数</Field.Label>
             <ToggleGroup.Root
               type="single"
               variant="outline"
