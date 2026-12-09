@@ -1,7 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
-import { accessEmail } from "./access";
-import { admin, type AdminEnv } from "./admin";
+import { addKey, listCodes, listKeys, listTasks, listWords, removeKey, setCode, setKey, setSettings, setTask, spending, summary, type Vault } from "./admin";
 import { network } from "./beta";
 import { codeByValue, day, open, type Db } from "./db";
 import { app, type Env } from "./index";
@@ -17,7 +16,6 @@ vi.mock("./upstream", () => ({
   qwenLive: vi.fn(),
   wait: vi.fn(),
 }));
-vi.mock("./access", () => ({ accessEmail: vi.fn() }));
 
 let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>>;
 let env: Env;
@@ -70,8 +68,6 @@ beforeEach(async () => {
   for (const table of ["code_usage", "codes", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
-  vi.mocked(accessEmail).mockReset();
-  vi.mocked(accessEmail).mockResolvedValue("dev@example.com");
   vi.mocked(qwen).mockReset();
   vi.mocked(qwenLive).mockReset();
   vi.mocked(openrouter).mockReset();
@@ -119,27 +115,11 @@ function stubSockets(client: () => FakeSocket) {
   );
 }
 
-/** 管理画面の Worker の設定。キーの暗号化は、API の Worker の口（ここでは同じ鍵で暗号化する関数）に頼む */
-let adminEnv: AdminEnv;
-beforeEach(() => {
-  adminEnv = {
-    DB: env.DB,
-    TEAM_DOMAIN: "https://team.cloudflareaccess.com",
-    POLICY_AUD: "aud",
-    VAULT: {
-      seal: (plain) => encrypt(plain, env.SHARE_KEY),
-      fallbacks: async () => ({ qwen: !!env.BETA_QWEN_KEY, openrouter: !!env.BETA_OPENROUTER_KEY }),
-    },
-  };
-});
-/** 管理の口を呼ぶ。書き換える要求には、ページの JavaScript が付けるヘッダーを付ける */
-async function manage(path: string, method = "GET", body?: unknown, headers: Record<string, string> = { "X-Admin": "1" }) {
-  const init = { method, body: body === undefined ? undefined : JSON.stringify(body), headers: method === "GET" ? {} : headers };
-  const res = await admin.request(path, init, adminEnv, ctx as never);
-  await Promise.all(pending);
-  pending = [];
-  return res;
-}
+/** 管理画面が頼む、キーの暗号化の口（API の Worker の `Vault`。ここでは同じ鍵で暗号化する関数） */
+const vault: Vault = {
+  seal: (plain) => encrypt(plain, env.SHARE_KEY),
+  fallbacks: async () => ({ qwen: !!env.BETA_QWEN_KEY, openrouter: !!env.BETA_OPENROUTER_KEY }),
+};
 /** その所（IP アドレス）からコードをもらう */
 const join = (ip = "203.0.113.1") => call("/beta/codes", { method: "POST", headers: { "CF-Connecting-IP": ip } });
 const joined = async (ip?: string) => ((await (await join(ip)).json()) as { code: string }).code;
@@ -527,14 +507,14 @@ describe("tasks (/v2)", () => {
 
   it("changes the model from the admin page, without a new app", async () => {
     const code = await joined();
-    const listed = (await (await manage("/api/tasks")).json()) as { tasks: { name: string; model: string; models: unknown[] }[] };
-    expect(listed.tasks).toMatchObject([
+    const listed = await listTasks(db, vault);
+    expect(listed).toMatchObject([
       { name: "translate", label: "翻訳", model: "hy-mt2", enabled: true },
       { name: "decide", label: "用語を選ぶ", model: "pplx-decider", enabled: true },
       { name: "read", label: "読みを選ぶ", model: "pplx-decider", enabled: true },
       { name: "transcribe", model: "qwen-audio", enabled: true },
     ]);
-    expect(listed.tasks[0]!.models).toContainEqual({ id: "qwen-mt-flash", label: "Qwen-MT-Flash", keyed: true });
+    expect(listed[0]!.models).toContainEqual({ id: "qwen-mt-flash", label: "Qwen-MT-Flash", keyed: true });
     // 今のモデルは、コードがなくても読める
     const models = async () => (await call("/models", { version: "v2" })).json();
     expect(await models()).toEqual({
@@ -543,18 +523,13 @@ describe("tasks (/v2)", () => {
       read: { id: "pplx-decider", label: "Perplexity Decider V1.2（OpenRouter）" },
       transcribe: { id: "qwen-audio", label: "Qwen-Audio-3.1-ASR-Flash" },
     });
-    expect((await manage("/api/tasks/translate", "PATCH", { model: "qwen-mt-flash" })).status).toBe(204);
+    await setTask(db, vault, "translate", { model: "qwen-mt-flash" });
     expect(await models()).toMatchObject({ translate: { id: "qwen-mt-flash", label: "Qwen-MT-Flash" } });
-    for (const [path, body] of [
-      ["/api/tasks/translate", { model: "gpt-9" }],
-      ["/api/tasks/translate", { model: "toString" }],
-      ["/api/tasks/translate", {}],
-      ["/api/tasks/translate", { enabled: true, memo: "x" }],
-    ] as const) {
-      expect((await manage(path, "PATCH", body)).status).toBe(400);
+    for (const change of [{ model: "gpt-9" }, { model: "toString" }, {}]) {
+      await expect(setTask(db, vault, "translate", change)).rejects.toThrow("invalid");
     }
     for (const unknown of ["sing", "constructor"]) {
-      expect((await manage(`/api/tasks/${unknown}`, "PATCH", { enabled: false })).status).toBe(404);
+      await expect(setTask(db, vault, unknown, { enabled: false })).rejects.toThrow("notFound");
     }
 
     // 料金を答えに入れない会社は、トークンの数と単価から数える
@@ -577,7 +552,7 @@ describe("tasks (/v2)", () => {
     const code = await joined();
     vi.mocked(chat).mockImplementation(async () => answered("strong"));
     vi.mocked(qwen).mockImplementation(async () => Response.json({ output: { text: "" }, usage: {} }));
-    expect((await manage("/api/tasks/translate", "PATCH", { enabled: false })).status).toBe(204);
+    await setTask(db, vault, "translate", { enabled: false });
     const stopped = await translate(code);
     expect([stopped.status, await stopped.json()]).toEqual([403, { error: "stopped" }]);
     expect(chat).not.toHaveBeenCalled();
@@ -588,15 +563,15 @@ describe("tasks (/v2)", () => {
       providers: ["qwen", "openrouter"],
     });
     // 止めても、選んでいたモデルは変わらない
-    const { tasks } = (await (await manage("/api/tasks")).json()) as { tasks: unknown[] };
+    const tasks = await listTasks(db, vault);
     expect(tasks[0]).toMatchObject({ model: "hy-mt2", enabled: false });
-    expect((await manage("/api/tasks/translate", "PATCH", { enabled: true })).status).toBe(204);
+    await setTask(db, vault, "translate", { enabled: true });
     expect((await translate(code)).status).toBe(200);
     // そのモデルの会社のキーがなくても、止めているのと同じ。ベータを閉じたときも
     env.BETA_OPENROUTER_KEY = undefined;
     expect(await (await translate(code)).json()).toEqual({ error: "stopped" });
     env.BETA_OPENROUTER_KEY = "sk-beta-openrouter";
-    expect((await manage("/api/settings", "PUT", { closed: true })).status).toBe(204);
+    await setSettings(db, { closed: true });
     expect(await (await translate(code)).json()).toEqual({ error: "stopped" });
   });
 
@@ -707,7 +682,7 @@ describe("tasks (/v2)", () => {
 
   it("asks Gemma through OpenRouter, only at companies that keep nothing", async () => {
     const code = await joined();
-    expect((await manage("/api/tasks/translate", "PATCH", { model: "gemma-4-26b" })).status).toBe(204);
+    await setTask(db, vault, "translate", { model: "gemma-4-26b" });
     vi.mocked(chat).mockImplementation(async () => answered("strong"));
     expect(await (await translate(code, { ...request, targets: ["en"] })).json()).toEqual({ translations: { en: "strong" } });
     expect(vi.mocked(chat).mock.calls[0]).toEqual([
@@ -728,9 +703,9 @@ describe("tasks (/v2)", () => {
   it("asks OpenAI itself to translate, once the developer adds its key and picks GPT-6 Luna", async () => {
     const code = await joined();
     // キーがない間は替えられない
-    expect((await manage("/api/tasks/translate", "PATCH", { model: "gpt-6-luna" })).status).toBe(409);
-    expect((await manage("/api/keys", "POST", { provider: "openai", key: "sk-test-openai-0000000001" })).status).toBe(200);
-    expect((await manage("/api/tasks/translate", "PATCH", { model: "gpt-6-luna" })).status).toBe(204);
+    await expect(setTask(db, vault, "translate", { model: "gpt-6-luna" })).rejects.toThrow("noKey");
+    await addKey(db, vault, { provider: "openai", key: "sk-test-openai-0000000001" });
+    await setTask(db, vault, "translate", { model: "gpt-6-luna" });
     // 古い版のアプリは、知らない会社の名前があると答えを読めないので、中継する会社には入れない
     expect(await (await ask("/status", code)).json()).toMatchObject({ tasks: ["translate", "decide", "read", "transcribe"], providers: ["qwen", "openrouter"] });
 
@@ -758,16 +733,13 @@ describe("tasks (/v2)", () => {
   it("asks Perplexity itself, once the developer adds its key and picks it", async () => {
     const code = await joined();
     const status = async () => (await ask("/status", code)).json();
-    type Listed = { tasks: { name: string; keyed: boolean; models: { id: string; keyed: boolean }[] }[] };
-    const decide = async () => ((await (await manage("/api/tasks")).json()) as Listed).tasks.find((t) => t.name === "decide")!;
+    const decide = async () => (await listTasks(db, vault)).find((t) => t.name === "decide")!;
     // Perplexity のキーがない間は、そのモデルに替えさせない（替えると、選ぶ仕事が丸ごと断られる）
     expect((await decide()).models).toContainEqual({ id: "pplx-decider-direct", label: "Perplexity Decider V1.2（Perplexity）", keyed: false });
-    const refused = await manage("/api/tasks/decide", "PATCH", { model: "pplx-decider-direct" });
-    expect([refused.status, await refused.json()]).toEqual([409, { error: "noKey" }]);
+    await expect(setTask(db, vault, "decide", { model: "pplx-decider-direct" })).rejects.toThrow("noKey");
     expect(await status()).toMatchObject({ tasks: ["translate", "decide", "read", "transcribe"] });
-    const added = await manage("/api/keys", "POST", { provider: "perplexity", key: "pplx-test-key-000000000001" });
-    expect(added.status).toBe(200);
-    expect((await manage("/api/tasks/decide", "PATCH", { model: "pplx-decider-direct" })).status).toBe(204);
+    const id = await addKey(db, vault, { provider: "perplexity", key: "pplx-test-key-000000000001" });
+    await setTask(db, vault, "decide", { model: "pplx-decider-direct" });
     expect(await decide()).toMatchObject({ model: "pplx-decider-direct", keyed: true });
     // 古い版のアプリは、知らない会社の名前があると答えを読めないので、中継する会社には入れない
     expect(await status()).toMatchObject({ tasks: ["translate", "decide", "read", "transcribe"], providers: ["qwen", "openrouter"] });
@@ -782,17 +754,16 @@ describe("tasks (/v2)", () => {
     expect(await dayUsd(code)).toBeCloseTo(0.02, 8);
 
     // 選んだあとでキーを止めると、頼めなくなる。管理画面には、キーがないと出す
-    const { id } = (await added.json()) as { id: string };
-    expect((await manage(`/api/keys/${id}`, "PATCH", { enabled: false })).status).toBe(204);
+    await setKey(db, id, false);
     expect(await decide()).toMatchObject({ model: "pplx-decider-direct", keyed: false });
     expect(await status()).toMatchObject({ tasks: ["translate", "read", "transcribe"] });
   });
 
   it("picks readings on a door of their own, so terms and readings can use different models", async () => {
     const code = await joined();
-    await manage("/api/keys", "POST", { provider: "perplexity", key: "pplx-test-key-000000000001" });
+    await addKey(db, vault, { provider: "perplexity", key: "pplx-test-key-000000000001" });
     // 用語は V1.3 に、読みは初めのモデル（V1.2）のままにする
-    expect((await manage("/api/tasks/decide", "PATCH", { model: "pplx-decider-1.3-direct" })).status).toBe(204);
+    await setTask(db, vault, "decide", { model: "pplx-decider-1.3-direct" });
     const answered = () => Response.json({ answers: { c0: { choice: "hero:13" } }, usage: { cost: 0.001, prompt_tokens: 100 } });
     vi.mocked(perplexity).mockImplementation(async () => answered());
     vi.mocked(openrouter).mockImplementation(async () => answered());
@@ -801,11 +772,11 @@ describe("tasks (/v2)", () => {
     expect(vi.mocked(perplexity).mock.calls[0]![2]).toMatchObject({ model: "pplx-decider-v1.3" });
     expect(vi.mocked(openrouter).mock.calls[0]![2]).toMatchObject({ model: "perplexity/pplx-decider-v1.2" });
     // 仕事ごとに止められて、費用の内訳も別の行になる
-    expect((await manage("/api/tasks/read", "PATCH", { enabled: false })).status).toBe(204);
+    await setTask(db, vault, "read", { enabled: false });
     expect(await (await ask("/read", code, decision)).json()).toEqual({ error: "stopped" });
     expect((await ask("/decide", code, decision)).status).toBe(200);
-    const { work } = (await (await manage("/api/summary")).json()) as { work: { rows: { label: string; model: string }[] } };
-    expect(work.rows.map((w) => [w.label, w.model]).sort()).toEqual([
+    const work = await spending(db, 30);
+    expect(work.map((w) => [w.label, w.model]).sort()).toEqual([
       ["用語を選ぶ", "pplx-decider-1.3-direct"],
       ["読みを選ぶ", "pplx-decider"],
     ]);
@@ -851,7 +822,7 @@ describe("tasks (/v2)", () => {
     expect(await refused(await ask("/transcribe", code, sound))).toEqual([502, "upstream"]);
     expect(await dayUsd(code)).toBe(0);
 
-    await manage("/api/tasks/decide", "PATCH", { enabled: false });
+    await setTask(db, vault, "decide", { enabled: false });
     expect(await refused(await ask("/decide", code, decision))).toEqual([403, "stopped"]);
     const state = (await (await ask("/status", code)).json()) as { tasks: string[] };
     expect(state.tasks).toEqual(["translate", "read", "transcribe"]);
@@ -884,17 +855,6 @@ describe("admin", () => {
   const translate = (code: string) => call("/openrouter/chat/completions", { method: "POST", token: code, ...json(translation) });
   const answered = () => Response.json({ choices: [{ message: { content: "strong" } }], usage: { cost: 0.01 } });
 
-  it("lets in only who passed Access, and takes changes only from its own page", async () => {
-    expect((await manage("/")).status).toBe(200);
-    vi.mocked(accessEmail).mockResolvedValue(undefined);
-    expect((await manage("/api/summary")).status).toBe(401);
-    vi.mocked(accessEmail).mockResolvedValue("dev@example.com");
-    // ほかのサイトからの要求（Access のクッキーは付くが、ページのヘッダーは付けられない）
-    expect((await manage("/api/settings", "PUT", { closed: true }, {})).status).toBe(403);
-    adminEnv.POLICY_AUD = undefined;
-    expect((await manage("/api/summary")).status).toBe(503);
-  });
-
   it("refuses apps older than the version the developer sets, when they start captions", async () => {
     const agent = (version: string) => ({ "User-Agent": `deadlock-jimaku/${version} (windows)` });
     const code = await joined();
@@ -902,11 +862,11 @@ describe("admin", () => {
       const res = await call(door === "v1" ? "/gift" : "/status", { version: door, token: code, headers });
       return [res.status, ((await res.json()) as { error?: string }).error];
     };
-    const set = (minVersion: unknown) => manage("/api/settings", "PUT", { minVersion });
+    const set = (minVersion: string) => setSettings(db, { minVersion });
     // 決めていなければ、どの版も断らない（版を伝えない 0.9.6 以前も）
     expect(await started("v1")).toEqual([200, undefined]);
-    expect((await set("0.10")).status).toBe(400);
-    expect((await set("0.10.0")).status).toBe(204);
+    await expect(set("0.10")).rejects.toThrow("invalid");
+    await set("0.10.0");
     // 0.9.7 からのアプリは、この答えで「アプリを更新してください」と出す
     expect(await started("v1", agent("0.9.9"))).toEqual([403, "outdated"]);
     expect(await started("v1")).toEqual([403, "outdated"]);
@@ -915,13 +875,13 @@ describe("admin", () => {
     expect(await started("v2", agent("0.10.0"))).toEqual([200, undefined]);
     expect(await started("v2", agent("0.11.0-rc.1"))).toEqual([200, undefined]);
     // 管理画面には、決めた版と、断っている版を出す
-    const summary = (await (await manage("/api/summary")).json()) as { minVersion: string; versions: { version: string; refused: boolean }[] };
-    expect(summary.minVersion).toBe("0.10.0");
+    const state = await summary(db);
+    expect(state.minVersion).toBe("0.10.0");
     await call("/gift", { token: await joined("203.0.113.9"), headers: agent("0.9.9") });
-    const after = (await (await manage("/api/summary")).json()) as typeof summary;
+    const after = await summary(db);
     expect(after.versions.map((v) => [v.version, v.refused]).toSorted()).toEqual([["0.11.0-rc.1", false], ["0.9.9", true]]);
     // 空にすると、また断らなくなる
-    expect((await set("")).status).toBe(204);
+    await set("");
     expect(await started("v1", agent("0.9.9"))).toEqual([200, undefined]);
   });
 
@@ -939,20 +899,20 @@ describe("admin", () => {
     // 前に来たきりの版も、最後に来た日と一緒に出す（新しく来た版から）
     await env.DB.prepare("UPDATE codes SET seen_day = '2026-01-01' WHERE app_version = '0.9.7'").run();
     const today = day(Date.now());
-    const summary = (await (await manage("/api/summary")).json()) as Record<string, any>;
-    expect(summary.versions).toEqual([
+    const state = await summary(db);
+    expect(state.versions).toEqual([
       { version: "0.10.0-rc.1", codes: 1, lastDay: today, refused: false },
       { version: null, codes: 1, lastDay: today, refused: false },
       { version: "0.9.7", codes: 1, lastDay: "2026-01-01", refused: false },
     ]);
     // コードごとにも、版と最後に来た日を出す
-    const listed = (await (await manage("/api/codes")).json()) as { codes: { version: string | null; seenDay: string | null }[] };
-    expect(listed.codes.map((c) => [c.version, c.seenDay]).toSorted()).toEqual(
+    const listed = await listCodes(db);
+    expect(listed.map((c) => [c.version, c.seenDay]).toSorted()).toEqual(
       [["0.10.0-rc.1", today], ["0.9.7", "2026-01-01"], [null, today], [null, null]].toSorted(),
     );
     // 止めたコードは数えない
     await env.DB.prepare("UPDATE codes SET revoked = 1 WHERE app_version = '0.10.0-rc.1'").run();
-    const after = (await (await manage("/api/summary")).json()) as Record<string, any>;
+    const after = await summary(db);
     expect(after.versions).toEqual([
       { version: null, codes: 1, lastDay: today, refused: false },
       { version: "0.9.7", codes: 1, lastDay: "2026-01-01", refused: false },
@@ -968,18 +928,17 @@ describe("admin", () => {
     const code = await joined();
     vi.mocked(openrouter).mockImplementation(async () => answered());
     expect((await translate(code)).status).toBe(200);
-    const summary = (await (await manage("/api/summary")).json()) as Record<string, any>;
-    expect(summary).toMatchObject({
-      email: "dev@example.com",
+    const state = await summary(db);
+    expect(state).toMatchObject({
       closed: false,
       today: { codes: 1, limitUsd: 5 },
       codes: { total: 1, activeToday: 1 },
     });
-    expect(summary.today.usd).toBeCloseTo(0.01);
-    expect(summary.month.usd).toBeCloseTo(0.01);
-    const { codes: listed } = (await (await manage("/api/codes")).json()) as { codes: { id: string; todayUsd: number }[] };
+    expect(state.today.usd).toBeCloseTo(0.01);
+    expect(state.month.usd).toBeCloseTo(0.01);
+    const listed = await listCodes(db);
     expect(listed[0]!.todayUsd).toBeCloseTo(0.01);
-    expect((await manage(`/api/codes/${listed[0]!.id}`, "PATCH", { revoked: true })).status).toBe(204);
+    await setCode(db, listed[0]!.id, true);
     const stopped = await translate(code);
     expect([stopped.status, stopped.headers.get("X-Gift-Refusal")]).toEqual([403, "revoked"]);
   });
@@ -995,23 +954,24 @@ describe("admin", () => {
     // 外に断られた要求は、料金がかからないので数えない
     vi.mocked(openrouter).mockImplementation(async () => new Response("", { status: 500 }));
     expect((await translate(code)).status).toBe(502);
-    const { work } = (await (await manage("/api/summary")).json()) as { work: { days: number; rows: Record<string, unknown>[] } };
-    expect(work.days).toBe(30);
-    expect(work.rows).toEqual([
-      { task: "translate", model: "hy-mt2", label: "翻訳", modelLabel: "Hy-MT2（OpenRouter）", usd: expect.closeTo(0.03), count: 2 },
-    ]);
+    const row = { task: "translate", model: "hy-mt2", label: "翻訳", modelLabel: "Hy-MT2（OpenRouter）", usd: expect.closeTo(0.03), count: 2 };
+    expect(await spending(db, 30)).toEqual([{ day: day(Date.now()), ...row }]);
+    // 日ごとに分けて、古い日から返す。日数を渡すとその間だけ、渡さなければ全部
+    await env.DB.prepare("INSERT INTO task_spend (day, task, model, usd, count) VALUES ('2026-01-01', 'translate', 'hy-mt2', 0.5, 9)").run();
+    expect(await spending(db, 30)).toHaveLength(1);
+    expect((await spending(db)).map((w) => [w.day, w.usd])).toEqual([["2026-01-01", 0.5], [day(Date.now()), expect.closeTo(0.03)]]);
   });
 
   it("keeps several keys, never shows them, and moves on to the next when one is refused", async () => {
     env.BETA_OPENROUTER_KEY = undefined;
-    const add = (key: string, memo = "") => manage("/api/keys", "POST", { provider: "openrouter", key, memo });
-    expect((await add("sk-or-0000000000000000-first", "main")).status).toBe(200);
-    expect((await add("sk-or-0000000000000000-second")).status).toBe(200);
+    const add = (key: string, memo = "") => addKey(db, vault, { provider: "openrouter", key, memo });
+    await add("sk-or-0000000000000000-first", "main");
+    await add("sk-or-0000000000000000-second");
     // 空や短すぎるキー（打ち間違い。終わりの 4 文字で中身が分かってしまう）は受けない
-    expect((await add("")).status).toBe(400);
-    expect((await add("sk-or-short")).status).toBe(400);
-    expect((await manage("/api/keys", "POST", { provider: "openai", key: "sk-x" })).status).toBe(400);
-    const list = async () => ((await (await manage("/api/keys")).json()) as { keys: Record<string, any>[] }).keys;
+    await expect(add("")).rejects.toThrow("invalid");
+    await expect(add("sk-or-short")).rejects.toThrow("invalid");
+    await expect(addKey(db, vault, { provider: "openai", key: "sk-x" })).rejects.toThrow("invalid");
+    const list = async () => (await listKeys(db, vault)).keys;
     const keys = await list();
     expect(keys.map((k) => [k.tail, k.memo, k.enabled])).toEqual([
       ["irst", "main", true],
@@ -1037,16 +997,16 @@ describe("admin", () => {
     expect(vi.mocked(openrouter).mock.calls.map((call) => call[1])).toEqual(["sk-or-0000000000000000-second"]);
 
     // 止めたキーは使わない。どれも使えなければ、その会社は中継しない
-    expect((await manage(`/api/keys/${second!.id}`, "PATCH", { enabled: false })).status).toBe(204);
+    await setKey(db, second!.id, false);
     expect((await translate(code)).status).toBe(429);
-    expect((await manage(`/api/keys/${first!.id}`, "DELETE")).status).toBe(204);
+    await removeKey(db, first!.id);
     const none = await translate(code);
     expect([none.status, none.headers.get("X-Gift-Refusal")]).toEqual([403, "unsupported"]);
   });
 
   it("skips a key it cannot read, and does not blame the keys for a refused request", async () => {
     env.BETA_OPENROUTER_KEY = undefined;
-    const add = (key: string) => manage("/api/keys", "POST", { provider: "openrouter", key });
+    const add = (key: string) => addKey(db, vault, { provider: "openrouter", key });
     await add("sk-or-0000000000000000-broken");
     await add("sk-or-0000000000000000-works");
     // 暗号化の鍵を替えたあとのような、読めなくなったキー
@@ -1055,7 +1015,7 @@ describe("admin", () => {
     vi.mocked(openrouter).mockImplementation(async () => answered());
     for (let i = 0; i < 6; i++) expect((await translate(code)).status).toBe(200);
     expect(vi.mocked(openrouter).mock.calls.every((call) => call[1] === "sk-or-0000000000000000-works")).toBe(true);
-    const keys = ((await (await manage("/api/keys")).json()) as { keys: Record<string, any>[] }).keys;
+    const { keys } = await listKeys(db, vault);
     expect(keys.find((k) => k.tail === "oken")!.failures).toBeGreaterThan(0);
 
     // 本文が断られた（403）のは、キーのせいではない。ほかのキーに回さず、キーにも記録しない
@@ -1065,58 +1025,46 @@ describe("admin", () => {
     vi.mocked(openrouter).mockImplementation(async () => new Response("moderation", { status: 403 }));
     expect((await translate(code)).status).toBe(502);
     expect(openrouter).toHaveBeenCalledOnce();
-    const after = ((await (await manage("/api/keys")).json()) as { keys: Record<string, any>[] }).keys;
+    const { keys: after } = await listKeys(db, vault);
     expect(after.every((k) => k.failures === 0)).toBe(true);
-  });
-
-  it("serves the page so that only its own script runs, and nothing is framed or kept", async () => {
-    const res = await manage("/");
-    const csp = res.headers.get("Content-Security-Policy")!;
-    const html = await res.text();
-    const script = html.slice(html.indexOf("<script>") + "<script>".length, html.indexOf("</script>"));
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(script));
-    expect(csp).toContain(`script-src 'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`);
-    expect(csp).toContain("frame-ancestors 'none'");
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect((await manage("/api/summary")).headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("sets the daily limits: the whole beta and each code, old codes included", async () => {
     const code = await joined();
     vi.mocked(openrouter).mockImplementation(async () => answered());
     const limits = async () => {
-      const summary = (await (await manage("/api/summary")).json()) as Record<string, any>;
-      return [summary.today.limitUsd, summary.limits.codeDailyUsd];
+      const state = await summary(db);
+      return [state.today.limitUsd, state.limits.codeDailyUsd];
     };
     expect(await limits()).toEqual([5, 0.5]);
     // 読めない値は断り、何も変えない
-    for (const body of [{ dailyUsd: 0 }, { dailyUsd: -1 }, { dailyUsd: "9" }, { dailyUsd: 1001 }, { dailyUsd: 9, other: 1 }, {}]) {
-      expect((await manage("/api/settings", "PUT", body)).status).toBe(400);
+    for (const change of [{ dailyUsd: 0 }, { dailyUsd: -1 }, { dailyUsd: NaN }, { dailyUsd: 1001 }, { dailyUsd: 9, codeDailyUsd: 0 }, {}]) {
+      await expect(setSettings(db, change)).rejects.toThrow("invalid");
     }
     expect(await limits()).toEqual([5, 0.5]);
     expect((await translate(code)).status).toBe(200);
     // 1 つのコードの上限を、使った額より下げる。出してあるコードも断る
-    expect((await manage("/api/settings", "PUT", { codeDailyUsd: 0.005 })).status).toBe(204);
+    await setSettings(db, { codeDailyUsd: 0.005 });
     expect(await limits()).toEqual([5, 0.005]);
     const mine = await translate(code);
     expect([mine.status, mine.headers.get("X-Gift-Refusal")]).toEqual([403, "limit"]);
     // 戻すと通る。全体の上限を下げると、また断る
-    expect((await manage("/api/settings", "PUT", { codeDailyUsd: 0.5, dailyUsd: 0.005 })).status).toBe(204);
+    await setSettings(db, { codeDailyUsd: 0.5, dailyUsd: 0.005 });
     expect(await limits()).toEqual([0.005, 0.5]);
     const all = await translate(code);
     expect([all.status, all.headers.get("X-Gift-Refusal")]).toEqual([403, "limit"]);
-    expect((await manage("/api/settings", "PUT", { dailyUsd: 5 })).status).toBe(204);
+    await setSettings(db, { dailyUsd: 5 });
     expect((await translate(code)).status).toBe(200);
   });
 
   it("closes the beta: no new codes, no relay, and opens it again", async () => {
     const code = await joined();
     vi.mocked(openrouter).mockImplementation(async () => answered());
-    expect((await manage("/api/settings", "PUT", { closed: true })).status).toBe(204);
+    await setSettings(db, { closed: true });
     expect((await join("203.0.113.5")).status).toBe(503);
     const closed = await translate(code);
     expect([closed.status, closed.headers.get("X-Gift-Refusal")]).toEqual([403, "unsupported"]);
-    expect((await manage("/api/settings", "PUT", { closed: false })).status).toBe(204);
+    await setSettings(db, { closed: false });
     expect((await translate(code)).status).toBe(200);
   });
 });
@@ -1126,7 +1074,7 @@ describe("shared terms (/v2/words)", () => {
   const you = "fedcba9876543210fedcba9876543210";
   const share = (body: unknown) => call("/words", { version: "v2", method: "PUT", ...json(body) });
   const gank = { names: { ja: "ガンク", en: "Gank" } };
-  const listed = async () => (await (await manage("/api/words")).json()) as Record<string, unknown>;
+  const listed = () => listWords(db);
 
   it("keeps what each app last sent, counts by people, and forgets an app that sends nothing", async () => {
     const today = day(Date.now());

@@ -1,12 +1,12 @@
-# LP（web/。字幕とランクは frontend/src/lib の部品を使う）と API（server/）の型チェックとテスト。アプリのビルド（build.yml）とは別に、軽く回す
+# LP（web/。字幕とランクは frontend/src/lib の部品を使う）と API（server/）、管理画面（admin/）の型チェックとテスト。アプリのビルド（build.yml）とは別に、軽く回す
 name: web
 
 on:
   pull_request:
-    paths: ["web/**", "server/**", "frontend/src/lib/**", "frontend/src/generated/**", "notices/**", "pnpm-lock.yaml", ".github/workflows/web.yml"]
+    paths: ["web/**", "server/**", "admin/**", "frontend/src/lib/**", "frontend/src/generated/**", "notices/**", "pnpm-lock.yaml", ".github/workflows/web.yml"]
   push:
     branches: [main]
-    paths: ["web/**", "server/**", "frontend/src/lib/**", "frontend/src/generated/**", "notices/**", "pnpm-lock.yaml", ".github/workflows/web.yml"]
+    paths: ["web/**", "server/**", "admin/**", "frontend/src/lib/**", "frontend/src/generated/**", "notices/**", "pnpm-lock.yaml", ".github/workflows/web.yml"]
 
 permissions:
   contents: read
@@ -26,3 +26,7 @@ jobs:
       - run: node web/scripts/fonts.ts --check
       - run: pnpm --dir server check
       - run: pnpm --dir server test
+      - run: pnpm --dir admin fmt:check
+      - run: pnpm --dir admin check
+      - run: pnpm --dir admin test
+      - run: pnpm --dir admin build

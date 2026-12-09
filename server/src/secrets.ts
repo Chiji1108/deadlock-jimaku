@@ -53,7 +53,7 @@ function aesKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", rawKey(secret), "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-function rawKey(secret: string): Uint8Array {
+function rawKey(secret: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(secret), (c) => c.charCodeAt(0));
 }
 

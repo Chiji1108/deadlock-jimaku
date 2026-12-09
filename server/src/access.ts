@@ -31,7 +31,7 @@ async function signingKeys(team: string, now: number, kid: unknown): Promise<Jwk
   return cached.keys;
 }
 
-function decoded(part: string): Uint8Array {
+function decoded(part: string): Uint8Array<ArrayBuffer> {
   const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
   return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
 }
@@ -72,4 +72,22 @@ export async function accessEmail(request: Request, env: AccessEnv, now = Date.n
   const signed = new TextEncoder().encode(`${head}.${body}`);
   const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, decoded(signature), signed);
   return ok ? (claims.email as string) : undefined;
+}
+
+export interface EntranceEnv extends AccessEnv {
+  /** 手元で画面を確かめるときだけ使う。Access を通さずに、この人として入る */
+  ADMIN_DEV_EMAIL?: string;
+}
+
+/**
+ * 管理画面に入れる人のメールアドレス。入れなければ、断る番号（503 は Access の設定がない、401 は Access を通っていない）。
+ * 手元（ホストが localhost）で `ADMIN_DEV_EMAIL` があるときだけ、Access を通さない。本番のホストは localhost に
+ * ならないので、設定を入れても効かない
+ */
+export async function admitted(request: Request, env: EntranceEnv, now = Date.now()): Promise<string | 401 | 503> {
+  const { hostname } = new URL(request.url);
+  const local = hostname === "localhost" || hostname === "127.0.0.1" ? env.ADMIN_DEV_EMAIL : undefined;
+  if (local) return local;
+  if (!env.TEAM_DOMAIN || !env.POLICY_AUD) return 503;
+  return (await accessEmail(request, env, now)) ?? 401;
 }

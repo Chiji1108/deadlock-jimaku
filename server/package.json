@@ -3,10 +3,12 @@
   "private": true,
   "license": "SEE LICENSE IN ../LICENSE.md",
   "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "deploy:admin": "wrangler deploy -c wrangler.admin.jsonc",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate"
