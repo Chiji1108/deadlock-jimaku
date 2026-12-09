@@ -82,7 +82,9 @@
   /** 文字やゲージの見た目を変える。文字の大きさとゲージの太さは、ソースの大きさも変える */
   function setStyle(patch: MergePatch<RankStyle>) {
     const { size = s.rankStyle.size, gauge } = patch;
-    const height = gauge === null ? null : (gauge?.height ?? s.rankStyle.gauge.height);
+    // 書いていない項目は今のまま。null は標準に戻す
+    const height =
+      gauge === null ? null : gauge?.height === undefined ? s.rankStyle.gauge.height : gauge.height;
     resized(rankSize(s.rankContent, s.rankLayout, { size, gauge: { height } }));
     return panel.update({ rankStyle: patch });
   }
