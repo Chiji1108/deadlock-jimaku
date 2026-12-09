@@ -13,7 +13,7 @@
   import { Badge } from "$lib/components/ui/badge";
   import { Button } from "$lib/components/ui/button";
   import * as Field from "$lib/components/ui/field";
-  import { Toggle } from "$lib/components/ui/toggle";
+  import { Switch } from "$lib/components/ui/switch";
   import { paidLive, usesChrome } from "../../lib/engines";
   import { translationOnly } from "../../lib/subtitle-lines";
   import { STANDARD } from "../../lib/font-samples";
@@ -155,15 +155,18 @@
         />
       </StyleTool>
       {#if code === "ja"}
-        <Toggle
-          variant="outline"
-          size="sm"
-          aria-label="ふりがなを付ける"
+        <!-- オンオフなので、枠が開くボタンと見分けが付くよう、スイッチにして帯の右の端に置く -->
+        <label
+          class="ml-auto flex items-center gap-2 text-sm"
           title="漢字に読みを付けます（日本語を学んでいる視聴者向け）"
-          pressed={d.furigana}
-          onPressedChange={(furigana) => panel.update({ subtitleDisplay: { furigana } })}
-          >ふりがな</Toggle
         >
+          ふりがな
+          <Switch
+            size="sm"
+            checked={d.furigana}
+            onCheckedChange={(furigana) => panel.update({ subtitleDisplay: { furigana } })}
+          />
+        </label>
       {/if}
     </div>
   {:else}
