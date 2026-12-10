@@ -912,6 +912,9 @@ mod tests {
         let unknown = json!({ "lang": "xx", "sample": "standard" });
         let res = call(&addr, "rankSample", unknown).send().await.unwrap();
         assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+        // 形の違う入力は、関数に届く前に断る
+        let res = call(&addr, "rankSample", json!(null)).send().await.unwrap();
+        assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY);
     }
 
     #[tokio::test]
