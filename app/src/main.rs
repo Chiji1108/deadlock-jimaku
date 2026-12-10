@@ -45,7 +45,7 @@ fn main() {
                 Some(dir) => dir,
                 None => app.path().app_data_dir()?,
             };
-            let settings = settings::load(&data_dir.join(settings::FILE), secrets::has_beta);
+            let settings = settings::load(&data_dir, secrets::has_beta);
             let store = Store::new(settings, data_dir);
             let idle = store.clone();
             app.manage(store.clone());

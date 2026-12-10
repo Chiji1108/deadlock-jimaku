@@ -4,6 +4,7 @@ pub mod assets;
 pub mod audio;
 mod bluetooth;
 pub mod chrome;
+pub mod db;
 pub mod decide;
 pub mod demo;
 pub mod download;

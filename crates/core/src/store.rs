@@ -286,8 +286,7 @@ impl Store {
             *self.fallback.lock().unwrap() = None;
         }
         if unsaved.is_none() {
-            settings::save(&self.data_dir.join(settings::FILE), &next)
-                .map_err(|e| e.to_string())?;
+            settings::save(&self.data_dir, &next).map_err(|e| e.to_string())?;
         }
         let display = display(&next);
         let display_changed = display != self::display(&current);
@@ -1146,7 +1145,7 @@ mod tests {
         };
         store.update_settings(seen()).unwrap();
         assert!(matches!(rx.try_recv(), Ok(ServerMsg::SettingsChanged)));
-        let file = dir.path().join(settings::FILE);
+        let file = dir.path().join(crate::db::FILE);
         std::fs::remove_file(&file).unwrap();
         store.update_settings(seen()).unwrap();
         assert!(rx.try_recv().is_err());

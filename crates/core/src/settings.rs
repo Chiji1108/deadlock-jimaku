@@ -1,4 +1,4 @@
-//! 設定（DESIGN.md 5 章）。`{データディレクトリ}/settings.json` に保存し、操作パネルから変える。
+//! 設定（DESIGN.md 5 章）。`{データディレクトリ}/data.db`（[`crate::db`]）に保存し、操作パネルから変える。
 //!
 //! API キーはここには入れない（`secrets`。OS の資格情報ストアに保存する）。
 
@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use crate::db;
 use crate::lang;
 use crate::people::{self, Person};
 use crate::secrets::Provider;
@@ -17,7 +18,7 @@ use crate::types::LangCode;
 use crate::vocabulary::{self, Word};
 use crate::whisper;
 
-/// `{データディレクトリ}` の中の設定ファイル
+/// 0.14 までの保存先。あれば 1 回だけ読んで `data.db` に移す（[`load`]）
 pub const FILE: &str = "settings.json";
 
 /// 翻訳先の上限（多いほど出力が増えて遅くなる）
@@ -2120,7 +2121,54 @@ fn release() -> &'static str {
 const FORMAT: u32 = 4;
 
 /// `has_code` は、ベータのコードを持っているか（古い設定を読み替えるときだけ聞く。`from_relay`）
-pub fn load(path: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Settings> {
+pub fn load(data_dir: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Settings> {
+    match saved(data_dir, &has_code) {
+        Ok(Some(settings)) => return Ok(settings),
+        Ok(None) => {}
+        // 壊れていれば退けて、既定値から始める（0.14 までの壊れた設定ファイルと同じ）
+        Err(e) if broken(&e) => {
+            let file = data_dir.join(db::FILE);
+            let aside = file.with_extension("db.broken");
+            tracing::warn!("settings are broken ({e:#}); moved to {}", aside.display());
+            std::fs::rename(file, aside)?;
+        }
+        // 権限などで開けないときは、既定値で動いて保存しない（`Store::new`）
+        Err(e) => return Err(std::io::Error::other(e)),
+    }
+    // 0.14 までの設定ファイルがあれば移す。移したファイルは、名前を変えて残す
+    let file = data_dir.join(FILE);
+    let moved = file.exists();
+    let settings = from_file(&file, &has_code)?;
+    if moved {
+        save(data_dir, &settings).map_err(std::io::Error::other)?;
+        // 壊れていたファイルは、`from_file` がもう退けている。残っても、次からはデータベースを読むので困らない
+        if file.exists()
+            && let Err(e) = std::fs::rename(&file, file.with_extension("json.migrated"))
+        {
+            tracing::warn!("cannot rename {}: {e}", file.display());
+        }
+    }
+    Ok(settings)
+}
+
+/// `data.db` に保存してある設定。まだ何も保存していなければ None
+fn saved(data_dir: &Path, has_code: &dyn Fn() -> bool) -> anyhow::Result<Option<Settings>> {
+    let conn = db::open(data_dir)?;
+    let Some(doc) = db::read(&conn)? else {
+        return Ok(None);
+    };
+    Ok(Some(
+        parse(&serde_json::to_vec(&doc)?, has_code)?.sanitized(),
+    ))
+}
+
+/// 開けないのではなく、中身が壊れている
+fn broken(e: &anyhow::Error) -> bool {
+    e.is::<serde_json::Error>() || e.downcast_ref().is_some_and(db::corrupt)
+}
+
+/// 0.14 までの設定ファイルを読む。なければ、新しく使い始める人の設定
+fn from_file(path: &Path, has_code: &dyn Fn() -> bool) -> std::io::Result<Settings> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -2133,7 +2181,7 @@ pub fn load(path: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Setting
         }
         Err(e) => return Err(e),
     };
-    match parse(&bytes, &has_code) {
+    match parse(&bytes, has_code) {
         Ok(settings) => Ok(settings.sanitized()),
         Err(e) => {
             let aside = path.with_extension("json.broken");
@@ -2144,20 +2192,24 @@ pub fn load(path: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Setting
     }
 }
 
-/// 既定値から変えた項目だけを保存する（VS Code の `settings.json` と同じ）。全部を書くと、最初に保存した版の既定値が
-/// ファイルに固まり、あとで既定値を直しても、使っている人に届かない。自分で選んだ値と、既定値のままの値も区別できない。
-/// 読むほうは、ない項目を既定値で埋める（どの構造体も `#[serde(default)]`）
-pub fn save(path: &Path, settings: &Settings) -> anyhow::Result<()> {
-    std::fs::create_dir_all(path.parent().expect("has parent"))?;
-    let tmp = path.with_extension("json.tmp");
-    let defaults = serde_json::to_value(Settings::default())?;
-    let mut json = changed(&serde_json::to_value(settings)?, &defaults)
-        .unwrap_or_else(|| Value::Object(serde_json::Map::new()));
-    // 形の番号は、いつも書く（ないファイルは、番号ができる前の版のものとして読み替える）
-    json["format"] = settings.format.into();
-    std::fs::write(&tmp, serde_json::to_vec_pretty(&json)?)?;
-    std::fs::rename(&tmp, path)?;
+pub fn save(data_dir: &Path, settings: &Settings) -> anyhow::Result<()> {
+    let mut conn = db::open(data_dir)?;
+    db::write(&mut conn, &document(settings)?)?;
     Ok(())
+}
+
+/// 保存する中身。既定値から変えた項目だけを保存する（VS Code の `settings.json` と同じ）。全部を書くと、最初に保存した版の
+/// 既定値が固まり、あとで既定値を直しても、使っている人に届かない。自分で選んだ値と、既定値のままの値も区別できない。
+/// 読むほうは、ない項目を既定値で埋める（どの構造体も `#[serde(default)]`）
+fn document(settings: &Settings) -> serde_json::Result<serde_json::Map<String, Value>> {
+    let defaults = serde_json::to_value(Settings::default())?;
+    let mut doc = match changed(&serde_json::to_value(settings)?, &defaults) {
+        Some(Value::Object(doc)) => doc,
+        _ => serde_json::Map::new(),
+    };
+    // 形の番号は、いつも書く（ない設定は、番号ができる前の版のものとして読み替える）
+    doc.insert("format".into(), settings.format.into());
+    Ok(doc)
 }
 
 /// まとめて 1 つの選択なので、変えていたら丸ごと保存する項目。工程の組み合わせは、一部だけ保存すると、
@@ -2205,8 +2257,15 @@ mod tests {
         super::parse(bytes, &|| true)
     }
 
+    /// 0.14 までの設定ファイルとして読む
     fn load(path: &Path) -> std::io::Result<Settings> {
-        super::load(path, || true)
+        super::from_file(path, &|| true)
+    }
+
+    /// 保存する中身を、0.14 までの設定ファイルの形で書く（読み直して、同じ設定に戻るかを見る）
+    fn save(path: &Path, settings: &Settings) -> anyhow::Result<()> {
+        std::fs::write(path, serde_json::to_vec(&document(settings)?)?)?;
+        Ok(())
     }
 
     #[test]
@@ -3979,9 +4038,87 @@ mod tests {
     }
 
     #[test]
+    fn settings_are_kept_in_the_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = Settings {
+            deadlock_mode: false,
+            ..Settings::default()
+        };
+        let person = |id: &str| Person {
+            id: id.into(),
+            me: false,
+            names: [("ja".to_owned(), id.to_owned())].into(),
+            aliases: Vec::new(),
+            icon: None,
+            first_person: Vec::new(),
+        };
+        s.people = vec![person("b"), person("a")];
+        super::save(dir.path(), &s).unwrap();
+        assert!(dir.path().join(db::FILE).exists());
+        assert!(!dir.path().join(FILE).exists());
+        assert_eq!(super::load(dir.path(), || true).unwrap(), s);
+        // 既定値に戻すと、前の値は残らない
+        super::save(dir.path(), &Settings::default()).unwrap();
+        assert_eq!(
+            super::load(dir.path(), || true).unwrap(),
+            Settings::default()
+        );
+    }
+
+    #[test]
+    fn the_settings_file_of_0_14_is_moved_into_the_database_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(FILE);
+        std::fs::write(&file, r#"{ "format": 4, "micLanguage": "en" }"#).unwrap();
+        let moved = super::load(dir.path(), || true).unwrap();
+        assert_eq!(moved.mic_language, "en");
+        // ファイルは名前を変えて残す。次からはデータベースを読む
+        assert!(!file.exists());
+        assert!(dir.path().join("settings.json.migrated").exists());
+        assert_eq!(super::load(dir.path(), || true).unwrap(), moved);
+        // 古い版が書き直したファイルが出てきても、もう読まない
+        std::fs::write(&file, r#"{ "format": 4, "micLanguage": "ko" }"#).unwrap();
+        assert_eq!(super::load(dir.path(), || true).unwrap(), moved);
+        assert!(file.exists());
+    }
+
+    #[test]
+    fn broken_settings_are_moved_aside_and_can_be_saved_again() {
+        // 0.14 までの壊れた設定ファイル
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(FILE), "{ broken").unwrap();
+        assert_eq!(
+            super::load(dir.path(), || true).unwrap(),
+            Settings::default()
+        );
+        assert!(dir.path().join("settings.json.broken").exists());
+
+        // 壊れたデータベース
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(db::FILE), "not a database").unwrap();
+        super::load(dir.path(), || true).unwrap();
+        assert!(dir.path().join("data.db.broken").exists());
+        let changed = Settings {
+            deadlock_mode: false,
+            ..Settings::default()
+        };
+        super::save(dir.path(), &changed).unwrap();
+        assert_eq!(super::load(dir.path(), || true).unwrap(), changed);
+    }
+
+    #[test]
+    fn a_new_user_is_not_saved_until_something_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = super::load(dir.path(), || true).unwrap();
+        assert_eq!(fresh.notes_seen.as_deref(), Some(release()));
+        // まだ保存していないので、次に開いても新しく使い始める人のまま
+        assert_eq!(super::load(dir.path(), || true).unwrap(), fresh);
+    }
+
+    #[test]
     fn only_changed_settings_are_saved() {
-        let dir = std::env::temp_dir().join(format!("overlays-settings-{}", std::process::id()));
-        let path = dir.join(FILE);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE);
         let saved = |s: &Settings| {
             save(&path, s).unwrap();
             serde_json::from_slice::<serde_json::Value>(&std::fs::read(&path).unwrap()).unwrap()
