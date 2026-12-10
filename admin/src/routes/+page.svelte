@@ -39,10 +39,10 @@
     s.today.limitUsd,
   ])}
   {@render stat("今月の費用", usd(s.month.usd), "UTC の月")}
-  {@render stat("今日使ったコード", s.codes.activeToday, `全部で ${s.codes.total}`)}
-  {@render stat("今日出したコード", s.today.codes, `上限 ${s.today.codesLimit}`, [
-    s.today.codes,
-    s.today.codesLimit,
+  {@render stat("今日使った利用者", s.users.activeToday, `全部で ${s.users.total}`)}
+  {@render stat("今日の新しい利用者", s.today.users, `上限 ${s.today.usersLimit}`, [
+    s.today.users,
+    s.today.usersLimit,
   ])}
 </div>
 
@@ -52,7 +52,7 @@
     <Card.Description>
       仕事とモデルごとの額です（UTC
       の日で数えます）。回数は、料金のかかった要求の数。翻訳は、翻訳先がいくつでも 1
-      回です。コードごとには分けません
+      回です。利用者ごとには分けません
     </Card.Description>
   </Card.Header>
   <Card.Content class="grid gap-4">
@@ -122,7 +122,7 @@
     <Card.Title>上限</Card.Title>
     <Card.Description>
       上限に届くと、その日は仕事を断ります（アプリは Chrome の作り方で字幕を続けます）。1
-      つのコードの上限は、出してあるコードにも当てます
+      人の上限は、もういる利用者にも当てます
     </Card.Description>
   </Card.Header>
   <Card.Content>
@@ -148,15 +148,15 @@
         />
       </div>
       <div class="grid gap-1.5">
-        <Label for="{id}-code">1 つのコードの 1 日の上限（ドル）</Label>
+        <Label for="{id}-user">1 人の 1 日の上限（ドル）</Label>
         <Input
-          id="{id}-code"
-          name="codeDailyUsd"
+          id="{id}-user"
+          name="userDailyUsd"
           type="number"
           min="0.01"
           max={s.limits.maxUsd}
           step="0.01"
-          value={s.limits.codeDailyUsd}
+          value={s.limits.userDailyUsd}
           required
         />
       </div>
@@ -169,7 +169,7 @@
   <Card.Header>
     <Card.Title>ベータを{s.closed ? "開ける" : "閉じる"}</Card.Title>
     <Card.Description
-      >閉じると、新しいコードを出さず、どの仕事も断ります。出したコードは残り、開けるとまた使えます</Card.Description
+      >閉じると、新しい利用者を受けず、どの仕事も断ります。いる利用者は残り、開けるとまた使えます</Card.Description
     >
     <Card.Action>
       <form
@@ -180,7 +180,7 @@
             !confirm(
               s.closed
                 ? "ベータを開けますか？"
-                : "ベータを閉じますか？ 新しいコードを出さず、どの仕事も断ります",
+                : "ベータを閉じますか？ 新しい利用者を受けず、どの仕事も断ります",
             )
           )
             cancel();

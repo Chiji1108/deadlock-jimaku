@@ -15,6 +15,7 @@ use crate::llama::Llama;
 use crate::local::{self, Gpu, Speech};
 use crate::people::Person;
 use crate::reazon::Reazon;
+use crate::relay::{BetaRefusal, CodeStatus};
 use crate::secrets::{Keys, Provider};
 use crate::settings::{Engines, FinalSource, Models, Region, Segmentation, Settings, TextSource};
 use crate::store::{Fallback, Store};
@@ -448,7 +449,44 @@ async fn local_llm(
     Ok(Some(Arc::new(llama)))
 }
 
-/// サーバーに頼む工程があるなら、`check` の API の根元で、ベータのコードがまだ使えるかを確かめる。
+/// サーバーに自分を示すセッションのトークンと、その状態（DESIGN.md 17.5）。使えるセッションを持っていれば、それ。
+/// なければ（まだない、切れた、0.14 までのコードのまま）、匿名でサインインして資格情報ストアに保存し、字幕の処理を
+/// 作り直させる（新しいトークンで送るように）。サインインできなければ、その理由。外のエラーは、保存の失敗。
+/// `sent` は、字幕の処理が今送っているもの。なければ（操作パネルから）、資格情報ストアにあるものを見る
+pub(crate) async fn session(
+    store: &Store,
+    api: &str,
+    sent: Option<&str>,
+) -> anyhow::Result<Result<(String, CodeStatus), BetaRefusal>> {
+    // 続けて頼まれても、サインインは 1 回（持っているかを見てから保存するまでを、1 つずつ通す）。中身は、動いている間に
+    // 最後に受け取ったトークン。待っている間に別の呼び出しがサインインし直していたら、字幕の処理が送っているものは
+    // もう古いので、受け取ったほうを見る（古いほうで、もう 1 人新しい人を作らない）
+    static SIGNED_IN: tokio::sync::Mutex<Option<String>> = tokio::sync::Mutex::const_new(None);
+    let mut signed_in = SIGNED_IN.lock().await;
+    let held = match sent {
+        Some(sent) => Some(signed_in.clone().unwrap_or_else(|| sent.to_owned())),
+        None => tokio::task::spawn_blocking(secrets::beta).await?,
+    };
+    if let Some(token) = held.clone().filter(|held| relay::is_session(held)) {
+        let status = relay::code_status(api, &token).await;
+        if status != CodeStatus::Unknown {
+            return Ok(Ok((token, status)));
+        }
+    }
+    let token = match relay::sign_in(api, held.as_deref()).await {
+        Ok(token) => token,
+        Err(refused) => return Ok(Err(refused)),
+    };
+    let saved = token.clone();
+    tokio::task::spawn_blocking(move || secrets::set_beta(&saved)).await??;
+    *signed_in = Some(token.clone());
+    store.restart();
+    let status = relay::code_status(api, &token).await;
+    Ok(Ok((token, status)))
+}
+
+/// サーバーに頼む工程があるなら、`check` の API の根元で、セッションがまだ使えるかを確かめる。切れていたら
+/// （と、0.14 までのコードのままなら）、裏でサインインし直す（`session`）。
 /// 断られたら、字幕を止めずに続ける（`fall_back`）か、理由を出して、false。その仕事を今頼めるかは見ない
 /// （止めている仕事は、その工程だけがないまま続ける）
 async fn code_accepted(
@@ -460,11 +498,23 @@ async fn code_accepted(
     if !engines.server() {
         return true;
     }
-    // サーバーに頼む工程があるのに、コードがない（画面は、選ぶ前にコードをもらう。ないのは、資格情報ストアから
-    // コードが消えたとき）。黙って字幕なしにせず、断られたときと同じに続ける
+    // サーバーに頼む工程があるのに、セッションがない（画面は、選ぶ前にサインインする。ないのは、資格情報ストアから
+    // 消えたか、読めないとき）。黙って字幕なしにせず、断られたときと同じに続ける
     let checked = match (accesses.server(), check) {
         (None, _) => Err(TranscriptionError::BetaRefused),
-        (Some(server), Some(api)) => relay::check_code(api, server.code()).await,
+        (Some(server), Some(api)) => match session(store, api, Some(server.code())).await {
+            // サインインし直した。新しいトークンで、字幕の処理が作り直される
+            Ok(Ok((token, _))) if token != server.code() => return false,
+            Ok(Ok((_, status))) => relay::checked(status),
+            Ok(Err(BetaRefusal::Unreachable { detail })) => Err(TranscriptionError::Failed {
+                detail: format!("sign-in: {detail}"),
+            }),
+            // 新しい人を受けていない（閉じている、今日の分が終わった）
+            Ok(Err(_)) => Err(TranscriptionError::BetaRefused),
+            Err(e) => Err(TranscriptionError::Failed {
+                detail: format!("sign-in: {e:#}"),
+            }),
+        },
         (Some(_), None) => Ok(()),
     };
     let Err(refused) = checked else {
@@ -557,7 +607,7 @@ mod tests {
         }))
     }
 
-    /// 偽の Worker の、コードの状態を答える口。答えはコードで決まる
+    /// 偽の Worker の、セッションの状態を答える口。答えは、トークン（`revoked.signed` など）の `.` の前で決まる
     async fn gift_server() -> (String, Arc<AtomicUsize>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let api = format!("http://{}", listener.local_addr().unwrap());
@@ -581,7 +631,7 @@ mod tests {
             StatusCode::FORBIDDEN,
             axum::Json(serde_json::json!({ "error": "revoked" })),
         );
-        match code {
+        match code.split('.').next().unwrap() {
             "revoked" => refused.into_response(),
             "down" => StatusCode::BAD_GATEWAY.into_response(),
             _ => axum::Json(serde_json::json!({ "tasks": ["translate"] })).into_response(),
@@ -620,7 +670,8 @@ mod tests {
 
         /// `code` があれば、OpenAI の鍵があり、翻訳をそのコードでサーバーに頼む。なければ、鍵もコードもない
         fn audio(&self, code: Option<&str>, language: &str) -> SubtitlesInput {
-            let server = code.map(|code| crate::access::Server::new(&self.api, code.into()));
+            let server =
+                code.map(|code| crate::access::Server::new(&self.api, format!("{code}.signed")));
             let engines = match code {
                 Some(_) => Engines {
                     translation: crate::settings::TranslationEngine::Server,
@@ -745,7 +796,7 @@ mod tests {
             unreachable!()
         };
         input.engines.translation = TranslationEngine::Server;
-        let door = crate::access::Server::new(&app.api, "good".into());
+        let door = crate::access::Server::new(&app.api, "good.signed".into());
         input.accesses = Accesses::default().with_server(Some(door));
         app.update(SubtitlesInput::Chrome(input)).await;
         app.settle(1).await;

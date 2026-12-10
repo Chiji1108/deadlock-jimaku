@@ -13,7 +13,7 @@
   const s = $derived(data.summary);
   /** 古い口（/v1）を使う版 */
   const behind = $derived(s.versions.filter((v) => old(v.version)));
-  const count = $derived(behind.reduce((sum, v) => sum + v.codes, 0));
+  const count = $derived(behind.reduce((sum, v) => sum + v.users, 0));
   const id = $props.id();
 </script>
 
@@ -21,7 +21,7 @@
   <Card.Header>
     <Card.Title>来ている版</Card.Title>
     <Card.Description>
-      アプリが確かめに来たコードの数と、その版が最後に来た日（UTC）です（止めたコードは除く）。アプリは、字幕を始めるときと「おすすめ」を選ぶときにコードを確かめ、版を伝えます（0.9.7
+      アプリが確かめに来た利用者の数と、その版が最後に来た日（UTC）です（止めた利用者は除く）。アプリは、字幕を始めるときと「おすすめ」を選ぶときにサーバーに確かめ、版を伝えます（0.9.7
       から）
     </Card.Description>
   </Card.Header>
@@ -32,7 +32,7 @@
           <Table.Head>版</Table.Head>
           <Table.Head>頼む口</Table.Head>
           <Table.Head>最後に来た日</Table.Head>
-          <Table.Head class="text-right">コード</Table.Head>
+          <Table.Head class="text-right">利用者</Table.Head>
         </Table.Row>
       </Table.Header>
       <Table.Body>
@@ -46,7 +46,7 @@
               >{old(v.version) ? "古い口（/v1）" : "新しい口（/v2）"}</Table.Cell
             >
             <Table.Cell>{v.lastDay}</Table.Cell>
-            <Table.Cell class="text-right tabular-nums">{v.codes}</Table.Cell>
+            <Table.Cell class="text-right tabular-nums">{v.users}</Table.Cell>
           </Table.Row>
         {:else}
           <Table.Row>
@@ -73,7 +73,7 @@
       {#if count === 0}
         古い口を使う版は、もう来ていません
       {:else}
-        <b>{count}</b> 個のコードが、古い口を使う版です。最後に来たのは {behind
+        <b>{count}</b> 人の利用者が、古い口を使う版です。最後に来たのは {behind
           .map((v) => v.lastDay)
           .sort()
           .at(-1)}

@@ -223,27 +223,14 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
     tokio::task::spawn_blocking(f).await.expect("blocking task")
 }
 
-// ---- ベータのコード（DESIGN.md 17.2） ----
+// ---- ベータ（DESIGN.md 17.2、17.5） ----
 
-/// ベータのコードをもらって保存する（DESIGN.md 17.2）。もう持っていれば、もらわない。もらえなければ、その理由
+/// サーバーに匿名でサインインして、セッションを保存する（DESIGN.md 17.5）。使えるセッションをもう持っていれば、
+/// サインインしない。0.14 までのコードを持っていれば、引き継ぐ。サインインできなければ、その理由
 async fn join_beta(store: Arc<Store>, (): ()) -> Result<Result<CodeStatus, BetaRefusal>, Failure> {
-    // 続けて押されても、もらうのは 1 つ（持っているかを見てから保存するまでを、1 つずつ通す）
-    static JOINING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _joining = JOINING.lock().await;
     let api = store.settings().api_base;
-    if let Some(code) = blocking(secrets::beta).await {
-        return Ok(Ok(relay::code_status(&api, &code).await));
-    }
-    let code = match relay::join_beta(&api).await {
-        Ok(code) => code,
-        Err(refused) => return Ok(Err(refused)),
-    };
-    let saved = code.clone();
-    blocking(move || secrets::set_beta(&saved))
-        .await
-        .map_err(internal)?;
-    store.restart();
-    Ok(Ok(relay::code_status(&api, &code).await))
+    let session = crate::runtime::session(&store, &api, None).await;
+    Ok(session.map_err(internal)?.map(|(_, status)| status))
 }
 
 /// サーバーが仕事ごとに今使っているモデル。つながらなければ 502（操作パネルは、モデルの名前と数字を出さない）

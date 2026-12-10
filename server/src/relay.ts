@@ -1,14 +1,16 @@
-// /v1（会社の形の中継）と /v2（仕事の口）が同じに使うもの: コードを読む、開発者のキーで外に送る、額を数える
+// /v1（会社の形の中継）と /v2（仕事の口）が同じに使うもの: 開発者のキーで外に送る、額を数える
 
 import type { Context } from "hono";
 import { keyFailed, reasonOf, type BetaEnv, type RelayKey } from "./beta";
-import { codeByValue, type Code, type Db } from "./db";
+import type { Db } from "./db";
 
 export interface Env extends BetaEnv {
   DB: D1Database;
+  /** セッションのトークンに署名する鍵（32 バイト以上のでたらめな値。auth.ts）。`wrangler secret put BETTER_AUTH_SECRET` */
+  BETTER_AUTH_SECRET: string;
   /** 開発者のキーを暗号化する鍵（32 バイトの base64）。`wrangler secret put SHARE_KEY` */
   SHARE_KEY: string;
-  /** コードごとの 1 分あたりの要求数の上限（値は wrangler.jsonc。DESIGN.md 17.2） */
+  /** 人ごとの 1 分あたりの要求数の上限（名前は、コードで見分けていたころのもの）（値は wrangler.jsonc。DESIGN.md 17.2） */
   CODE_RATE: RateLimit;
   /** 用語の共有（/v2/words）の、同じ所からの 1 分あたりの要求数の上限（値は wrangler.jsonc。DESIGN.md 8.7） */
   WORDS_RATE: RateLimit;
@@ -16,16 +18,6 @@ export interface Env extends BetaEnv {
 
 export type App = { Bindings: Env; Variables: { db: Db } };
 export type Ctx = Context<App>;
-
-function bearer(c: Ctx): string | undefined {
-  // 認証の方式の名前は、大文字と小文字を区別しない（アプリは Qwen の途中の字幕だけ小文字で送る）
-  return c.req.header("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
-}
-
-export async function bearerCode(c: Ctx): Promise<Code | null> {
-  const code = bearer(c);
-  return code ? codeByValue(c.var.db, code) : null;
-}
 
 export function parsed<T>(text: string): T | undefined {
   try {

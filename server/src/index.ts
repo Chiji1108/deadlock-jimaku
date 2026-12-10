@@ -1,15 +1,16 @@
 // API（api.jimaku.deadlock.jp。DESIGN.md 17 章）。パスは版で区切る。/v1 は会社の形の要求をそのまま通す中継（このファイル）、
 // /v2 は仕事ごとの口（v2.ts。DESIGN.md 17.4）。/v1 は、仕事の口に移し終えて、古い版のアプリがいなくなったら消す。
-// ベータ期間中の無料の提供: アプリが自動でもらうコードを見分けて、開発者のキーで Qwen と OpenRouter に中継する。
+// 認証の口（/auth。Better Auth。auth.ts、DESIGN.md 17.5）は、版の外に置く。
+// ベータ期間中の無料の提供: 使う人を見分けて（0.15 からは匿名サインイン、0.14 まではコード）、開発者のキーで Qwen と OpenRouter に中継する。
 // 口の名前（/gift、X-Gift-Refusal）は、人のキーで中継するギフトコード（0.7 まで）のころのもの。出ているアプリが使うので変えない
 import { Hono } from "hono";
-import { open, refusal, type Code } from "./db";
+import { AUTH_PATH, authOf, bearerUser } from "./auth";
+import { open, refusal, type User } from "./db";
 import {
+  admit,
   betaClosed,
-  betaProviders,
   betaRelayKeys,
   grantBetaCode,
-  network,
   reserveBeta,
   settleBeta,
   type BetaProvider,
@@ -18,8 +19,7 @@ import {
 } from "./beta";
 import { OPENROUTER_FALLBACK, QWEN_AUDIO, tokensOf } from "./price";
 import { relayQwenLive } from "./qwenLive";
-import { bearerCode, openrouterUsd, parsed, sent, usdOf, type App, type Ctx, type Env } from "./relay";
-import { sha256 } from "./secrets";
+import { openrouterUsd, parsed, sent, usdOf, type App, type Ctx, type Env } from "./relay";
 import { openrouter, qwen } from "./upstream";
 import { status, v2 } from "./v2";
 
@@ -56,40 +56,39 @@ const MAX_TRANSLATION_TOKENS = 512;
 v1.get("/gift", status);
 
 /**
- * ベータのコードを 1 つ出す（DESIGN.md 17.2）。アプリが、ベータのモードを選んだときに 1 度だけ頼む。
- * 誰でも頼めるので、同じ所に出す数と、1 日に出す数を限る。開発者がキーを入れていなければ閉じている
+ * ベータのコードを 1 つ出す（DESIGN.md 17.2）。0.14 までのアプリが、ベータのモードを選んだときに 1 度だけ頼む。
+ * 新しい人が 1 人できるので、受けてよいかを確かめて数える（beta.ts の `admit`）。
+ * 0.15 からのアプリは、匿名でサインインする（`/auth/sign-in/anonymous`。同じ数え方で限る。auth.ts）
  */
 v1.post("/beta/codes", async (c) => {
-  if ((await betaProviders(c.var.db, c.env)).length === 0) return c.json({ error: "closed" }, 503);
   const now = Date.now();
-  const ip = network(c.req.header("CF-Connecting-IP") ?? "");
-  const place = await sha256(`beta:${new Date(now).toISOString().slice(0, 10)}:${ip}:${c.env.SHARE_KEY}`);
-  const granted = await grantBetaCode(c.var.db, place, now);
-  return "code" in granted ? c.json(granted) : c.json(granted, 429);
+  const error = await admit(c.var.db, c.env, c.req.header("CF-Connecting-IP") ?? "", c.env.SHARE_KEY, now);
+  if (error) return c.json({ error }, error === "closed" ? 503 : 429);
+  return c.json({ code: await grantBetaCode(c.var.db, now) });
 });
 
 // ---- 中継（開発者のキー） ----
 
 /**
- * ベータのコードで外に送る。送る前に、かかりそうな額（多めの見積もり）を先に足し（上限に届いていたら送らない）、
+ * その人の分として外に送る。送る前に、かかりそうな額（多めの見積もり）を先に足し（上限に届いていたら送らない）、
  * 応答のあとに実際の額に直す。額が分からない応答は、見積もりのまま数える。
  * 外の不調（開発者のキーが使えない、残高がないなど）は、利用者には関係がないので、中身を返さず 502 にする
- * （そのまま 401 を返すと、アプリは「コードが使えない」と出してしまう）
+ * （そのまま 401 を返すと、アプリは「サーバーが使えない」と出してしまう）
  */
 async function relayed(
   c: Ctx,
-  gift: { code: Code; keys: RelayKey[] },
+  gift: { user: User; keys: RelayKey[] },
   work: Work,
   estimate: number,
   send: (key: string) => Promise<Response>,
   usd: (answer: Record<string, unknown>) => number | undefined,
 ): Promise<Response> {
   const now = Date.now();
-  const codeId = gift.code.id;
-  if (!(await reserveBeta(c.var.db, codeId, estimate, now))) {
+  const userId = gift.user.id;
+  if (!(await reserveBeta(c.var.db, userId, estimate, now))) {
     return c.json({ error: "limit" }, 403, { "X-Gift-Refusal": "limit" });
   }
-  const settle = (actual: number) => c.executionCtx.waitUntil(settleBeta(c.var.db, codeId, work, estimate, actual, now));
+  const settle = (actual: number) => c.executionCtx.waitUntil(settleBeta(c.var.db, userId, work, estimate, actual, now));
   const res = await sent(c, gift.keys, send);
   if (!res?.ok) {
     settle(0);
@@ -159,7 +158,7 @@ v1.get("/qwen/api-ws/v1/inference", async (c) => {
   if (c.req.header("Upgrade") !== "websocket") return c.json({ error: "websocket" }, 426);
   const gift = await relayCode(c, "qwen");
   if (gift instanceof Response) return gift;
-  const relayed = await relayQwenLive(c.var.db, gift.code.id, gift.keys, c.executionCtx);
+  const relayed = await relayQwenLive(c.var.db, gift.user.id, gift.keys, c.executionCtx);
   if (relayed instanceof Response) return relayed;
   return relayed.error === "limit"
     ? c.json(relayed, 403, { "X-Gift-Refusal": "limit" })
@@ -252,23 +251,26 @@ v1.all("/openrouter/*", (c) => c.json({ error: "unsupported" }, 403, { "X-Gift-R
 // ---- 共通 ----
 
 /**
- * 中継に使えるコードと、開発者のその会社のキー（使う順）。使えなければ返す応答。理由はヘッダーにも載せる
+ * 中継を頼める人と、開発者のその会社のキー（使う順）。使えなければ返す応答。理由はヘッダーにも載せる
  * （WebSocket のクライアントは、断られたときの本文を読みきれるとは限らない）。閉じているときと、その会社のキーが
  * ないときは `unsupported`。429 は 403 のあとに見るので、止まる理由を隠さない。
- * 上限（コードごとと全体）は、送る直前に額を先に足して確かめる（`relayed`）
+ * 上限（人ごとと全体）は、送る直前に額を先に足して確かめる（`relayed`）
  */
-async function relayCode(c: Ctx, provider: BetaProvider): Promise<{ code: Code; keys: RelayKey[] } | Response> {
-  const code = await bearerCode(c);
-  if (!code) return c.json({ error: "unknown" }, 401);
+async function relayCode(c: Ctx, provider: BetaProvider): Promise<{ user: User; keys: RelayKey[] } | Response> {
+  const user = await bearerUser(c.env, c.var.db, c.req.raw);
+  if (!user) return c.json({ error: "unknown" }, 401);
   const deny = (error: string) => c.json({ error }, 403, { "X-Gift-Refusal": error });
-  const error = refusal(code, Date.now());
+  const error = refusal(user, Date.now());
   if (error) return deny(error);
   const keys = (await betaClosed(c.var.db)) ? [] : await betaRelayKeys(c.var.db, c.env, provider, c.env.SHARE_KEY);
   if (keys.length === 0) return deny("unsupported");
-  const { success } = await c.env.CODE_RATE.limit({ key: code.id });
+  const { success } = await c.env.CODE_RATE.limit({ key: user.id });
   if (!success) return c.json({ error: "rate" }, 429);
-  return { code, keys };
+  return { user, keys };
 }
+
+/** 認証の口（Better Auth。auth.ts）。0.15 からのアプリが、匿名サインインと、コードからの引き継ぎを頼む */
+app.on(["GET", "POST"], `${AUTH_PATH}/*`, (c) => authOf(c.env, new URL(c.req.url).origin).handler(c.req.raw));
 
 app.route("/v1", v1);
 app.route("/v2", v2);

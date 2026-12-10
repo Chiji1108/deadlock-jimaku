@@ -1,5 +1,6 @@
-//! 開発者のサーバー（Worker）に仕事を頼むコード（DESIGN.md 17.2、17.4）。ベータのコードをもらう、まだ使えるか確かめる、
-//! 断られた理由を読む。0.10.0 までは、コードを会社のキーの代わりにして、サーバーが会社の形のまま中継していた
+//! 開発者のサーバー（Worker）に自分を示す（DESIGN.md 17.2、17.4、17.5）。匿名でサインインする、まだ使えるか確かめる、
+//! 断られた理由を読む。0.14 までは、サインインの代わりにベータのコードをもらって、それを送っていた。型の名前の
+//! 「コード」（`CodeStatus` など）は、そのころのもの（画面とやりとりする形なので変えない）
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -13,7 +14,7 @@ use crate::types::TranscriptionError;
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
-/// コードの状態
+/// サーバーから見た、この PC の人（セッション）の状態
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(
     tag = "state",
@@ -29,7 +30,7 @@ pub enum CodeStatus {
     Revoked,
     /// 今日（UTC）の上限に達した
     Limit,
-    /// ないコード
+    /// サーバーが知らない（切れたセッション、ないコード）
     Unknown,
     /// この版のアプリでは、もう中継しない（更新が要る）
     Outdated,
@@ -40,7 +41,7 @@ pub enum CodeStatus {
 }
 
 impl CodeStatus {
-    /// 持っていてよいコードか。今日の上限は日が変われば戻り、古い版はアプリを更新すれば使えるので、今は使えなくても有効
+    /// 持っていてよいセッションか。今日の上限は日が変われば戻り、古い版はアプリを更新すれば使えるので、今は使えなくても有効
     pub fn is_valid(&self) -> bool {
         matches!(self, Self::Active { .. } | Self::Limit | Self::Outdated)
     }
@@ -62,8 +63,8 @@ pub const STOPPED: &str = "stopped";
 /// この版のアプリでは、もう中継しないとき（古い口をやめたあと）の理由。0.9.7 から読む
 pub const OUTDATED: &str = "outdated";
 
-/// サーバーに伝える、アプリの版と OS（`deadlock-jimaku/0.9.7 (windows)`）。コードを確かめるときと、もらうときに
-/// 付ける。サーバーは、どの版がまだ使われているかをコードごとに持ち、古い口をいつやめられるかを見る（DESIGN.md 17.2）。
+/// サーバーに伝える、アプリの版と OS（`deadlock-jimaku/0.9.7 (windows)`）。状態を確かめるときと、サインインするときに
+/// 付ける。サーバーは、どの版がまだ使われているかを人ごとに持ち、古い口をいつやめられるかを見る（DESIGN.md 17.2）。
 /// 中継のほかの要求と、会社へ直接送る要求には付けない
 fn app() -> String {
     format!(
@@ -85,7 +86,7 @@ pub fn refusal(access: &Access, status: StatusCode) -> Option<TranscriptionError
     })
 }
 
-/// Worker が、コードを見て断った理由（どの仕事の口でも同じ）。どの工程も同じに断られるので、字幕を止める
+/// Worker が、誰かを見て断った理由（どの仕事の口でも同じ）。どの工程も同じに断られるので、字幕を止める
 /// （止めずに、サーバーを使わない作り方で続けるかは `Store::fall_back`）。その仕事だけを止めているとき
 /// （[`STOPPED`]）と、混んでいるときは、ここでは止めない
 pub fn code_refusal(status: StatusCode, reason: Option<&str>) -> Option<TranscriptionError> {
@@ -135,7 +136,7 @@ pub async fn code_status(api: &str, code: &str) -> CodeStatus {
     }
 }
 
-/// ベータのコードをもらえなかった理由
+/// サインインできなかった理由
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(tag = "error", rename_all = "camelCase")]
 #[ts(export)]
@@ -150,33 +151,57 @@ pub enum BetaRefusal {
     Unreachable { detail: String },
 }
 
-/// ベータのコードを 1 つもらう（DESIGN.md 17.2）。ベータのモードを初めて選んだときに頼む
-pub async fn join_beta(api: &str) -> Result<String, BetaRefusal> {
+/// 資格情報ストアに持っているのが、セッションのトークンか。トークンは署名が `.` でつながっていて、
+/// 0.14 までのベータのコード（`K7M2-9QXT-4HNB`）は `.` を含まない
+pub fn is_session(held: &str) -> bool {
+    held.contains('.')
+}
+
+/// サインインの答えの、セッションのトークンが入るヘッダー（Better Auth の bearer プラグイン）
+const AUTH_TOKEN: &str = "set-auth-token";
+
+/// 認証の口（`/auth`。版の外）に頼んで、セッションのトークンを受け取る。断られたら、その番号と理由
+async fn signed_in(
+    request: reqwest::RequestBuilder,
+) -> Result<String, (Option<StatusCode>, BetaRefusal)> {
     let unreachable = |detail: String| BetaRefusal::Unreachable { detail };
-    let res = crate::http()
-        .post(format!("{api}/beta/codes"))
+    let res = request
         .header(reqwest::header::USER_AGENT, app())
         .timeout(TIMEOUT)
         .send()
         .await
-        .map_err(|e| unreachable(format!("{e:#}")))?;
-    #[derive(Deserialize)]
-    struct Answer {
-        code: Option<String>,
-        error: Option<String>,
-    }
+        .map_err(|e| (None, unreachable(format!("{e:#}"))))?;
     let status = res.status();
-    let answer: Answer = res
-        .json()
-        .await
-        .map_err(|e| unreachable(format!("{status}: {e:#}")))?;
-    match (answer.code, answer.error.as_deref()) {
-        (Some(code), _) if status.is_success() => Ok(code),
-        (_, Some("closed")) => Err(BetaRefusal::Closed),
-        (_, Some("tooMany")) => Err(BetaRefusal::TooMany),
-        (_, Some("full")) => Err(BetaRefusal::Full),
-        _ => Err(unreachable(status.to_string())),
+    let token = res.headers().get(AUTH_TOKEN).and_then(|v| v.to_str().ok());
+    if let Some(token) = token.filter(|_| status.is_success()) {
+        return Ok(token.to_owned());
     }
+    let body = res.text().await.unwrap_or_default();
+    let refused = match refusal_reason(&body).as_deref() {
+        Some("closed") => BetaRefusal::Closed,
+        Some("tooMany") => BetaRefusal::TooMany,
+        Some("full") => BetaRefusal::Full,
+        _ if status.is_success() => unreachable(format!("{status}: no {AUTH_TOKEN}")),
+        _ => unreachable(status.to_string()),
+    };
+    Err((Some(status), refused))
+}
+
+/// 匿名でサインインして、セッションのトークンを受け取る（DESIGN.md 17.5）。ベータのモードを初めて選んだときと、
+/// セッションが切れたときに頼む。`held` が 0.14 までのベータのコードなら、それを示して、コードの人としてサインインする
+/// （引き継ぎ。今日使った額も続く）。サーバーがそのコードを知らなければ、新しい人として入る
+pub async fn sign_in(api: &str, held: Option<&str>) -> Result<String, BetaRefusal> {
+    let auth = |path: &str| crate::http().post(format!("{}/auth{path}", Server::root(api)));
+    if let Some(code) = held.filter(|held| !is_session(held)) {
+        match signed_in(auth("/sign-in/code").bearer_auth(code)).await {
+            Err((Some(StatusCode::UNAUTHORIZED), _)) => {}
+            // つながらないときは、新しい人を作らない（コードは、まだ使えるかもしれない）
+            answered => return answered.map_err(|(_, refused)| refused),
+        }
+    }
+    signed_in(auth("/sign-in/anonymous"))
+        .await
+        .map_err(|(_, refused)| refused)
 }
 
 /// サーバーが、ある仕事に今使っているモデル。`id` はサーバーの付けた名前、`label` は画面に出す言い方
@@ -187,7 +212,7 @@ pub struct ServerModel {
     pub label: String,
 }
 
-/// サーバーが仕事（`translate`、`decide`、`transcribe`）ごとに今使っているモデル。コードは要らない。
+/// サーバーが仕事（`translate`、`decide`、`transcribe`）ごとに今使っているモデル。サインインは要らない。
 /// 操作パネルは、同じモデルを知っていれば、その正確さと速さを出す
 pub async fn models(api: &str) -> reqwest::Result<BTreeMap<String, ServerModel>> {
     crate::http()
@@ -201,7 +226,7 @@ pub async fn models(api: &str) -> reqwest::Result<BTreeMap<String, ServerModel>>
         .await
 }
 
-/// 共有する用語を送る（DESIGN.md 8.7）。コードは要らない。サーバーは、その番号の分を、送ったもので入れ替える
+/// 共有する用語を送る（DESIGN.md 8.7）。サインインは要らない。サーバーは、その番号の分を、送ったもので入れ替える
 pub async fn share_words(api: &str, shared: &impl Serialize) -> reqwest::Result<()> {
     crate::http()
         .put(format!("{}/words", Server::base(api)))
@@ -214,9 +239,9 @@ pub async fn share_words(api: &str, shared: &impl Serialize) -> reqwest::Result<
     Ok(())
 }
 
-/// 動いていない字幕を始めるときに、コードがまだ使えるか確かめる
-pub async fn check_code(api: &str, code: &str) -> Result<(), TranscriptionError> {
-    match code_status(api, code).await {
+/// 動いていない字幕を始めるときに確かめた状態から、始めてよいか。だめなら、字幕を止める理由
+pub fn checked(status: CodeStatus) -> Result<(), TranscriptionError> {
+    match status {
         CodeStatus::Active => Ok(()),
         CodeStatus::Limit => Err(TranscriptionError::BetaLimit),
         CodeStatus::Outdated => Err(TranscriptionError::BetaOutdated),
@@ -234,7 +259,7 @@ mod tests {
     use super::*;
     use crate::secrets::Provider;
 
-    /// Worker に、ベータのコードで、アプリの部品が実際に送る頼みごとを通す。手元の Worker（`wrangler dev`。偽の開発者のキー）なら、
+    /// Worker に匿名でサインインして、アプリの部品が実際に送る頼みごとを通す。手元の Worker（`wrangler dev`。偽の開発者のキー）なら、
     /// 形が Worker の検査を通れば外に送り、偽のキーなので「外の不調」（502）が返る（400 なら形が合っていない）。
     /// 本番（`https://api.jimaku.deadlock.jp/v1`）なら、文字起こしと、選んだ用語、訳が返る:
     /// `BETA_TEST_API=http://127.0.0.1:8799/v1 cargo test -p overlays-core beta_requests -- --ignored --nocapture`
@@ -248,12 +273,15 @@ mod tests {
         use std::sync::Arc;
 
         let api = std::env::var("BETA_TEST_API").unwrap();
-        // コードは 1 日に同じ所から 3 つまでなので、持っていれば `BETA_TEST_CODE` で渡す
-        let code = match std::env::var("BETA_TEST_CODE") {
-            Ok(code) => code,
-            Err(_) => join_beta(&api).await.unwrap(),
+        // サインインは 1 日に同じ所から 3 回までなので、トークンを持っていれば `BETA_TEST_CODE` で渡す。
+        // 0.14 までのコードを渡せば、引き継ぎ（コードの人としてサインインする）を通す
+        let held = std::env::var("BETA_TEST_CODE").ok();
+        let code = match held.as_deref().filter(|held| is_session(held)) {
+            Some(token) => token.to_owned(),
+            None => sign_in(&api, held.as_deref()).await.unwrap(),
         };
-        check_code(&api, &code).await.unwrap();
+        assert!(is_session(&code));
+        checked(code_status(&api, &code).await).unwrap();
         let server = Server::new(&api, code);
         let meter = Arc::new(Meter::new(
             std::env::temp_dir().join("overlays-beta-test.json"),
@@ -305,6 +333,73 @@ mod tests {
         // 翻訳の失敗は、その文の訳を諦めるだけ（エラーにならず、訳が空になる）。外が断ったことは、Worker の記録で見る
         let translated = translator.translate(crate::http(), &spans, None).await;
         println!("translation: {:?}", translated.unwrap());
+    }
+
+    /// 偽の Worker の認証の口。コードからの引き継ぎは `known` のコードだけを受け、匿名サインインは `anonymous` を答える
+    async fn auth_server(known: &'static str, anonymous: (StatusCode, &'static str)) -> String {
+        use axum::http::HeaderMap;
+        use axum::response::IntoResponse;
+        use axum::routing::post;
+        let token = |token: &'static str| ([(AUTH_TOKEN, token)], "{}").into_response();
+        let hand_over = move |headers: HeaderMap| async move {
+            match headers["authorization"] == format!("Bearer {known}") {
+                true => token("handed.signed"),
+                false => StatusCode::UNAUTHORIZED.into_response(),
+            }
+        };
+        let sign_in = move || async move {
+            match anonymous {
+                (StatusCode::OK, _) => token("new.signed"),
+                refused => refused.into_response(),
+            }
+        };
+        let router = axum::Router::new()
+            .route("/auth/sign-in/code", post(hand_over))
+            .route("/auth/sign-in/anonymous", post(sign_in));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        // 設定の `apiBase` と同じく、`/v1` まで
+        let api = format!("http://{}/v1", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, router).await });
+        api
+    }
+
+    #[tokio::test]
+    async fn signs_in_anonymously_and_hands_an_old_code_over() {
+        let api = auth_server("K7M2-9QXT-4HNB", (StatusCode::OK, "")).await;
+        // 何も持っていない人と、切れたセッションを持っている人は、新しい人として入る
+        assert_eq!(sign_in(&api, None).await.unwrap(), "new.signed");
+        assert_eq!(
+            sign_in(&api, Some("old.signed")).await.unwrap(),
+            "new.signed"
+        );
+        // 0.14 までのコードは、コードの人として入る。サーバーが知らないコードなら、新しい人として入る
+        let handed = sign_in(&api, Some("K7M2-9QXT-4HNB")).await.unwrap();
+        assert_eq!(handed, "handed.signed");
+        let unknown = sign_in(&api, Some("0000-0000-0000")).await.unwrap();
+        assert_eq!(unknown, "new.signed");
+        assert!(is_session(&handed) && !is_session("K7M2-9QXT-4HNB"));
+    }
+
+    #[tokio::test]
+    async fn tells_why_it_could_not_sign_in() {
+        let refused = |status, body| async move {
+            let api = auth_server("", (status, body)).await;
+            sign_in(&api, None).await.unwrap_err()
+        };
+        let busy = StatusCode::TOO_MANY_REQUESTS;
+        let closed = refused(StatusCode::SERVICE_UNAVAILABLE, r#"{"error":"closed"}"#).await;
+        assert_eq!(closed, BetaRefusal::Closed);
+        let too_many = refused(busy, r#"{"error":"tooMany"}"#).await;
+        assert_eq!(too_many, BetaRefusal::TooMany);
+        assert_eq!(
+            refused(busy, r#"{"error":"full"}"#).await,
+            BetaRefusal::Full
+        );
+        let down = refused(StatusCode::BAD_GATEWAY, "").await;
+        assert!(matches!(down, BetaRefusal::Unreachable { .. }));
+        // 引き継ぎの口につながらないときは、新しい人を作らない（コードは、まだ使えるかもしれない）
+        let nowhere = sign_in("http://127.0.0.1:1/v1", Some("K7M2-9QXT-4HNB")).await;
+        assert!(matches!(nowhere, Err(BetaRefusal::Unreachable { .. })));
     }
 
     #[test]
