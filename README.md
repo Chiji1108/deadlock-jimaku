@@ -244,6 +244,18 @@ DEADLOCK_JIMAKU_DATA_DIR=/tmp/jimaku-dev DEADLOCK_JIMAKU_PORT=4599 cargo run -p 
 
 操作パネルは `http://127.0.0.1:4599/` で開きます。
 
+スマホなど別の端末から画面を確かめるときは、[Tailscale](https://tailscale.com/) で流します。アプリは `localhost` で呼ばれたときだけ応えるので、`DEADLOCK_JIMAKU_ALLOW_HOST` に Mac の tailnet での名前を足します（開発のビルドでだけ効きます）。
+
+```bash
+DEADLOCK_JIMAKU_ALLOW_HOST=<マシン名>.<tailnet>.ts.net DEADLOCK_JIMAKU_DATA_DIR=/tmp/jimaku-dev DEADLOCK_JIMAKU_PORT=4599 cargo run -p overlays-core --bin overlays-headless
+```
+
+```bash
+tailscale serve --bg --http 4599 http://localhost:4599
+```
+
+別の端末では `http://<マシン名>.<tailnet>.ts.net:4599/` を開きます。終わったら `tailscale serve --http=4599 off` で止めます。
+
 報告や提案に AI を使うときは、[AI の利用について](AI_POLICY.md)を読んでください。
 
 ## ライセンス

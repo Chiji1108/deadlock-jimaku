@@ -88,14 +88,15 @@ pub fn router(store: Arc<Store>) -> Router {
 /// 渡すので、ポートの値を持たなくても通る）。`Origin: null` も通さない。
 /// no-cors の GET（`<img src>` など）には Origin が付かないので、`Sec-Fetch-Site: cross-site` も断る
 /// （`same-site` は `localhost` の別のポートの開発の画面があるので Origin の判定に任せる）。
-/// どちらも付かないものは curl などで、ブラウザの別サイトからの呼び出しではない
+/// どちらも付かないものは curl などで、ブラウザの別サイトからの呼び出しではない。
+/// 開発のビルドでは、`DEADLOCK_JIMAKU_ALLOW_HOST` の名前で呼ばれたものも通す（[`allowed_host`]）
 async fn local_only(headers: HeaderMap, request: Request, next: Next) -> Response {
     let host = headers
         .get(header::HOST)
         .and_then(|h| h.to_str().ok())
         .unwrap_or_default();
     let hostname = host.rsplit_once(':').map_or(host, |(name, _)| name);
-    let local = matches!(hostname, "127.0.0.1" | "localhost" | "[::1]");
+    let local = is_local(hostname, allowed_host());
     let same_origin = headers.get(header::ORIGIN).is_none_or(|origin| {
         origin.to_str().ok().and_then(|o| o.strip_prefix("http://")) == Some(host)
     });
@@ -107,6 +108,22 @@ async fn local_only(headers: HeaderMap, request: Request, next: Next) -> Respons
     } else {
         StatusCode::FORBIDDEN.into_response()
     }
+}
+
+/// このマシンを指す名前か。`extra` は、開発のときに足す名前
+fn is_local(hostname: &str, extra: Option<&str>) -> bool {
+    matches!(hostname, "127.0.0.1" | "localhost" | "[::1]") || extra == Some(hostname)
+}
+
+/// 開発のビルドでだけ読む、`localhost` のほかに通す名前（`DEADLOCK_JIMAKU_ALLOW_HOST`）。
+/// Tailscale 越しに、別の端末から画面を確かめるときに使う。配るビルドでは読まない
+fn allowed_host() -> Option<&'static str> {
+    static HOST: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    HOST.get_or_init(|| {
+        let host = std::env::var("DEADLOCK_JIMAKU_ALLOW_HOST").ok()?;
+        (cfg!(debug_assertions) && !host.is_empty()).then_some(host)
+    })
+    .as_deref()
 }
 
 async fn get_settings(State(store): State<Arc<Store>>) -> Json<SettingsView> {
@@ -1175,6 +1192,18 @@ mod tests {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
         let snapshot = store.snapshot_chrome_status();
         assert_eq!(snapshot.map(|s| s.state), Some(LiveState::Preparing));
+    }
+
+    #[test]
+    fn only_this_machine_and_the_name_added_for_development_are_local() {
+        for name in ["127.0.0.1", "localhost", "[::1]"] {
+            assert!(is_local(name, None), "{name}");
+        }
+        assert!(!is_local("m5.example.ts.net", None));
+        assert!(is_local("m5.example.ts.net", Some("m5.example.ts.net")));
+        assert!(!is_local("evil.example", Some("m5.example.ts.net")));
+        // Host のない呼び出しは、足した名前があっても通さない
+        assert!(!is_local("", None));
     }
 
     #[tokio::test]
