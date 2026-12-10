@@ -204,7 +204,7 @@
               value={t.value}
               title={t.label}
               aria-label={t.label}
-              class="h-9 flex-none px-0 md:justify-start md:px-3"
+              class="h-9 flex-none px-0 group-data-vertical/tabs:justify-center md:px-3 md:group-data-vertical/tabs:justify-start"
             >
               <!-- OBS につながっているオーバーレイには、緑の丸を付ける（何が配信に出ているかが、どのタブからも分かる）。
                    狭いときはアイコンの右上に、広いときは名前の右に置く -->
