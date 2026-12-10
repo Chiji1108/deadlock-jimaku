@@ -18,18 +18,23 @@
   } = $props();
 
   const SEPARATOR = /[、,，\n]/;
-  let draft = $state("");
+  // 打ちかけの言葉は、欄そのものが持つ（状態に写すと、1 回の入力で足して空にしたときに、欄が空にならない）
+  let input = $state<HTMLInputElement>();
   /** かな漢字変換の途中（途中の「、」では分けない） */
   let composing = false;
   const shown = $derived(values.filter(Boolean));
 
-  /** 打ちかけの言葉を足す（区切りがあれば分ける。同じ言葉は足さない） */
+  /** 打ちかけの言葉に、区切りが入っている */
+  const separated = () => SEPARATOR.test(input?.value ?? "");
+
+  /** 打ちかけの言葉を足して、欄を空にする（区切りがあれば分ける。同じ言葉は足さない） */
   function commit() {
-    const added = draft
+    if (!input) return;
+    const added = input.value
       .split(SEPARATOR)
       .map((word) => word.trim())
       .filter(Boolean);
-    draft = "";
+    input.value = "";
     if (added.length) onchange((current) => [...new Set([...current.filter(Boolean), ...added])]);
   }
 
@@ -41,7 +46,7 @@
     if (event.key === "Enter") {
       event.preventDefault();
       commit();
-    } else if (event.key === "Backspace" && !draft && shown.length) {
+    } else if (event.key === "Backspace" && !input?.value && shown.length) {
       remove(shown.at(-1)!);
     }
   }
@@ -71,11 +76,11 @@
     class="min-w-24 flex-1 bg-transparent px-0.5 text-base outline-none placeholder:text-muted-foreground md:text-sm"
     placeholder={shown.length ? undefined : placeholder}
     enterkeyhint="done"
-    bind:value={draft}
+    bind:this={input}
     onkeydown={keydown}
-    oninput={() => !composing && SEPARATOR.test(draft) && commit()}
+    oninput={() => !composing && separated() && commit()}
     oncompositionstart={() => (composing = true)}
-    oncompositionend={() => ((composing = false), SEPARATOR.test(draft) && commit())}
+    oncompositionend={() => ((composing = false), separated() && commit())}
     onblur={commit}
   />
 </label>
