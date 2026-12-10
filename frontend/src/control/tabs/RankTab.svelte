@@ -238,7 +238,7 @@
                 <span
                   class="flex flex-1 items-center gap-1.5 text-sm font-medium"
                   class:text-muted-foreground={!gauged}
-                  >ゲージ<Help
+                  >次のランクまでのゲージ<Help
                     >今のサブランクの中での進み具合です。エターナスは、ゲージの代わりに順位かポイントを出します</Help
                   ></span
                 >
