@@ -281,7 +281,7 @@
               <CircleAlertIcon />
               <Alert.Title>設定を保存できません</Alert.Title>
               <Alert.Description>
-                設定ファイルを読めないため、変更は保存されません（{panel.view.unsaved}）
+                設定を読めないため、変更は保存されません（{panel.view.unsaved}）
               </Alert.Description>
             </Alert.Root>
           {/if}
