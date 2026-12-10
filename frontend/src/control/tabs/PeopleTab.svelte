@@ -7,6 +7,7 @@
   // 1 つの一覧に並べ、選んだ人だけ入力欄を開く（自分はいちばん上で、印を付ける。違いは一人称の欄と Steam のアイコンだけ）。
   // 入れた名前は、ヒーローの名前と同じように、字幕で強調してアイコンを付け、翻訳ではその言語の名前にする（DESIGN.md 9.12）。
   // この PC にだけ保存する。変えたらすぐ保存する
+  import ChipsInput from "../parts/ChipsInput.svelte";
   import Help from "../parts/Help.svelte";
   import TrashIcon from "@lucide/svelte/icons/trash-2";
   import UserIcon from "@lucide/svelte/icons/user";
@@ -119,9 +120,9 @@
     );
   }
 
-  /** 「、」で区切った言葉 */
-  const words = (text: string) => text.split(/[、,，\n]/).map((word) => word.trim());
-  const realias = (person: Person, text: string) => change(person.id, { aliases: words(text) });
+  /** 言葉の一覧（呼ばれ方、一人称）を、保存する番が来たときの一覧から作り直す */
+  const reword = (id: string, key: "aliases" | "firstPerson", next: (now: string[]) => string[]) =>
+    save((all) => all.map((p) => (p.id === id ? { ...p, [key]: next(p[key]) } : p)));
 
   async function setIcon(person: Person, get: () => Promise<{ icon: string; name?: string }>) {
     fetching = person.id;
@@ -205,11 +206,11 @@
           >あだ名など。ひらがなとカタカナの違いは自動で拾います。漢字の名前は、かなも足してください</Help
         ></Field.Label
       >
-      <Input
+      <ChipsInput
         id="{person.id}-aliases"
-        placeholder="あだ名など。「、」で区切る"
-        value={person.aliases.join("、")}
-        onchange={(e) => realias(person, e.currentTarget.value)}
+        placeholder="あだ名など"
+        values={person.aliases}
+        onchange={(next) => reword(person.id, "aliases", next)}
       />
     </Field.Field>
     {#if person.me}
@@ -219,11 +220,11 @@
             >字幕の「私」「俺」などにも、自分のアイコンが付きます（翻訳は変わりません）。「自分」は相手を指すこともあるので、入れないのがおすすめです</Help
           ></Field.Label
         >
-        <Input
+        <ChipsInput
           id="{person.id}-first-person"
-          placeholder="私、わたし、俺、僕 など。「、」で区切る"
-          value={person.firstPerson.join("、")}
-          onchange={(e) => change(person.id, { firstPerson: words(e.currentTarget.value) })}
+          placeholder="私、わたし、俺、僕 など"
+          values={person.firstPerson}
+          onchange={(next) => reword(person.id, "firstPerson", next)}
         />
       </Field.Field>
     {/if}
