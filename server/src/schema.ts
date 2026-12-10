@@ -92,9 +92,10 @@ export const verification = sqliteTable(
 
 /**
  * ベータのコード（DESIGN.md 17.2）。0.14 までのアプリが自動でもらい、`Authorization: Bearer` で送る。コードごとに匿名の人が
- * 1 人いて、費用はその人に数える。0.15 からのアプリは、手元のコードを示して、その人としてサインインする（引き継ぎ）
+ * 1 人いて、費用はその人に数える。0.15 からのアプリは、手元のコードを示して、その人としてサインインする（引き継ぎ）。
+ * 表の名前が `codes` でないのは、0.14 までの `codes`（額も持っていた）を残したまま、新しい表を足せるようにするため（17.5）
  */
-export const codes = sqliteTable("codes", {
+export const codes = sqliteTable("user_codes", {
   codeHash: text().primaryKey(),
   userId: text()
     .notNull()
