@@ -28,10 +28,10 @@
   /** 打ちかけの言葉に、区切りが入っている */
   const separated = () => SEPARATOR.test(input?.value ?? "");
 
-  /** 打ちかけの言葉を足して、欄を空にする（区切りがあれば分ける。同じ言葉は足さない） */
-  function commit() {
+  /** 打ちかけの言葉（か、渡した文字）を足して、欄を空にする（区切りがあれば分ける。同じ言葉は足さない） */
+  function commit(text = input?.value ?? "") {
     if (!input) return;
-    const added = input.value
+    const added = text
       .split(SEPARATOR)
       .map((word) => word.trim())
       .filter(Boolean);
@@ -82,6 +82,13 @@
     oninput={() => !composing && separated() && commit()}
     oncompositionstart={() => (composing = true)}
     oncompositionend={() => ((composing = false), separated() && commit())}
-    onblur={commit}
+    onpaste={(e) => {
+      // 1 行の欄は、貼り付けた文字の改行を捨てる。改行で並べた一覧も分けられるよう、捨てられる前に読む
+      const text = e.clipboardData?.getData("text") ?? "";
+      if (!SEPARATOR.test(text)) return;
+      e.preventDefault();
+      commit(e.currentTarget.value + text);
+    }}
+    onblur={() => commit()}
   />
 </label>
