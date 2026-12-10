@@ -129,25 +129,34 @@ struct Db {
     started_at: Option<u64>,
 }
 
+/// 0.14 までの統計があれば移す。移したファイルは、名前を変えて残す
+fn move_old(conn: &mut Connection, old: &Path) {
+    if !old.exists() {
+        return;
+    }
+    match db::import_stats(conn, old) {
+        Ok(()) => {
+            if let Err(e) = std::fs::rename(old, old.with_extension("db.migrated")) {
+                tracing::warn!("cannot rename {}: {e}", old.display());
+            }
+        }
+        Err(e) => tracing::warn!("cannot move {}: {e:#}", old.display()),
+    }
+}
+
 impl Tally {
     /// `data.db` を開けなければ、メモリの中だけで数える（壊れていても止めない）
     pub fn open(data_dir: &Path) -> Self {
-        let mut conn = db::open(data_dir).unwrap_or_else(|e| {
-            tracing::warn!("cannot open the database: {e:#}; stats are not saved");
-            db::in_memory()
-        });
-        // 0.14 までの統計があれば移す。移したファイルは、名前を変えて残す
-        let old = data_dir.join(OLD_FILE);
-        if old.exists() {
-            match db::import_stats(&mut conn, &old) {
-                Ok(()) => {
-                    if let Err(e) = std::fs::rename(&old, old.with_extension("db.migrated")) {
-                        tracing::warn!("cannot rename {}: {e}", old.display());
-                    }
-                }
-                Err(e) => tracing::warn!("cannot move {}: {e:#}", old.display()),
+        let conn = match db::open(data_dir) {
+            Ok(mut conn) => {
+                move_old(&mut conn, &data_dir.join(OLD_FILE));
+                conn
             }
-        }
+            Err(e) => {
+                tracing::warn!("cannot open the database: {e:#}; stats are not saved");
+                db::in_memory()
+            }
+        };
         let db = Db {
             conn,
             running: false,
@@ -710,6 +719,9 @@ mod tests {
         // ファイルは名前を変えて残す。開き直しても、もう一度は移さない
         assert!(!old.exists());
         assert!(dir.path().join("stats.db.migrated").exists());
+        assert_eq!(Tally::open(dir.path()).view().sessions.len(), 2);
+        // 名前を変えられずに残っていても、同じ回は増えない
+        std::fs::rename(dir.path().join("stats.db.migrated"), &old).unwrap();
         assert_eq!(Tally::open(dir.path()).view().sessions.len(), 2);
     }
 

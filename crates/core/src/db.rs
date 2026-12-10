@@ -122,14 +122,16 @@ pub fn read(conn: &Connection) -> rusqlite::Result<Option<Map<String, Value>>> {
     Ok(Some(doc))
 }
 
-/// 0.14 までの統計（`stats.db`）を移す。回の id は、連番から乱数に替える。全部移せなければ、何も移さない
+/// 0.14 までの統計（`stats.db`）を移す。回の id は、連番から乱数に替える。全部移せなければ、何も移さない。
+/// 始めた時刻が同じ回がもうあれば移さない（移したあとでファイルの名前を変えられず、もう一度呼ばれても増えない）
 pub fn import_stats(conn: &mut Connection, old: &Path) -> rusqlite::Result<()> {
     conn.execute("ATTACH DATABASE ?1 AS old", params![old.to_string_lossy()])?;
     let imported = (|| {
         let tx = conn.transaction()?;
         tx.execute_batch(
             "CREATE TEMP TABLE moved AS
-                SELECT id AS old_id, lower(hex(randomblob(16))) AS id FROM old.sessions;
+                SELECT id AS old_id, lower(hex(randomblob(16))) AS id FROM old.sessions
+                WHERE started_at NOT IN (SELECT started_at FROM main.sessions);
             INSERT INTO sessions (id, started_at, ended_at, utterances, characters, words)
                 SELECT moved.id, started_at, ended_at, utterances, characters, words
                 FROM old.sessions s JOIN moved ON moved.old_id = s.id ORDER BY s.id;
