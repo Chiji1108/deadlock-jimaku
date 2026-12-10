@@ -256,7 +256,13 @@
     <Card.Header>
       <Card.Title class="flex flex-wrap items-center gap-2">
         プロフィール
-        {#if people.length}<Badge variant="secondary">{people.length}</Badge>{/if}
+        <!-- 上限も出す（足せなくなってから気づくのを避ける） -->
+        <Badge
+          variant="secondary"
+          class="tabular-nums"
+          aria-label="{people.length} 人（上限 {MAX_PEOPLE} 人）"
+          >{people.length} / {MAX_PEOPLE}</Badge
+        >
         <Help>
           <p>
             自分と、よく名前を呼ぶ人（一緒に遊ぶ人やリスナーさん）を入れておくと、文字起こしが名前を書き間違えにくくなります。字幕では、ヒーローの名前と同じように強調され、翻訳ではその言語の名前になります
