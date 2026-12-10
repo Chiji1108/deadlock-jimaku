@@ -21,10 +21,12 @@
   import * as Select from "$lib/components/ui/select";
   import type { Person } from "../../generated/Person";
   import type { Segment } from "../../generated/Segment";
-  import Captions from "../../lib/Captions.svelte";
   import { api } from "../../lib/api";
   import { entityName, glossary, loadGlossary } from "../../lib/glossary.svelte";
+  import { firstPersonSample, nameSample, renamed } from "../../lib/names";
+  import NameFields from "../parts/NameFields.svelte";
   import OverlayPage from "../parts/OverlayPage.svelte";
+  import SampleCaptions from "../parts/SampleCaptions.svelte";
   import PersonIcon from "../parts/PersonIcon.svelte";
   import { panel } from "../panel.svelte";
 
@@ -39,9 +41,6 @@
   /** 一覧に出す名前（話す言語の名前。なければ、入っている名前） */
   const nameOf = (person: Person) =>
     person.names[s.micLanguage] || Object.values(person.names).find(Boolean) || "";
-  // 名前を入れる言語（話す言語・英語・翻訳先）
-  const languages = $derived([...new Set([s.micLanguage, "en", ...s.translateTo])]);
-  const languageNames = new Intl.DisplayNames(["ja"], { type: "language" });
 
   // 見本の字幕。入れた名前と一人称が、字幕でどう見えるかを出す（開いている人。誰も開いていなければ、一覧の初めの人）
   const shown = $derived(people.find((p) => p.id === open) ?? listed[0]);
@@ -50,34 +49,9 @@
     const name = person && nameOf(person);
     if (!person || !name) return [];
     const ref = `person:${person.id}`;
-    const line = (id: string, said: string, rest: string, en: Segment["tokens"]): Segment => ({
-      id,
-      startedAt: 0,
-      stage: "enriched",
-      lang: "ja",
-      text: said + rest,
-      enriched: {
-        source: [
-          { t: "entity", ref, spoken: said },
-          { t: "text", text: rest },
-        ],
-        translations: { en: en ?? [] },
-      },
-    });
-    const named = line("name", name, "、ナイス！", [
-      { t: "entity", ref },
-      { t: "text", text: ", nice!" },
-    ]);
-    const word = person.firstPerson[0];
-    const first = word && line("first", word, "についてきて", [{ t: "text", text: "Follow me." }]);
-    return first ? [named, first] : [named];
-  });
-  // 字幕の見た目は「字幕」のタブの設定のまま、欄に収まる大きさにする
-  const display = $derived({
-    ...s.subtitleDisplay,
-    showSource: true,
-    fontSize: 30,
-    translationFontSize: 20,
+    const named = nameSample(s, ref, name);
+    const word = s.micLanguage === "ja" && person.firstPerson[0];
+    return word ? [named, firstPersonSample(s, ref, word)] : [named];
   });
 
   /** 足すときの名前（自分、ほかの人） */
@@ -109,15 +83,16 @@
   }
 
   function rename(person: Person, lang: string, name: string) {
-    const names = { ...person.names, [lang]: name.trim() };
     // 名前を全部消すと、その人は保存できない（消すなら「消す」を押す）
-    if (!Object.values(names).some(Boolean)) return toast.error("名前を 1 つは入れてください");
+    if (!Object.keys(renamed(person.names, lang, name)).length) {
+      toast.error("名前を 1 つは入れてください");
+      return false;
+    }
     // 保存する名前は、送る番が来たときの名前から作る（別の言語の名前を続けて直しても、前の直しを戻さない）
     void save((all) =>
-      all.map((p) =>
-        p.id === person.id ? { ...p, names: { ...p.names, [lang]: name.trim() } } : p,
-      ),
+      all.map((p) => (p.id === person.id ? { ...p, names: renamed(p.names, lang, name) } : p)),
     );
+    return true;
   }
 
   /** 言葉の一覧（呼ばれ方、一人称）を、保存する番が来たときの一覧から作り直す */
@@ -186,20 +161,12 @@
         <TrashIcon />
       </Button>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2">
-      {#each languages as lang (lang)}
-        <Field.Field>
-          <Field.Label for="{person.id}-{lang}"
-            >名前（{languageNames.of(lang) ?? lang}）</Field.Label
-          >
-          <Input
-            id="{person.id}-{lang}"
-            value={person.names[lang] ?? ""}
-            onchange={(e) => rename(person, lang, e.currentTarget.value)}
-          />
-        </Field.Field>
-      {/each}
-    </div>
+    <NameFields
+      id={person.id}
+      names={person.names}
+      noun="名前"
+      onrename={(lang, name) => rename(person, lang, name)}
+    />
     <Field.Field>
       <Field.Label for="{person.id}-aliases"
         >呼ばれ方<Help
@@ -234,22 +201,9 @@
 <!-- 見本を右に止めておき、名前を入れながら見え方を確かめられるようにする（オーバーレイのタブと同じ並び） -->
 <OverlayPage>
   {#snippet preview()}
-    <figure class="flex flex-col gap-1.5">
-      <div
-        class="relative h-48 overflow-hidden rounded-lg border bg-[radial-gradient(ellipse_at_30%_20%,#3b4a5e,#11151c_70%)]"
-      >
-        {#if sample.length}
-          <Captions segments={sample} {display} look={s.subtitleStyle} targets={s.translateTo} />
-        {:else}
-          <p class="absolute inset-0 flex items-center justify-center text-sm text-white/70">
-            名前を入れると、字幕での見え方がここに出ます
-          </p>
-        {/if}
-      </div>
-      <figcaption class="text-xs text-muted-foreground">
-        見本の字幕です。名前{#if shown?.firstPerson.length}と一人称{/if}に、アイコンと色が付きます。翻訳では、名前はその言語の名前になり、一人称はそのままです
-      </figcaption>
-    </figure>
+    <SampleCaptions segments={sample} empty="名前を入れると、字幕での見え方がここに出ます">
+      見本の字幕です。名前{#if sample.length > 1}と一人称{/if}に、アイコンと色が付きます。翻訳では、名前はその言語の名前になり、一人称はそのままです
+    </SampleCaptions>
   {/snippet}
 
   <Card.Root>

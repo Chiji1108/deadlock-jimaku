@@ -33,7 +33,7 @@ const STANDARD: &[(&str, &str, &str)] = &[
 pub const MAX_WORDS: usize = 100;
 /// 切れる標準の用語の数（標準の用語は数十個。サーバーが受ける数と同じ。DESIGN.md 8.7）
 const MAX_OFF: usize = 100;
-/// 1 つの言葉の書き方の数（言語の数。操作パネルは 2 つまで入れる。サーバーが受ける数と同じ）
+/// 1 つの言葉の書き方の数（言語の数。操作パネルは、話す言語・英語・翻訳先の 6 つまで入れる。サーバーが受ける数と同じ）
 const MAX_NAMES: usize = 8;
 /// 言葉の長さ（字）。1 字の言葉は、字幕の中で探さない（`decide.rs` の `index`）
 const NAME_CHARS: std::ops::RangeInclusive<usize> = 2..=40;
@@ -45,7 +45,7 @@ const NAME_CHARS: std::ops::RangeInclusive<usize> = 2..=40;
 pub struct Word {
     /// 用語の参照（`term:{id}`）に使う。英小文字と数字
     pub id: String,
-    /// 言語ごとの書き方（ふつうは話す言語と英語）
+    /// 言語ごとの書き方（話す言語、英語、翻訳先。入れていない言語は `filled` が埋める）
     pub names: BTreeMap<LangCode, String>,
 }
 

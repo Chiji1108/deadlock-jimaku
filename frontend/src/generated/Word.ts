@@ -9,6 +9,6 @@ export type Word = {
  */
 id: string, 
 /**
- * 言語ごとの書き方（ふつうは話す言語と英語）
+ * 言語ごとの書き方（話す言語、英語、翻訳先。入れていない言語は `filled` が埋める）
  */
 names: { [key in string]: string }, };
