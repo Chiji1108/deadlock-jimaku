@@ -1,7 +1,7 @@
 //! 手元のデータ（`{データディレクトリ}/data.db`。SQLite）。設定、人の辞書、自分の用語を行で持つ（DESIGN.md 5 章）。
 //!
 //! 設定は項目ごとに 1 行、人と用語は 1 件ごとに 1 行。値は JSON のまま入れる（項目を足すたびに表を変えない）。
-//! 行に分けるのは、PC の間で同期するとき（DESIGN.md 18 章）に、やりとりする単位と保存する単位を同じにするため。
+//! 行に分けるのは、PC の間で同期するとき（計画。DESIGN.md 5 章）に、やりとりする単位と保存する単位を同じにするため。
 
 use std::path::Path;
 
@@ -33,6 +33,12 @@ pub fn open(data_dir: &Path) -> anyhow::Result<Connection> {
         ) STRICT;",
     )?;
     Ok(conn)
+}
+
+/// 開けないのではなく、ファイルの中身が壊れている
+pub fn corrupt(e: &rusqlite::Error) -> bool {
+    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+    matches!(e.sqlite_error_code(), Some(NotADatabase | DatabaseCorrupt))
 }
 
 /// 保存してある設定を、1 つの JSON にまとめたもの。まだ何も保存していなければ None。

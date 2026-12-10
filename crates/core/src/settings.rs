@@ -18,7 +18,6 @@ use crate::types::LangCode;
 use crate::vocabulary::{self, Word};
 use crate::whisper;
 
-/// `{データディレクトリ}` の中の設定ファイル
 /// 0.14 までの保存先。あれば 1 回だけ読んで `data.db` に移す（[`load`]）
 pub const FILE: &str = "settings.json";
 
@@ -2123,22 +2122,49 @@ const FORMAT: u32 = 4;
 
 /// `has_code` は、ベータのコードを持っているか（古い設定を読み替えるときだけ聞く。`from_relay`）
 pub fn load(data_dir: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Settings> {
-    let conn = db::open(data_dir).map_err(std::io::Error::other)?;
-    if let Some(doc) = db::read(&conn).map_err(std::io::Error::other)? {
-        // 読めなければ、既定値で動いて保存しない（`Store::new`）。保存すると、読めなかった中身を上書きしてしまう
-        let bytes = serde_json::to_vec(&doc)?;
-        return Ok(parse(&bytes, &has_code)?.sanitized());
+    match saved(data_dir, &has_code) {
+        Ok(Some(settings)) => return Ok(settings),
+        Ok(None) => {}
+        // 壊れていれば退けて、既定値から始める（0.14 までの壊れた設定ファイルと同じ）
+        Err(e) if broken(&e) => {
+            let file = data_dir.join(db::FILE);
+            let aside = file.with_extension("db.broken");
+            tracing::warn!("settings are broken ({e:#}); moved to {}", aside.display());
+            std::fs::rename(file, aside)?;
+        }
+        // 権限などで開けないときは、既定値で動いて保存しない（`Store::new`）
+        Err(e) => return Err(std::io::Error::other(e)),
     }
-    drop(conn);
     // 0.14 までの設定ファイルがあれば移す。移したファイルは、名前を変えて残す
     let file = data_dir.join(FILE);
     let moved = file.exists();
     let settings = from_file(&file, &has_code)?;
     if moved {
         save(data_dir, &settings).map_err(std::io::Error::other)?;
-        std::fs::rename(&file, file.with_extension("json.migrated"))?;
+        // 壊れていたファイルは、`from_file` がもう退けている。残っても、次からはデータベースを読むので困らない
+        if file.exists()
+            && let Err(e) = std::fs::rename(&file, file.with_extension("json.migrated"))
+        {
+            tracing::warn!("cannot rename {}: {e}", file.display());
+        }
     }
     Ok(settings)
+}
+
+/// `data.db` に保存してある設定。まだ何も保存していなければ None
+fn saved(data_dir: &Path, has_code: &dyn Fn() -> bool) -> anyhow::Result<Option<Settings>> {
+    let conn = db::open(data_dir)?;
+    let Some(doc) = db::read(&conn)? else {
+        return Ok(None);
+    };
+    Ok(Some(
+        parse(&serde_json::to_vec(&doc)?, has_code)?.sanitized(),
+    ))
+}
+
+/// 開けないのではなく、中身が壊れている
+fn broken(e: &anyhow::Error) -> bool {
+    e.is::<serde_json::Error>() || e.downcast_ref().is_some_and(db::corrupt)
 }
 
 /// 0.14 までの設定ファイルを読む。なければ、新しく使い始める人の設定
@@ -4054,6 +4080,30 @@ mod tests {
         std::fs::write(&file, r#"{ "format": 4, "micLanguage": "ko" }"#).unwrap();
         assert_eq!(super::load(dir.path(), || true).unwrap(), moved);
         assert!(file.exists());
+    }
+
+    #[test]
+    fn broken_settings_are_moved_aside_and_can_be_saved_again() {
+        // 0.14 までの壊れた設定ファイル
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(FILE), "{ broken").unwrap();
+        assert_eq!(
+            super::load(dir.path(), || true).unwrap(),
+            Settings::default()
+        );
+        assert!(dir.path().join("settings.json.broken").exists());
+
+        // 壊れたデータベース
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(db::FILE), "not a database").unwrap();
+        super::load(dir.path(), || true).unwrap();
+        assert!(dir.path().join("data.db.broken").exists());
+        let changed = Settings {
+            deadlock_mode: false,
+            ..Settings::default()
+        };
+        super::save(dir.path(), &changed).unwrap();
+        assert_eq!(super::load(dir.path(), || true).unwrap(), changed);
     }
 
     #[test]
