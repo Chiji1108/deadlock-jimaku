@@ -95,14 +95,20 @@ CREATE TRIGGER `codes_update_to_user` AFTER UPDATE ON `codes` BEGIN
 		"revoked" = CASE WHEN NEW."revoked" IS NOT OLD."revoked" THEN NEW."revoked" ELSE "revoked" END,
 		"daily_limit_usd" = CASE WHEN NEW."daily_limit_usd" IS NOT OLD."daily_limit_usd" THEN NEW."daily_limit_usd" ELSE "daily_limit_usd" END,
 		"seen_day" = CASE WHEN NEW."seen_day" IS NOT OLD."seen_day" THEN NEW."seen_day" ELSE "seen_day" END,
-		"app_version" = CASE WHEN NEW."app_version" IS NOT OLD."app_version" THEN NEW."app_version" ELSE "app_version" END,
+		"app_version" = CASE WHEN NEW."app_version" IS NOT OLD."app_version" THEN NEW."app_version" ELSE "app_version" END
+	WHERE "id" = NEW."id";
+END;
+--> statement-breakpoint
+-- その日の額。古い行で動いたときだけ写す。人の行のほうが新しい日なら、古い日の分は足さない
+CREATE TRIGGER `codes_spend_to_user` AFTER UPDATE ON `codes` WHEN NEW."day" IS NOT OLD."day" OR NEW."day_usd" IS NOT OLD."day_usd" BEGIN
+	UPDATE `user` SET
 		"day" = NEW."day",
 		"day_usd" = MAX(
 			CASE WHEN "day" IS NEW."day" THEN "day_usd" ELSE 0 END
 			+ NEW."day_usd" - CASE WHEN OLD."day" IS NEW."day" THEN OLD."day_usd" ELSE 0 END,
 			0
 		)
-	WHERE "id" = NEW."id";
+	WHERE "id" = NEW."id" AND ("day" IS NULL OR "day" <= NEW."day");
 END;
 --> statement-breakpoint
 CREATE TRIGGER `code_usage_insert_to_user_usage` AFTER INSERT ON `code_usage` BEGIN

@@ -1203,6 +1203,12 @@ describe("accounts (/auth)", () => {
     expect(await spent()).toMatchObject({ day: "2026-12-11", today: 0.01 });
     await env.DB.prepare("UPDATE codes SET revoked = 1").run();
     expect(await first("SELECT revoked FROM user")).toEqual({ revoked: 1 });
+    // 新しい Worker が次の日の額を数えたあとで、古い Worker が版だけを書いても、日と額は戻らない
+    await env.DB.prepare("UPDATE user SET day = '2026-12-12', day_usd = 0.3").run();
+    await env.DB.prepare("UPDATE codes SET app_version = '0.14.2'").run();
+    await env.DB.prepare("UPDATE codes SET day_usd = day_usd + 0.5").run();
+    expect(await spent()).toMatchObject({ day: "2026-12-12", today: 0.3 });
+    expect(await first("SELECT app_version AS version FROM user")).toEqual({ version: "0.14.2" });
     // 新しい管理画面が変えた上限は、古い Worker がほかの列を書いても戻らない
     await env.DB.prepare("UPDATE user SET daily_limit_usd = 2").run();
     await env.DB.prepare("UPDATE codes SET seen_day = '2026-12-12'").run();
