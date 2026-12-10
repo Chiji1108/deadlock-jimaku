@@ -1,6 +1,6 @@
 <script lang="ts">
   // 言葉をいくつも入れる欄。入れた言葉はチップで並び、× で消す。
-  // Enter か、欄を離れると足される。「、」や「,」を打っても、そこで足される（貼り付けた一覧も分ける）
+  // Enter か、欄を離れると足される（「、」などでは区切らない。区切りの決まりを覚えなくて済むようにする）
   import XIcon from "@lucide/svelte/icons/x";
 
   let {
@@ -17,25 +17,16 @@
     onchange: (next: (current: string[]) => string[]) => void;
   } = $props();
 
-  const SEPARATOR = /[、,，\n]/;
   // 打ちかけの言葉は、欄そのものが持つ（状態に写すと、1 回の入力で足して空にしたときに、欄が空にならない）
   let input = $state<HTMLInputElement>();
-  /** かな漢字変換の途中（途中の「、」では分けない） */
-  let composing = false;
   const shown = $derived(values.filter(Boolean));
 
-  /** 打ちかけの言葉に、区切りが入っている */
-  const separated = () => SEPARATOR.test(input?.value ?? "");
-
-  /** 打ちかけの言葉を足して、欄を空にする（区切りがあれば分ける。同じ言葉は足さない） */
+  /** 打ちかけの言葉を足して、欄を空にする（同じ言葉は足さない） */
   function commit() {
     if (!input) return;
-    const added = input.value
-      .split(SEPARATOR)
-      .map((word) => word.trim())
-      .filter(Boolean);
+    const word = input.value.trim();
     input.value = "";
-    if (added.length) onchange((current) => [...new Set([...current.filter(Boolean), ...added])]);
+    if (word) onchange((current) => [...new Set([...current.filter(Boolean), word])]);
   }
 
   const remove = (word: string) => onchange((current) => current.filter((other) => other !== word));
@@ -78,9 +69,6 @@
     enterkeyhint="done"
     bind:this={input}
     onkeydown={keydown}
-    oninput={() => !composing && separated() && commit()}
-    oncompositionstart={() => (composing = true)}
-    oncompositionend={() => ((composing = false), separated() && commit())}
     onblur={commit}
   />
 </label>

@@ -208,7 +208,7 @@
       >
       <ChipsInput
         id="{person.id}-aliases"
-        placeholder="あだ名など"
+        placeholder="Enter で追加"
         values={person.aliases}
         onchange={(next) => reword(person.id, "aliases", next)}
       />
@@ -222,7 +222,7 @@
         >
         <ChipsInput
           id="{person.id}-first-person"
-          placeholder="私、わたし、俺、僕 など"
+          placeholder="Enter で追加"
           values={person.firstPerson}
           onchange={(next) => reword(person.id, "firstPerson", next)}
         />
