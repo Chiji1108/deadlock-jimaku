@@ -89,13 +89,13 @@ CREATE TRIGGER `codes_insert_to_user` AFTER INSERT ON `codes` BEGIN
 	INSERT INTO `user_codes`("code_hash", "user_id") VALUES (NEW."code_hash", NEW."id");
 END;
 --> statement-breakpoint
--- 額は、増えた分を足す（新しい Worker が同じ人に足した分を、古い値で上書きしない）
+-- 古い行で変わった列だけを写し、額は増えた分を足す（新しい Worker や管理画面が同じ人に書いた分を、古い値で上書きしない）
 CREATE TRIGGER `codes_update_to_user` AFTER UPDATE ON `codes` BEGIN
 	UPDATE `user` SET
-		"revoked" = NEW."revoked",
-		"daily_limit_usd" = NEW."daily_limit_usd",
-		"seen_day" = NEW."seen_day",
-		"app_version" = NEW."app_version",
+		"revoked" = CASE WHEN NEW."revoked" IS NOT OLD."revoked" THEN NEW."revoked" ELSE "revoked" END,
+		"daily_limit_usd" = CASE WHEN NEW."daily_limit_usd" IS NOT OLD."daily_limit_usd" THEN NEW."daily_limit_usd" ELSE "daily_limit_usd" END,
+		"seen_day" = CASE WHEN NEW."seen_day" IS NOT OLD."seen_day" THEN NEW."seen_day" ELSE "seen_day" END,
+		"app_version" = CASE WHEN NEW."app_version" IS NOT OLD."app_version" THEN NEW."app_version" ELSE "app_version" END,
 		"day" = NEW."day",
 		"day_usd" = MAX(
 			CASE WHEN "day" IS NEW."day" THEN "day_usd" ELSE 0 END

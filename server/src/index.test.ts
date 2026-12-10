@@ -1203,6 +1203,10 @@ describe("accounts (/auth)", () => {
     expect(await spent()).toMatchObject({ day: "2026-12-11", today: 0.01 });
     await env.DB.prepare("UPDATE codes SET revoked = 1").run();
     expect(await first("SELECT revoked FROM user")).toEqual({ revoked: 1 });
+    // 新しい管理画面が変えた上限は、古い Worker がほかの列を書いても戻らない
+    await env.DB.prepare("UPDATE user SET daily_limit_usd = 2").run();
+    await env.DB.prepare("UPDATE codes SET seen_day = '2026-12-12'").run();
+    expect(await first("SELECT daily_limit_usd AS usd, seen_day AS seen FROM user")).toEqual({ usd: 2, seen: "2026-12-12" });
   });
 
   it("turns away a token it did not sign, and a session that ran out", async () => {
