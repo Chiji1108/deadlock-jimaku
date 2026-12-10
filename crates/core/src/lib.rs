@@ -23,6 +23,7 @@ pub mod rank;
 pub mod reading;
 pub mod reazon;
 pub mod relay;
+pub mod rpc;
 pub mod runtime;
 pub mod screen;
 pub mod secrets;

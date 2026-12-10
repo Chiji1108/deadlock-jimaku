@@ -33,7 +33,7 @@
 
   async function load() {
     const listed = await api.obsInputs();
-    [inputs, problem] = Array.isArray(listed) ? [listed, undefined] : [[], listed];
+    [inputs, problem] = "Ok" in listed ? [listed.Ok, undefined] : [[], listed.Err];
   }
 
   // OBS から読むことにしたときと、ポートを変えたときに、ソースの一覧を取り直す（ほかの設定を変えたときは取り直さない）

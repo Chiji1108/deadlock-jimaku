@@ -56,7 +56,7 @@
     const controller = new AbortController();
     request = { lang: want, controller };
     api
-      .rankSample(want, chosen ?? "standard", controller.signal)
+      .rankSample({ lang: want, sample: chosen ?? "standard" }, controller.signal)
       .then((s) => {
         sample = s;
         sampleLang = want;

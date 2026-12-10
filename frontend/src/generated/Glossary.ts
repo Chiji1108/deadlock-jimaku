@@ -2,7 +2,7 @@
 import type { Entity } from "./Entity";
 
 /**
- * 用語辞書（DESIGN.md 8.3）。`GET /api/glossary` で配信する。
+ * 用語辞書（DESIGN.md 8.3）。`/api/rpc/glossary` で配信する。
  */
 export type Glossary = { clientVersion: number, 
 /**

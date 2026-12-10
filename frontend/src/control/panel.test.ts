@@ -354,7 +354,7 @@ test("ベータのコードが要るモードは、同意してからコード�
   const fresh = freshPanel();
   fresh.view = { settings: { engines: CHROME }, keys: betaKeys("missing") } as never;
   const update = vi.spyOn(fresh, "update").mockResolvedValue(true);
-  const join = vi.spyOn(api, "joinBeta").mockResolvedValue({ state: "active" } as never);
+  const join = vi.spyOn(api, "joinBeta").mockResolvedValue({ Ok: { state: "active" } });
   await fresh.chooseMode(BETA);
   expect(fresh.betaOffer).toEqual(BETA);
   expect(join).not.toHaveBeenCalled();
@@ -369,7 +369,7 @@ test("ベータのコードをもらえなければ、モードを変えない",
   const fresh = freshPanel();
   fresh.view = { settings: { engines: CHROME }, keys: betaKeys("missing") } as never;
   const update = vi.spyOn(fresh, "update").mockResolvedValue(true);
-  vi.spyOn(api, "joinBeta").mockResolvedValue({ error: "closed" } as never);
+  vi.spyOn(api, "joinBeta").mockResolvedValue({ Err: { error: "closed" } });
   await fresh.chooseMode(BETA);
   expect(await fresh.acceptBeta()).toBe(false);
   expect(update).not.toHaveBeenCalled();

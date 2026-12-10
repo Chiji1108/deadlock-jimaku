@@ -27,7 +27,7 @@ mime_guess = "2.0.5"
 reqwest = { version = "0.13.5", features = ["json", "gzip", "multipart"] }
 rubato = "5.0.1"
 rust-embed = "8.13.0"
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 sha2 = "0.11.1"
 # 読みの辞書（`dictionary/`）を読む。学習の機能（`train`）は、辞書を組み立てる例だけが使う

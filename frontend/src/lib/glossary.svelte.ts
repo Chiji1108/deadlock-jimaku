@@ -1,5 +1,6 @@
 import type { Entity } from "../generated/Entity";
 import type { Glossary } from "../generated/Glossary";
+import { api } from "./api";
 
 let current = $state<Glossary | undefined>();
 let latestRequest = 0;
@@ -50,10 +51,9 @@ export function setGlossary(next: Glossary) {
 export async function loadGlossary() {
   const request = ++latestRequest;
   try {
-    const res = await fetch("/api/glossary");
-    if (!res.ok) return;
-    const next = (await res.json()) as Glossary;
-    if (request === latestRequest) current = next;
+    // 起動直後で、core がまだ辞書を作っていれば null
+    const next = await api.glossary();
+    if (next && request === latestRequest) current = next;
   } catch (e) {
     console.warn("failed to load glossary", e);
   }

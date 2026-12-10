@@ -101,7 +101,7 @@ pub struct Segment {
 #[ts(export)]
 pub enum Topic {
     Subtitle,
-    /// 辞書が作り直されたことの通知。オーバーレイは `/api/glossary` を取り直す
+    /// 辞書が作り直されたことの通知。オーバーレイは `/api/rpc/glossary` を取り直す
     Glossary,
     Rank,
     /// 字幕の処理の状態（操作パネル用）
@@ -510,7 +510,7 @@ impl ServerMsg {
     }
 }
 
-/// 用語辞書（DESIGN.md 8.3）。`GET /api/glossary` で配信する。
+/// 用語辞書（DESIGN.md 8.3）。`/api/rpc/glossary` で配信する。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
