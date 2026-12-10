@@ -125,8 +125,18 @@
 
   const status = $derived(panel.status);
   /** 「日本語 → 英語、ロシア語」。翻訳先がなければ、話す言語だけ */
-  const languages = (name: (code: string) => string) =>
-    [name(s!.micLanguage), s!.translateTo.map(name).join("、")].filter(Boolean).join(" → ");
+  const languages = $derived(
+    s &&
+      [panel.label(s.micLanguage), s.translateTo.map(panel.label).join("、")]
+        .filter(Boolean)
+        .join(" → "),
+  );
+  /** 狭いときの形。翻訳先は 1 つ目だけ出し、残りは数にする（「日本語 → 英語 ほか 1」） */
+  const languagesShort = $derived.by(() => {
+    if (!s || s.translateTo.length < 2) return languages;
+    const [first, ...rest] = s.translateTo;
+    return `${panel.label(s.micLanguage)} → ${panel.label(first!)} ほか ${rest.length}`;
+  });
 </script>
 
 <ModeWatcher />
@@ -141,35 +151,34 @@
       <div class="flex min-w-40 flex-1 flex-col gap-0.5">
         <p class="flex items-center gap-2 text-sm font-medium">
           <span class="size-2 shrink-0 rounded-full {STATUS_DOTS[status.tone]}"></span>
-          <span class="shrink-0">{status.label}</span>
-          <!-- 何語から何語へ訳すか。言語を選ぶ所（「字幕」）と、その結果が出る所（「プロフィール」「用語」の名前の欄）が別のタブなので、いつも見える所に出す。
-               狭いときは言語のコードにする（名前だと、翻訳先が多いと入りきらない） -->
-          {#if s}
+          {status.label}
+        </p>
+        <!-- 2 行目に、何語から何語へ訳すかと、今回の料金を並べる（狭いときは、料金が次の行に回る） -->
+        <div class="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+          <!-- 言語を選ぶ所（「字幕」）と、その結果が出る所（「プロフィール」「用語」の名前の欄）が別のタブなので、いつも見える所に出す。
+               狭いときは、翻訳先の 2 つ目からを数にする（全部の名前は入りきらない） -->
+          {#if languages}
             <button
-              class="min-w-0 truncate font-normal text-muted-foreground hover:text-foreground hover:underline"
-              aria-label="話す言語と翻訳先: {languages(panel.label)}（「字幕」のタブで選ぶ）"
+              class="min-w-0 truncate hover:text-foreground hover:underline"
+              aria-label="話す言語と翻訳先: {languages}（「字幕」のタブで選ぶ）"
               onclick={() => (panel.tab = "display")}
             >
-              <span class="sm:hidden">{languages((code) => code.toUpperCase())}</span>
-              <span class="max-sm:hidden">{languages(panel.label)}</span>
+              <span class="sm:hidden">{languagesShort}</span>
+              <span class="max-sm:hidden">{languages}</span>
             </button>
           {/if}
-        </p>
-        <!-- 自分で払う分があるときだけ出す（無料のモードや、コードで使うだけなら、増えていく額を見せない）。使用量が届く前も行の高さを取っておく（届いたときに帯の高さが変わらないように） -->
-        {#if s && panel.pays}
-          <p class="h-4 text-xs text-muted-foreground tabular-nums">
-            {#if panel.server === "open" && panel.usage}
-              <button
-                class="hover:text-foreground hover:underline"
-                onclick={() => panel.show("keys", "usage")}
-              >
-                起動してからの料金 {usd(total(panel.usage.session))}{unpriced(panel.usage.session)
-                  ? " ＋α"
-                  : ""}
-              </button>
-            {/if}
-          </p>
-        {/if}
+          <!-- 料金は、自分で払う分があるときだけ出す（無料のモードや、コードで使うだけなら、増えていく額を見せない） -->
+          {#if s && panel.pays && panel.server === "open" && panel.usage}
+            <button
+              class="tabular-nums hover:text-foreground hover:underline"
+              onclick={() => panel.show("keys", "usage")}
+            >
+              起動してからの料金 {usd(total(panel.usage.session))}{unpriced(panel.usage.session)
+                ? " ＋α"
+                : ""}
+            </button>
+          {/if}
+        </div>
       </div>
       <!-- 設定は変えたらすぐ保存する。保存できたことを、少しの間だけ出す -->
       {#if panel.now - panel.savedAt < 2000}
