@@ -1,6 +1,5 @@
 <script lang="ts">
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
-  import XIcon from "@lucide/svelte/icons/x";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import DownloadIcon from "@lucide/svelte/icons/download";
   import UploadIcon from "@lucide/svelte/icons/upload";
@@ -9,8 +8,6 @@
   // 入れた名前は、ヒーローの名前と同じように、字幕で強調してアイコンを付け、翻訳ではその言語の名前にする（DESIGN.md 9.12）。
   // この PC にだけ保存する。変えたらすぐ保存する
   import Help from "../parts/Help.svelte";
-  import ImageIcon from "@lucide/svelte/icons/image";
-  import LinkIcon from "@lucide/svelte/icons/link";
   import TrashIcon from "@lucide/svelte/icons/trash-2";
   import UserIcon from "@lucide/svelte/icons/user";
   import { toast } from "svelte-sonner";
@@ -27,6 +24,7 @@
   import { api } from "../../lib/api";
   import { entityName, glossary, loadGlossary } from "../../lib/glossary.svelte";
   import OverlayPage from "../parts/OverlayPage.svelte";
+  import PersonIcon from "../parts/PersonIcon.svelte";
   import { panel } from "../panel.svelte";
 
   const MAX_PEOPLE = 50;
@@ -83,8 +81,6 @@
 
   /** 足すときの名前（自分、ほかの人） */
   let adding = $state({ me: "", other: "" });
-  /** チャンネルの URL（人ごと） */
-  let urls = $state<Record<string, string>>({});
   /** アイコンを取っている人 */
   let fetching = $state<string>();
 
@@ -161,13 +157,6 @@
       toast.error("読み込めませんでした", { description: String(e) });
     }
   }
-
-  function pick(person: Person, event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = "";
-    if (file) void setIcon(person, () => api.savePersonIcon(file));
-  }
 </script>
 
 {#snippet editor(person: Person)}
@@ -176,54 +165,17 @@
     class="flex flex-col gap-4 px-4 pt-1 pb-4"
     transition:slide={{ duration: 150 }}
   >
-    <div class="flex flex-wrap items-start gap-4">
-      <div
-        class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
-      >
-        {#if person.icon}
-          <img class="size-full object-cover" src="/people/{person.icon}" alt="" />
-        {:else}
-          <UserIcon class="size-7 text-muted-foreground" />
-        {/if}
-      </div>
-      <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <div class="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={fetching === person.id}
-            onclick={(e) =>
-              (e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click()}
-          >
-            <ImageIcon />画像を選ぶ
-          </Button>
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            class="hidden"
-            onchange={(e) => pick(person, e)}
-          />
-          {#if person.me && s.rankAccount}
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={fetching === person.id}
-              onclick={() => setIcon(person, () => api.fetchPersonIcon({ steam: true }))}
-            >
-              Steam のアイコンを使う
-            </Button>
-          {/if}
-          {#if person.icon}
-            <Button
-              variant="ghost"
-              size="sm"
-              onclick={() => change(person.id, { icon: undefined })}
-            >
-              <XIcon />アイコンを外す
-            </Button>
-          {/if}
-        </div>
-      </div>
+    <div class="flex items-start justify-between gap-4">
+      <PersonIcon
+        icon={person.icon}
+        busy={fetching === person.id}
+        onfile={(file) => setIcon(person, () => api.savePersonIcon(file))}
+        onurl={(url) => setIcon(person, () => api.fetchPersonIcon({ url }))}
+        onsteam={person.me && s.rankAccount
+          ? () => setIcon(person, () => api.fetchPersonIcon({ steam: true }))
+          : undefined}
+        onremove={() => change(person.id, { icon: undefined })}
+      />
       <Button
         variant="ghost"
         size="icon"
@@ -233,29 +185,6 @@
         <TrashIcon />
       </Button>
     </div>
-    <!-- 幅いっぱいに取る（アイコンの横に置くと、狭いときに入力欄がつぶれる） -->
-    <form
-      class="flex flex-wrap gap-2"
-      onsubmit={(e) => {
-        e.preventDefault();
-        const url = urls[person.id]?.trim();
-        if (url) void setIcon(person, () => api.fetchPersonIcon({ url }));
-      }}
-    >
-      <Input
-        class="min-w-48 flex-1"
-        placeholder="Twitch か YouTube のチャンネルの URL"
-        bind:value={urls[person.id]}
-      />
-      <Button
-        type="submit"
-        variant="outline"
-        size="sm"
-        disabled={fetching === person.id || !urls[person.id]?.trim()}
-      >
-        <LinkIcon />アイコンを取る
-      </Button>
-    </form>
     <div class="grid gap-3 sm:grid-cols-2">
       {#each languages as lang (lang)}
         <Field.Field>
