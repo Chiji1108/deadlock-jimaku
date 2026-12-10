@@ -1,5 +1,5 @@
 //! 字幕の統計。字幕を始めてから止めるまでを 1 回として、確定した字幕から、喋った量と、
-//! 呼んだヒーロー・アイテム・スキルの回数を数える。文そのものは残さず、数だけを `stats.db`（SQLite）に書く。
+//! 呼んだヒーロー・アイテム・スキルの回数を数える。文そのものは残さず、数だけを `data.db`（[`crate::db`]）に書く。
 //! 字幕ごとにも、話し始めた時刻・言語・数を 1 行残す（回の中の流れや、日付をまたいだ回を後から分けるため）。
 //! 今週・今月・ぜんぶの合計は、見せるときに回ごとの数を足して出す（期間ごとの数は持たない）。
 
@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 use ts_rs::TS;
 
+use crate::db;
 use crate::now_ms;
 use crate::types::{Segment, Token};
 
@@ -19,8 +20,8 @@ use crate::types::{Segment, Token};
 const COUNTED: &[&str] = &["hero:", "item:", "ability:"];
 /// 画面に出す回の数（DB には全部残す）
 pub const RECENT: u32 = 50;
-/// テーブルの形を変えたら上げて、`migrate` に足す
-const SCHEMA: i32 = 1;
+/// 0.14 までの保存先。あれば 1 回だけ読んで `data.db` に移す（[`Tally::open`]）
+const OLD_FILE: &str = "stats.db";
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -45,8 +46,8 @@ pub struct Totals {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Session {
-    #[ts(type = "number")]
-    pub id: i64,
+    /// 乱数（PC の間で合わせても重ならない）
+    pub id: String,
     /// 字幕を始めた時刻（epoch ms）
     #[ts(type = "number")]
     pub started_at: u64,
@@ -123,27 +124,39 @@ struct Db {
     /// 字幕を出している
     running: bool,
     /// 数えている回。止めたあとに仕上がった字幕も、この回に数える
-    current: Option<i64>,
+    current: Option<String>,
     /// 始めたが、まだ字幕が確定していない回の、始めた時刻（字幕のない回は残さない）
     started_at: Option<u64>,
 }
 
-impl Tally {
-    /// `path` を開けなければ、メモリの中だけで数える（壊れていても止めない）
-    pub fn open(path: &Path) -> Self {
-        // 初めて起動したときは、データの置き場所がまだない（設定を保存するまで作られない）
-        if let Some(dir) = path.parent()
-            && let Err(e) = std::fs::create_dir_all(dir)
-        {
-            tracing::warn!("cannot create {}: {e:#}", dir.display());
+/// 0.14 までの統計があれば移す。移したファイルは、名前を変えて残す
+fn move_old(conn: &mut Connection, old: &Path) {
+    if !old.exists() {
+        return;
+    }
+    match db::import_stats(conn, old) {
+        Ok(()) => {
+            if let Err(e) = std::fs::rename(old, old.with_extension("db.migrated")) {
+                tracing::warn!("cannot rename {}: {e}", old.display());
+            }
         }
-        let conn = Connection::open(path)
-            .and_then(migrate)
-            .unwrap_or_else(|e| {
-                tracing::warn!("cannot open {}: {e:#}; stats are not saved", path.display());
-                migrate(Connection::open_in_memory().expect("in-memory sqlite"))
-                    .expect("in-memory schema")
-            });
+        Err(e) => tracing::warn!("cannot move {}: {e:#}", old.display()),
+    }
+}
+
+impl Tally {
+    /// `data.db` を開けなければ、メモリの中だけで数える（壊れていても止めない）
+    pub fn open(data_dir: &Path) -> Self {
+        let conn = match db::open(data_dir) {
+            Ok(mut conn) => {
+                move_old(&mut conn, &data_dir.join(OLD_FILE));
+                conn
+            }
+            Err(e) => {
+                tracing::warn!("cannot open the database: {e:#}; stats are not saved");
+                db::in_memory()
+            }
+        };
         let db = Db {
             conn,
             running: false,
@@ -170,7 +183,7 @@ impl Tally {
             db.started_at = Some(now);
         } else {
             db.started_at = None;
-            if let Some(id) = db.current
+            if let Some(id) = &db.current
                 && let Err(e) = db.conn.execute(
                     "UPDATE sessions SET ended_at = ?1 WHERE id = ?2",
                     params![now, id],
@@ -210,7 +223,7 @@ impl Tally {
 
     /// 回を消す（`None` ならすべて）。名前と字幕ごとの行も一緒に消える。
     /// 字幕を出している回を消したら、続きは新しい回として数える
-    pub fn forget(&self, session: Option<i64>) -> rusqlite::Result<()> {
+    pub fn forget(&self, session: Option<&str>) -> rusqlite::Result<()> {
         let mut db = self.db.lock().unwrap();
         match session {
             Some(id) => db
@@ -218,10 +231,7 @@ impl Tally {
                 .execute("DELETE FROM sessions WHERE id = ?1", params![id])?,
             None => db.conn.execute("DELETE FROM sessions", [])?,
         };
-        if db
-            .current
-            .is_some_and(|current| session.is_none_or(|id| id == current))
-        {
+        if (db.current.as_deref()).is_some_and(|current| session.is_none_or(|id| id == current)) {
             db.current = None;
             db.started_at = db.running.then(now_ms);
         }
@@ -270,15 +280,16 @@ impl Db {
     ) -> rusqlite::Result<()> {
         let now = now_ms();
         let tx = self.conn.transaction()?;
-        let id = match self.current {
-            Some(id) => id,
+        let id = match &self.current {
+            Some(id) => id.clone(),
             None => {
                 let started_at = self.started_at.unwrap_or(now);
-                tx.execute(
-                    "INSERT INTO sessions (started_at, ended_at) VALUES (?1, ?1)",
+                tx.query_row(
+                    "INSERT INTO sessions (id, started_at, ended_at)
+                     VALUES (lower(hex(randomblob(16))), ?1, ?1) RETURNING id",
                     params![started_at],
-                )?;
-                tx.last_insert_rowid()
+                    |row| row.get::<_, String>(0),
+                )?
             }
         };
         tx.execute(
@@ -306,19 +317,20 @@ impl Db {
 
     /// 新しい順に `limit` 回
     fn recent(&self, limit: u32) -> rusqlite::Result<Vec<Session>> {
-        let live = self.current.filter(|_| self.running);
+        let live = self.current.as_deref().filter(|_| self.running);
+        // 同じ時刻に始めた回は、足した順
         let mut recent = self.conn.prepare_cached(
             "SELECT id, started_at, ended_at, utterances, characters, words
-             FROM sessions ORDER BY started_at DESC, id DESC LIMIT ?1",
+             FROM sessions ORDER BY started_at DESC, rowid DESC LIMIT ?1",
         )?;
         let mut sessions: Vec<Session> = recent
             .query_map(params![limit], |row| {
-                let id = row.get(0)?;
+                let id: String = row.get(0)?;
                 Ok(Session {
+                    live: live == Some(id.as_str()),
                     id,
                     started_at: row.get(1)?,
                     ended_at: row.get(2)?,
-                    live: live == Some(id),
                     totals: Totals {
                         utterances: row.get(3)?,
                         characters: row.get(4)?,
@@ -451,48 +463,6 @@ impl Db {
     }
 }
 
-fn migrate(conn: Connection) -> rusqlite::Result<Connection> {
-    conn.pragma_update(None, "journal_mode", "WAL")?;
-    // WAL なら、落ちても壊れない。書くたびにディスクを待たない
-    conn.pragma_update(None, "synchronous", "NORMAL")?;
-    conn.pragma_update(None, "foreign_keys", true)?;
-    let version: i32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version < 1 {
-        conn.execute_batch(
-            "CREATE TABLE sessions (
-                -- 消した回の id を使い回さない（消すのを確かめている間に、新しい回が同じ id にならないように）
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                started_at INTEGER NOT NULL,
-                ended_at INTEGER NOT NULL,
-                utterances INTEGER NOT NULL DEFAULT 0,
-                characters INTEGER NOT NULL DEFAULT 0,
-                words INTEGER NOT NULL DEFAULT 0
-            );
-            CREATE INDEX sessions_started_at ON sessions (started_at);
-            CREATE TABLE session_names (
-                session_id INTEGER NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
-                ref TEXT NOT NULL,
-                count INTEGER NOT NULL,
-                PRIMARY KEY (session_id, ref)
-            );
-            -- 確定した字幕ごとに 1 行。started_at は話し始めた時刻（epoch ms）
-            CREATE TABLE utterances (
-                session_id INTEGER NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
-                started_at INTEGER NOT NULL,
-                lang TEXT NOT NULL,
-                characters INTEGER NOT NULL,
-                words INTEGER NOT NULL
-            );
-            CREATE INDEX utterances_session_id ON utterances (session_id, started_at);",
-        )?;
-    }
-    // 新しい版で作った DB を古い版で開いても、版の印は戻さない（戻すと、また新しい版で移し直して失敗する）
-    if version < SCHEMA {
-        conn.pragma_update(None, "user_version", SCHEMA)?;
-    }
-    Ok(conn)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -543,7 +513,7 @@ mod tests {
     #[test]
     fn counts_speech_and_game_names_but_not_people() {
         let dir = tempfile::tempdir().unwrap();
-        let tally = Tally::open(&dir.path().join("stats.db"));
+        let tally = Tally::open(dir.path());
         tally.set_running(true);
         tally.count(&haze());
         let view = tally.view();
@@ -572,7 +542,7 @@ mod tests {
         assert_eq!((day.utterances, day.characters), (1, 13));
         // 字幕ごとの行も残る（話し始めた時刻と言語）
         let db = tally.db.lock().unwrap();
-        let row: (i64, u64, String, u64, u64) = db
+        let row: (String, u64, String, u64, u64) = db
             .conn
             .query_row(
                 "SELECT session_id, started_at, lang, characters, words FROM utterances",
@@ -580,19 +550,19 @@ mod tests {
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
             )
             .unwrap();
-        assert_eq!(row, (session.id, 1, "ja".to_owned(), 13, 3));
+        assert_eq!(row, (session.id.clone(), 1, "ja".to_owned(), 13, 3));
     }
 
     #[test]
     fn forgetting_removes_a_session_with_its_rows_and_keeps_counting() {
         let dir = tempfile::tempdir().unwrap();
-        let tally = Tally::open(&dir.path().join("stats.db"));
+        let tally = Tally::open(dir.path());
         tally.set_running(true);
         tally.count(&haze());
         tally.set_running(false);
         tally.set_running(true);
         tally.count(&haze());
-        let ids: Vec<i64> = tally.view().sessions.iter().map(|s| s.id).collect();
+        let ids: Vec<String> = (tally.view().sessions.iter().map(|s| s.id.clone())).collect();
         let [live, old] = ids.as_slice() else {
             panic!("two sessions: {ids:?}");
         };
@@ -608,23 +578,23 @@ mod tests {
         };
 
         // 出している回を消しても、続きは新しい回として数える。消した回の id は使い回さない
-        tally.forget(Some(*live)).unwrap();
+        tally.forget(Some(live)).unwrap();
         let view = tally.view();
         assert_eq!(
-            view.sessions.iter().map(|s| s.id).collect::<Vec<_>>(),
-            [*old]
+            view.sessions.iter().map(|s| &s.id).collect::<Vec<_>>(),
+            [old]
         );
         assert_eq!(view.all.totals.utterances, 1);
         assert_eq!(rows(&tally), (2, 1));
         tally.count(&haze());
-        let ids: Vec<i64> = tally.view().sessions.iter().map(|s| s.id).collect();
+        let ids: Vec<String> = (tally.view().sessions.iter().map(|s| s.id.clone())).collect();
         let [new, _] = ids.as_slice() else {
             panic!("two sessions: {ids:?}");
         };
-        assert!(*new > *live);
+        assert!(new != live && new != old);
         assert!(tally.view().sessions[0].live);
 
-        tally.forget(Some(*old)).unwrap();
+        tally.forget(Some(old)).unwrap();
         assert_eq!(rows(&tally), (2, 1));
 
         tally.forget(None).unwrap();
@@ -637,7 +607,7 @@ mod tests {
     #[test]
     fn older_sessions_are_read_on_request() {
         let dir = tempfile::tempdir().unwrap();
-        let tally = Tally::open(&dir.path().join("stats.db"));
+        let tally = Tally::open(dir.path());
         for _ in 0..RECENT + 3 {
             tally.set_running(true);
             tally.count(&haze());
@@ -648,14 +618,14 @@ mod tests {
         let more = tally.sessions(RECENT + 10).unwrap();
         assert_eq!(more.len(), RECENT as usize + 3);
         assert_eq!(more[..RECENT as usize], view.sessions);
-        assert!(more.windows(2).all(|w| w[0].id > w[1].id));
+        assert!(more.windows(2).all(|w| w[0].started_at >= w[1].started_at));
         assert_eq!(more.last().unwrap().totals.names.len(), 2);
     }
 
     #[test]
     fn each_start_is_a_new_session_and_empty_ones_are_not_kept() {
         let dir = tempfile::tempdir().unwrap();
-        let tally = Tally::open(&dir.path().join("stats.db"));
+        let tally = Tally::open(dir.path());
         tally.set_running(true);
         tally.count(&haze());
         tally.set_running(false);
@@ -688,7 +658,7 @@ mod tests {
     fn sessions_survive_restart() {
         let dir = tempfile::tempdir().unwrap();
         // 初めて起動したときは、データの置き場所がまだない
-        let path = dir.path().join("first-run").join("stats.db");
+        let path = dir.path().join("first-run");
         let tally = Tally::open(&path);
         tally.set_running(true);
         tally.count(&haze());
@@ -700,9 +670,65 @@ mod tests {
     }
 
     #[test]
+    fn the_stats_of_0_14_are_moved_into_the_database_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join(OLD_FILE);
+        let conn = Connection::open(&old).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL,
+                ended_at INTEGER NOT NULL, utterances INTEGER NOT NULL DEFAULT 0,
+                characters INTEGER NOT NULL DEFAULT 0, words INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE session_names (
+                session_id INTEGER NOT NULL, ref TEXT NOT NULL, count INTEGER NOT NULL,
+                PRIMARY KEY (session_id, ref)
+            );
+            CREATE TABLE utterances (
+                session_id INTEGER NOT NULL, started_at INTEGER NOT NULL, lang TEXT NOT NULL,
+                characters INTEGER NOT NULL, words INTEGER NOT NULL
+            );
+            INSERT INTO sessions VALUES (1, 1000, 5000, 2, 20, 6), (7, 9000, 9500, 1, 4, 1);
+            INSERT INTO session_names VALUES (1, 'hero:13', 3), (7, 'item:9', 1);
+            INSERT INTO utterances VALUES (1, 1000, 'ja', 12, 4), (1, 3000, 'ja', 8, 2),
+                (7, 9000, 'en', 4, 1);",
+        )
+        .unwrap();
+        drop(conn);
+
+        let tally = Tally::open(dir.path());
+        let view = tally.view();
+        let [new, first] = view.sessions.as_slice() else {
+            panic!("two sessions: {view:?}");
+        };
+        // id は連番から乱数に替わる。数と名前は、回についたまま
+        assert_eq!(first.id.len(), 32);
+        assert_ne!(first.id, new.id);
+        assert_eq!((first.started_at, first.ended_at), (1000, 5000));
+        assert_eq!(first.totals.utterances, 2);
+        assert_eq!(first.totals.names, BTreeMap::from([("hero:13".into(), 3)]));
+        assert_eq!(new.totals.names, BTreeMap::from([("item:9".into(), 1)]));
+        let rows = |id: &str| -> u64 {
+            let db = tally.db.lock().unwrap();
+            let count = "SELECT COUNT(*) FROM utterances WHERE session_id = ?1";
+            db.conn.query_row(count, params![id], |r| r.get(0)).unwrap()
+        };
+        assert_eq!((rows(&first.id), rows(&new.id)), (2, 1));
+        drop(tally);
+
+        // ファイルは名前を変えて残す。開き直しても、もう一度は移さない
+        assert!(!old.exists());
+        assert!(dir.path().join("stats.db.migrated").exists());
+        assert_eq!(Tally::open(dir.path()).view().sessions.len(), 2);
+        // 名前を変えられずに残っていても、同じ回は増えない
+        std::fs::rename(dir.path().join("stats.db.migrated"), &old).unwrap();
+        assert_eq!(Tally::open(dir.path()).view().sessions.len(), 2);
+    }
+
+    #[test]
     fn time_is_split_into_hours() {
         let dir = tempfile::tempdir().unwrap();
-        let tally = Tally::open(&dir.path().join("stats.db"));
+        let tally = Tally::open(dir.path());
         const HOUR: u64 = 3_600_000;
         // 3 時間前の、ある時の 30 分から 90 分（その時に 30 分、次の時に 60 分）
         let start = (now_ms() / HOUR - 3) * HOUR + HOUR / 2;
@@ -712,7 +738,7 @@ mod tests {
             .unwrap()
             .conn
             .execute(
-                "INSERT INTO sessions (started_at, ended_at, utterances) VALUES (?1, ?2, 1)",
+                "INSERT INTO sessions (id, started_at, ended_at, utterances) VALUES ('a', ?1, ?2, 1)",
                 params![start, start + HOUR * 3 / 2],
             )
             .unwrap();

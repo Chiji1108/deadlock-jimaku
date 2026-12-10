@@ -384,7 +384,7 @@ class Panel {
     this.send({ type: "stats", sessions: this.statsSessions });
   }
 
-  forgetSession = (id: number) =>
+  forgetSession = (id: string) =>
     this.run(async () => {
       await api.forgetSession(id);
       toast.success("回を削除しました");

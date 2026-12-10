@@ -3,7 +3,11 @@
 /**
  * 字幕を始めてから止めるまでの 1 回
  */
-export type Session = { id: number, 
+export type Session = { 
+/**
+ * 乱数（PC の間で合わせても重ならない）
+ */
+id: string, 
 /**
  * 字幕を始めた時刻（epoch ms）
  */

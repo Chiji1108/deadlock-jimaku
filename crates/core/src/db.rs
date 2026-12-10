@@ -1,4 +1,5 @@
-//! 手元のデータ（`{データディレクトリ}/data.db`。SQLite）。設定、人の辞書、自分の用語を行で持つ（DESIGN.md 5 章）。
+//! 手元のデータ（`{データディレクトリ}/data.db`。SQLite）。設定、人の辞書、自分の用語（DESIGN.md 5 章）と、
+//! 統計（[`crate::stats`]）を持つ。
 //!
 //! 設定は項目ごとに 1 行、人と用語は 1 件ごとに 1 行。値は JSON のまま入れる（項目を足すたびに表を変えない）。
 //! 行に分けるのは、PC の間で同期するとき（計画。DESIGN.md 5 章）に、やりとりする単位と保存する単位を同じにするため。
@@ -13,25 +14,73 @@ pub const FILE: &str = "data.db";
 /// 1 件ごとに行にする項目（設定の JSON では配列）。行の `id` は、中身の `id`
 const LISTS: [&str; 2] = ["people", "words"];
 
+/// テーブルの形を変えたら上げて、`migrate` に足す
+const SCHEMA: i32 = 1;
+
 pub fn open(data_dir: &Path) -> anyhow::Result<Connection> {
     std::fs::create_dir_all(data_dir)?;
-    let conn = Connection::open(data_dir.join(FILE))?;
-    conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS settings (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        ) STRICT;
-        CREATE TABLE IF NOT EXISTS people (
-            id TEXT PRIMARY KEY,
-            position INTEGER NOT NULL,
-            value TEXT NOT NULL
-        ) STRICT;
-        CREATE TABLE IF NOT EXISTS words (
-            id TEXT PRIMARY KEY,
-            position INTEGER NOT NULL,
-            value TEXT NOT NULL
-        ) STRICT;",
-    )?;
+    Ok(migrate(Connection::open(data_dir.join(FILE))?)?)
+}
+
+/// メモリの中だけのデータベース（ファイルを開けないときも、統計を数え続ける）
+pub fn in_memory() -> Connection {
+    migrate(Connection::open_in_memory().expect("in-memory sqlite")).expect("in-memory schema")
+}
+
+fn migrate(conn: Connection) -> rusqlite::Result<Connection> {
+    conn.pragma_update(None, "journal_mode", "WAL")?;
+    // WAL なら、落ちても壊れない。書くたびにディスクを待たない
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
+    conn.pragma_update(None, "foreign_keys", true)?;
+    let version: i32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    if version < 1 {
+        // 設定の表だけを先に作った開発中の版があるので、あるものは作らない
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            ) STRICT;
+            CREATE TABLE IF NOT EXISTS people (
+                id TEXT PRIMARY KEY,
+                position INTEGER NOT NULL,
+                value TEXT NOT NULL
+            ) STRICT;
+            CREATE TABLE IF NOT EXISTS words (
+                id TEXT PRIMARY KEY,
+                position INTEGER NOT NULL,
+                value TEXT NOT NULL
+            ) STRICT;
+            -- 字幕を始めてから止めるまでの 1 回。id は乱数（PC の間で合わせても重ならない）
+            CREATE TABLE IF NOT EXISTS sessions (
+                id TEXT PRIMARY KEY,
+                started_at INTEGER NOT NULL,
+                ended_at INTEGER NOT NULL,
+                utterances INTEGER NOT NULL DEFAULT 0,
+                characters INTEGER NOT NULL DEFAULT 0,
+                words INTEGER NOT NULL DEFAULT 0
+            ) STRICT;
+            CREATE INDEX IF NOT EXISTS sessions_started_at ON sessions (started_at);
+            CREATE TABLE IF NOT EXISTS session_names (
+                session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+                ref TEXT NOT NULL,
+                count INTEGER NOT NULL,
+                PRIMARY KEY (session_id, ref)
+            ) STRICT;
+            -- 確定した字幕ごとに 1 行。started_at は話し始めた時刻（epoch ms）
+            CREATE TABLE IF NOT EXISTS utterances (
+                session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+                started_at INTEGER NOT NULL,
+                lang TEXT NOT NULL,
+                characters INTEGER NOT NULL,
+                words INTEGER NOT NULL
+            ) STRICT;
+            CREATE INDEX IF NOT EXISTS utterances_session_id ON utterances (session_id, started_at);",
+        )?;
+    }
+    // 新しい版で作った DB を古い版で開いても、版の印は戻さない（戻すと、また新しい版で移し直して失敗する）
+    if version < SCHEMA {
+        conn.pragma_update(None, "user_version", SCHEMA)?;
+    }
     Ok(conn)
 }
 
@@ -71,6 +120,33 @@ pub fn read(conn: &Connection) -> rusqlite::Result<Option<Map<String, Value>>> {
         }
     }
     Ok(Some(doc))
+}
+
+/// 0.14 までの統計（`stats.db`）を移す。回の id は、連番から乱数に替える。全部移せなければ、何も移さない。
+/// 始めた時刻が同じ回がもうあれば移さない（移したあとでファイルの名前を変えられず、もう一度呼ばれても増えない）
+pub fn import_stats(conn: &mut Connection, old: &Path) -> rusqlite::Result<()> {
+    conn.execute("ATTACH DATABASE ?1 AS old", params![old.to_string_lossy()])?;
+    let imported = (|| {
+        let tx = conn.transaction()?;
+        tx.execute_batch(
+            "CREATE TEMP TABLE moved AS
+                SELECT id AS old_id, lower(hex(randomblob(16))) AS id FROM old.sessions
+                WHERE started_at NOT IN (SELECT started_at FROM main.sessions);
+            INSERT INTO sessions (id, started_at, ended_at, utterances, characters, words)
+                SELECT moved.id, started_at, ended_at, utterances, characters, words
+                FROM old.sessions s JOIN moved ON moved.old_id = s.id ORDER BY s.id;
+            INSERT INTO session_names (session_id, ref, count)
+                SELECT moved.id, ref, count FROM old.session_names n
+                JOIN moved ON moved.old_id = n.session_id;
+            INSERT INTO utterances (session_id, started_at, lang, characters, words)
+                SELECT moved.id, started_at, lang, characters, words FROM old.utterances u
+                JOIN moved ON moved.old_id = u.session_id ORDER BY u.rowid;
+            DROP TABLE moved;",
+        )?;
+        tx.commit()
+    })();
+    conn.execute("DETACH DATABASE old", [])?;
+    imported
 }
 
 /// 設定を `doc` の中身に置き換える。途中で失敗したら、前のまま
