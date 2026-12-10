@@ -12,12 +12,13 @@
 
 <Card.Root>
   <Card.Header>
-    <Card.Title>コード（今日よく使った順）</Card.Title>
+    <Card.Title>利用者（今日よく使った順）</Card.Title>
     <Card.Description>
-      アプリが自動でもらうコードです。誰のものかは分かりません。止めたコードは、仕事を頼めなくなります
+      アプリが自動でサインインした匿名の利用者です（0.14
+      までのアプリは、コードをもらいます）。誰なのかは分かりません。止めた利用者は、仕事を頼めなくなります
     </Card.Description>
     <Card.Action class="text-xs text-muted-foreground">
-      今日 {data.summary.codes.activeToday}・全部で {data.summary.codes.total}
+      今日 {data.summary.users.activeToday}・全部で {data.summary.users.total}
     </Card.Action>
   </Card.Header>
   <Card.Content>
@@ -35,23 +36,23 @@
         </Table.Row>
       </Table.Header>
       <Table.Body>
-        {#each data.codes as code (code.id)}
+        {#each data.users as user (user.id)}
           <Table.Row>
-            <Table.Cell>{date(code.createdAt)}</Table.Cell>
-            <Table.Cell>{code.seenDay}</Table.Cell>
-            <Table.Cell>{code.seenDay ? version(code.version) : ""}</Table.Cell>
-            <Table.Cell class="text-right tabular-nums">{usd(code.todayUsd)}</Table.Cell>
-            <Table.Cell class="text-right tabular-nums">{usd(code.monthUsd)}</Table.Cell>
-            <Table.Cell class="text-right tabular-nums">{usd(code.usd)}</Table.Cell>
+            <Table.Cell>{date(user.createdAt)}</Table.Cell>
+            <Table.Cell>{user.seenDay}</Table.Cell>
+            <Table.Cell>{user.seenDay ? version(user.version) : ""}</Table.Cell>
+            <Table.Cell class="text-right tabular-nums">{usd(user.todayUsd)}</Table.Cell>
+            <Table.Cell class="text-right tabular-nums">{usd(user.monthUsd)}</Table.Cell>
+            <Table.Cell class="text-right tabular-nums">{usd(user.usd)}</Table.Cell>
             <Table.Cell
-              >{#if code.revoked}<Badge variant="destructive">停止</Badge>{/if}</Table.Cell
+              >{#if user.revoked}<Badge variant="destructive">停止</Badge>{/if}</Table.Cell
             >
             <Table.Cell class="text-right">
               <form method="POST" action="?/revoked" use:enhance>
-                <input type="hidden" name="id" value={code.id} />
-                <input type="hidden" name="revoked" value={String(!code.revoked)} />
+                <input type="hidden" name="id" value={user.id} />
+                <input type="hidden" name="revoked" value={String(!user.revoked)} />
                 <Button type="submit" variant="outline" size="sm"
-                  >{code.revoked ? "戻す" : "止める"}</Button
+                  >{user.revoked ? "戻す" : "止める"}</Button
                 >
               </form>
             </Table.Cell>
@@ -59,7 +60,7 @@
         {:else}
           <Table.Row>
             <Table.Cell colspan={8} class="py-6 text-center text-muted-foreground"
-              >まだコードがありません</Table.Cell
+              >まだ利用者がいません</Table.Cell
             >
           </Table.Row>
         {/each}

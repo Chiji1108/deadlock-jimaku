@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getPlatformProxy } from "wrangler";
-import { addKey, listCodes, listKeys, listTasks, listWords, removeKey, setCode, setKey, setSettings, setTask, spending, summary, type Vault } from "./admin";
+import { addKey, listUsers, listKeys, listTasks, listWords, removeKey, setUser, setKey, setSettings, setTask, spending, summary, type Vault } from "./admin";
 import { network } from "./beta";
-import { codeByValue, day, open, type Db } from "./db";
+import { userByCode, day, open, type Db } from "./db";
 import { app, type Env } from "./index";
 import { NEW_SHARERS_PER_DAY } from "./v2";
 import { encrypt } from "./secrets";
@@ -24,7 +24,7 @@ let pending: Promise<unknown>[] = [];
 const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException() {}, props: {} };
 
 /** 手元の D1 で API を呼ぶ。後で書く分（waitUntil）も待つ */
-async function call(path: string, init: RequestInit & { token?: string; version?: string } = {}) {
+async function call(path: string, init: RequestInit & { token?: string; version?: "v1" | "v2" | "auth" } = {}) {
   const headers = new Headers(init.headers);
   if (init.token) headers.set("Authorization", `Bearer ${init.token}`);
   const res = await app.request(`/${init.version ?? "v1"}${path}`, { ...init, headers }, env, ctx as never);
@@ -45,6 +45,7 @@ beforeAll(async () => {
   env = {
     DB: proxy.env.DB,
     SHARE_KEY: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))),
+    BETTER_AUTH_SECRET: "test-secret-0123456789abcdef0123456789abcdef",
     CODE_RATE: { limit: rate },
     WORDS_RATE: { limit: rate },
   };
@@ -65,7 +66,7 @@ beforeAll(async () => {
 afterAll(() => proxy.dispose());
 
 beforeEach(async () => {
-  for (const table of ["code_usage", "codes", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {
+  for (const table of ["user_usage", "codes", "session", "user", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   vi.mocked(qwen).mockReset();
@@ -125,11 +126,11 @@ const join = (ip = "203.0.113.1") => call("/beta/codes", { method: "POST", heade
 const joined = async (ip?: string) => ((await (await join(ip)).json()) as { code: string }).code;
 
 describe("beta", () => {
-  const dayUsd = async (code: string) => (await codeByValue(db, code))!.dayUsd;
+  const dayUsd = async (code: string) => (await userByCode(db, code))!.dayUsd;
   /** そのコードが今日使った額を足す */
   const spend = async (code: string, usd: number) => {
-    const { id } = (await codeByValue(db, code))!;
-    await env.DB.prepare("UPDATE codes SET day = ?, day_usd = day_usd + ? WHERE id = ?").bind(day(Date.now()), usd, id).run();
+    const { id } = (await userByCode(db, code))!;
+    await env.DB.prepare("UPDATE user SET day = ?, day_usd = day_usd + ? WHERE id = ?").bind(day(Date.now()), usd, id).run();
   };
 
   const wavPart = { type: "input_audio", input_audio: { data: "data:audio/wav;base64,AAAA" } };
@@ -146,7 +147,7 @@ describe("beta", () => {
     const code = await joined();
     const gift = await call("/gift", { token: code });
     expect(await gift.json()).toEqual({ tasks: ["translate", "decide", "read", "transcribe"], providers: ["qwen", "openrouter"], remaining: 1 });
-    expect((await codeByValue(db, code))!.dailyLimitUsd).toBe(0.5);
+    expect((await userByCode(db, code))!.dailyLimitUsd).toBe(0.5);
     // 0.7 までのギフトコードの口は、もうない
     for (const path of ["/openai/responses", "/xai/stt", "/share/codes"]) {
       expect((await call(path, { method: "POST", token: code, ...json({}) })).status).toBe(404);
@@ -160,7 +161,7 @@ describe("beta", () => {
     await spend(code, 0.5);
     const limited = await call("/gift", { token: code });
     expect([limited.status, await limited.json()]).toEqual([403, { error: "limit" }]);
-    await env.DB.prepare("UPDATE codes SET revoked = 1").run();
+    await env.DB.prepare("UPDATE user SET revoked = 1").run();
     expect(await (await call("/gift", { token: code })).json()).toEqual({ error: "revoked" });
     expect(rate).not.toHaveBeenCalled();
   });
@@ -169,7 +170,7 @@ describe("beta", () => {
     const code = await joined();
     rate.mockResolvedValue({ success: false });
     expect((await transcribe(code)).status).toBe(429);
-    expect(rate).toHaveBeenCalledWith({ key: (await codeByValue(db, code))!.id });
+    expect(rate).toHaveBeenCalledWith({ key: (await userByCode(db, code))!.id });
     rate.mockClear();
     // 知らないコードと、上限に届いたコードは数えない。止まる理由を 429 で隠さない
     await transcribe("nope");
@@ -357,8 +358,8 @@ describe("beta", () => {
 
     it("counts by the length of the audio until Qwen reports, and stops at the daily limit", async () => {
       const code = await joined();
-      const { id } = (await codeByValue(db, code))!;
-      await env.DB.prepare("UPDATE codes SET daily_limit_usd = ? WHERE id = ?").bind(20 * SECOND, id).run();
+      const { id } = (await userByCode(db, code))!;
+      await env.DB.prepare("UPDATE user SET daily_limit_usd = ? WHERE id = ?").bind(20 * SECOND, id).run();
       await connect(code);
       client.message(run());
       client.message(audio(30));
@@ -374,10 +375,10 @@ describe("beta", () => {
 
     it("stops a code that was revoked while it was connected", async () => {
       const code = await joined();
-      const { id } = (await codeByValue(db, code))!;
+      const { id } = (await userByCode(db, code))!;
       await connect(code);
       client.message(run());
-      await env.DB.prepare("UPDATE codes SET revoked = 1 WHERE id = ?").bind(id).run();
+      await env.DB.prepare("UPDATE user SET revoked = 1 WHERE id = ?").bind(id).run();
       // 次の分を足すときに、止められたことが分かる
       client.message(audio(30));
       await settled();
@@ -465,7 +466,7 @@ describe("beta", () => {
 });
 
 describe("tasks (/v2)", () => {
-  const dayUsd = async (code: string) => (await codeByValue(db, code))!.dayUsd;
+  const dayUsd = async (code: string) => (await userByCode(db, code))!.dayUsd;
   const ask = (path: string, code: string, body?: unknown) =>
     call(path, { version: "v2", token: code, ...(body === undefined ? {} : { method: "POST", ...json(body) }) });
   const request = { text: "⟦Haze⟧強い", source: "ja", targets: ["en", "ru"] };
@@ -595,11 +596,11 @@ describe("tasks (/v2)", () => {
     ]) {
       expect(await refused(await translate(code, bad))).toEqual([400, "invalid"]);
     }
-    const { id } = (await codeByValue(db, code))!;
-    await env.DB.prepare("UPDATE codes SET day = ?, day_usd = 0.5 WHERE id = ?").bind(day(Date.now()), id).run();
+    const { id } = (await userByCode(db, code))!;
+    await env.DB.prepare("UPDATE user SET day = ?, day_usd = 0.5 WHERE id = ?").bind(day(Date.now()), id).run();
     expect(await refused(await translate(code))).toEqual([403, "limit"]);
     expect(await refused(await ask("/status", code))).toEqual([403, "limit"]);
-    await env.DB.prepare("UPDATE codes SET revoked = 1 WHERE id = ?").bind(id).run();
+    await env.DB.prepare("UPDATE user SET revoked = 1 WHERE id = ?").bind(id).run();
     expect(await refused(await translate(code))).toEqual([403, "revoked"]);
     expect(chat).not.toHaveBeenCalled();
   });
@@ -897,29 +898,29 @@ describe("admin", () => {
     // 字幕を始めていないコードは数えない
     expect(idle).toBeTruthy();
     // 前に来たきりの版も、最後に来た日と一緒に出す（新しく来た版から）
-    await env.DB.prepare("UPDATE codes SET seen_day = '2026-01-01' WHERE app_version = '0.9.7'").run();
+    await env.DB.prepare("UPDATE user SET seen_day = '2026-01-01' WHERE app_version = '0.9.7'").run();
     const today = day(Date.now());
     const state = await summary(db);
     expect(state.versions).toEqual([
-      { version: "0.10.0-rc.1", codes: 1, lastDay: today, refused: false },
-      { version: null, codes: 1, lastDay: today, refused: false },
-      { version: "0.9.7", codes: 1, lastDay: "2026-01-01", refused: false },
+      { version: "0.10.0-rc.1", users: 1, lastDay: today, refused: false },
+      { version: null, users: 1, lastDay: today, refused: false },
+      { version: "0.9.7", users: 1, lastDay: "2026-01-01", refused: false },
     ]);
     // コードごとにも、版と最後に来た日を出す
-    const listed = await listCodes(db);
+    const listed = await listUsers(db);
     expect(listed.map((c) => [c.version, c.seenDay]).toSorted()).toEqual(
       [["0.10.0-rc.1", today], ["0.9.7", "2026-01-01"], [null, today], [null, null]].toSorted(),
     );
     // 止めたコードは数えない
-    await env.DB.prepare("UPDATE codes SET revoked = 1 WHERE app_version = '0.10.0-rc.1'").run();
+    await env.DB.prepare("UPDATE user SET revoked = 1 WHERE app_version = '0.10.0-rc.1'").run();
     const after = await summary(db);
     expect(after.versions).toEqual([
-      { version: null, codes: 1, lastDay: today, refused: false },
-      { version: "0.9.7", codes: 1, lastDay: "2026-01-01", refused: false },
+      { version: null, users: 1, lastDay: today, refused: false },
+      { version: "0.9.7", users: 1, lastDay: "2026-01-01", refused: false },
     ]);
     // 版の形でないものは、伝えていないのと同じ
     await call("/gift", { token: current, headers: { "User-Agent": "curl/8.0" } });
-    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM codes WHERE app_version IS NULL AND seen_day = ?").bind(day(Date.now())).first<{ n: number }>();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM user WHERE app_version IS NULL AND seen_day = ?").bind(day(Date.now())).first<{ n: number }>();
     expect(row!.n).toBe(2);
   });
 
@@ -931,14 +932,14 @@ describe("admin", () => {
     const state = await summary(db);
     expect(state).toMatchObject({
       closed: false,
-      today: { codes: 1, limitUsd: 5 },
-      codes: { total: 1, activeToday: 1 },
+      today: { users: 1, limitUsd: 5 },
+      users: { total: 1, activeToday: 1 },
     });
     expect(state.today.usd).toBeCloseTo(0.01);
     expect(state.month.usd).toBeCloseTo(0.01);
-    const listed = await listCodes(db);
+    const listed = await listUsers(db);
     expect(listed[0]!.todayUsd).toBeCloseTo(0.01);
-    await setCode(db, listed[0]!.id, true);
+    await setUser(db, listed[0]!.id, true);
     const stopped = await translate(code);
     expect([stopped.status, stopped.headers.get("X-Gift-Refusal")]).toEqual([403, "revoked"]);
   });
@@ -1034,22 +1035,22 @@ describe("admin", () => {
     vi.mocked(openrouter).mockImplementation(async () => answered());
     const limits = async () => {
       const state = await summary(db);
-      return [state.today.limitUsd, state.limits.codeDailyUsd];
+      return [state.today.limitUsd, state.limits.userDailyUsd];
     };
     expect(await limits()).toEqual([5, 0.5]);
     // 読めない値は断り、何も変えない
-    for (const change of [{ dailyUsd: 0 }, { dailyUsd: -1 }, { dailyUsd: NaN }, { dailyUsd: 1001 }, { dailyUsd: 9, codeDailyUsd: 0 }, {}]) {
+    for (const change of [{ dailyUsd: 0 }, { dailyUsd: -1 }, { dailyUsd: NaN }, { dailyUsd: 1001 }, { dailyUsd: 9, userDailyUsd: 0 }, {}]) {
       await expect(setSettings(db, change)).rejects.toThrow("invalid");
     }
     expect(await limits()).toEqual([5, 0.5]);
     expect((await translate(code)).status).toBe(200);
     // 1 つのコードの上限を、使った額より下げる。出してあるコードも断る
-    await setSettings(db, { codeDailyUsd: 0.005 });
+    await setSettings(db, { userDailyUsd: 0.005 });
     expect(await limits()).toEqual([5, 0.005]);
     const mine = await translate(code);
     expect([mine.status, mine.headers.get("X-Gift-Refusal")]).toEqual([403, "limit"]);
     // 戻すと通る。全体の上限を下げると、また断る
-    await setSettings(db, { codeDailyUsd: 0.5, dailyUsd: 0.005 });
+    await setSettings(db, { userDailyUsd: 0.5, dailyUsd: 0.005 });
     expect(await limits()).toEqual([0.005, 0.5]);
     const all = await translate(code);
     expect([all.status, all.headers.get("X-Gift-Refusal")]).toEqual([403, "limit"]);
@@ -1138,5 +1139,136 @@ describe("shared terms (/v2/words)", () => {
     const refused = await share({ install: me, words: [gank], off: [] });
     expect([refused.status, refused.headers.get("X-Refusal")]).toEqual([429, "busy"]);
     expect(await listed()).toMatchObject({ people: 0, added: [], off: [] });
+  });
+});
+
+describe("accounts (/auth)", () => {
+  const anonymous = (ip = "203.0.113.1") =>
+    call("/sign-in/anonymous", { version: "auth", method: "POST", headers: { "CF-Connecting-IP": ip, "User-Agent": "deadlock-jimaku/0.15.0 (windows)" } });
+  /** 匿名でサインインして、アプリが持つトークン（`set-auth-token`）を返す */
+  const signedIn = async (ip?: string) => (await anonymous(ip)).headers.get("set-auth-token")!;
+  const handOver = (code: string) => call("/sign-in/code", { version: "auth", method: "POST", token: code });
+  const agent = { "User-Agent": "deadlock-jimaku/0.15.0 (windows)" };
+  const status = (token: string) => call("/status", { version: "v2", token, headers: agent });
+  const translate = (token: string) =>
+    call("/translate", { version: "v2", token, method: "POST", ...json({ text: "強い", source: "ja", targets: ["en"] }) });
+  const answered = () => Response.json({ choices: [{ message: { content: "strong" } }], usage: { cost: 0.01 } });
+  const users = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM user").first<{ n: number }>())!.n;
+
+  it("signs the app in anonymously, and the session asks for the tasks under the same daily limit", async () => {
+    const token = await signedIn();
+    expect(token).toContain(".");
+    const state = await status(token);
+    expect([state.status, await state.json()]).toMatchObject([200, { remaining: 1 }]);
+    vi.mocked(chat).mockImplementation(async () => answered());
+    expect(await (await translate(token)).json()).toEqual({ translations: { en: "strong" } });
+    const [listed] = await listUsers(db);
+    expect(listed).toMatchObject({ revoked: false, version: "0.15.0" });
+    expect(listed!.todayUsd).toBeCloseTo(0.01);
+    expect(listed!.monthUsd).toBeCloseTo(0.01);
+    // 1 日の上限は、今の設定の額
+    const row = await env.DB.prepare("SELECT daily_limit_usd AS usd, is_anonymous AS anonymous FROM user").first();
+    expect(row).toEqual({ usd: 0.5, anonymous: 1 });
+    // 上限に届いたら断る。止めた人も断る
+    await env.DB.prepare("UPDATE user SET day_usd = 0.5").run();
+    expect(await (await status(token)).json()).toEqual({ error: "limit" });
+    await setUser(db, listed!.id, true);
+    expect(await (await translate(token)).json()).toEqual({ error: "revoked" });
+  });
+
+  it("turns away a token it did not sign, and a session that ran out", async () => {
+    const token = await signedIn();
+    const [value] = token.split(".");
+    for (const bad of [`${value}.AAAA`, value!, "nope.nope"]) expect((await status(bad)).status).toBe(401);
+    await env.DB.prepare("UPDATE session SET expires_at = ?").bind(Date.now() - 1000).run();
+    const expired = await status(token);
+    expect([expired.status, await expired.json()]).toEqual([401, { error: "unknown" }]);
+  });
+
+  it("keeps a session for a year, and pushes the end back when the app asks for a task", async () => {
+    const DAY = 86_400_000;
+    const token = await signedIn();
+    const expires = async () => (await env.DB.prepare("SELECT expires_at AS at FROM session").first<{ at: number }>())!.at;
+    expect(Math.round(((await expires()) - Date.now()) / DAY)).toBe(365);
+    // 100 日使わなかったあと: 残りは 265 日
+    await env.DB.prepare("UPDATE session SET expires_at = expires_at - ?").bind(100 * DAY).run();
+    vi.mocked(chat).mockImplementation(async () => answered());
+    expect((await translate(token)).status).toBe(200);
+    expect(Math.round(((await expires()) - Date.now()) / DAY)).toBe(365);
+  });
+
+  it("limits new users per place and per day, counting old codes and sign-ins together", async () => {
+    expect((await join()).status).toBe(200);
+    for (let i = 0; i < 2; i++) expect((await anonymous()).status).toBe(200);
+    const refused = await anonymous();
+    expect([refused.status, await refused.json()]).toEqual([429, { error: "tooMany" }]);
+    expect(refused.headers.get("set-auth-token")).toBeNull();
+    expect(await users()).toBe(3);
+    // ほかの所は受ける。その日の分が終わったら、どこも断る
+    expect((await anonymous("203.0.113.2")).status).toBe(200);
+    await env.DB.prepare("UPDATE beta_grants SET count = 100 WHERE place = '*'").run();
+    const full = await anonymous("203.0.113.3");
+    expect([full.status, await full.json()]).toEqual([429, { error: "full" }]);
+    // 閉じているとき（開発者のキーがない）
+    env.BETA_QWEN_KEY = undefined;
+    env.BETA_OPENROUTER_KEY = undefined;
+    const closed = await anonymous("203.0.113.4");
+    expect([closed.status, await closed.json()]).toEqual([503, { error: "closed" }]);
+  });
+
+  it("does not keep the address a session came from", async () => {
+    await signedIn();
+    const row = await env.DB.prepare("SELECT ip_address AS ip, user_agent AS agent FROM session").first<{ ip: string; agent: string }>();
+    expect(row).toEqual({ ip: "", agent: "deadlock-jimaku/0.15.0 (windows)" });
+    const { results } = await env.DB.prepare("SELECT place FROM beta_grants").all<{ place: string }>();
+    expect(results.every((r) => !r.place.includes("203.0.113"))).toBe(true);
+  });
+
+  it("hands a code over to a session of the same user: what was spent, the limit and the stop all carry over", async () => {
+    const code = await joined();
+    vi.mocked(chat).mockImplementation(async () => answered());
+    expect((await translate(code)).status).toBe(200);
+    const handed = await handOver(code);
+    const token = handed.headers.get("set-auth-token")!;
+    expect([handed.status, token.includes(".")]).toEqual([200, true]);
+    // 新しい人は増えず、受けた数にも数えない
+    expect(await users()).toBe(1);
+    const granted = await env.DB.prepare("SELECT count FROM beta_grants WHERE place = '*'").first<{ count: number }>();
+    expect(granted!.count).toBe(1);
+    // 今日の分は、コードで使った額から続く
+    expect(await (await status(token)).json()).toMatchObject({ remaining: 0.98 });
+    expect((await translate(token)).status).toBe(200);
+    const [listed] = await listUsers(db);
+    expect(listed!.todayUsd).toBeCloseTo(0.02);
+    expect(listed!.usd).toBeCloseTo(0.02);
+    // 古い版のアプリに戻しても、コードはそのまま使える。止めると、どちらも断る
+    expect((await status(code)).status).toBe(200);
+    await setUser(db, listed!.id, true);
+    expect(await (await status(token)).json()).toEqual({ error: "revoked" });
+    expect(await (await status(code)).json()).toEqual({ error: "revoked" });
+    // 引き継ぐたびにセッションが増えるので、人ごとの回数で限る
+    rate.mockResolvedValue({ success: false });
+    expect((await handOver(code)).status).toBe(429);
+    expect(rate).toHaveBeenLastCalledWith({ key: listed!.id });
+  });
+
+  it("hands over nothing for a code it never gave", async () => {
+    for (const code of ["0000-0000-0000", ""]) {
+      const refused = await handOver(code);
+      expect([refused.status, refused.headers.get("set-auth-token")]).toEqual([401, null]);
+    }
+    expect(await users()).toBe(0);
+  });
+
+  it("opens only the doors the app uses: no passwords, no profile", async () => {
+    const token = await signedIn();
+    const post = (path: string, body: unknown) => call(path, { version: "auth", method: "POST", token, ...json(body) });
+    const account = { email: "a@example.com", password: "password1234", name: "a" };
+    expect((await post("/sign-up/email", account)).ok).toBe(false);
+    expect((await post("/sign-in/email", account)).ok).toBe(false);
+    expect((await post("/update-user", { name: "x".repeat(1000) })).status).toBe(404);
+    expect(await users()).toBe(1);
+    const row = await env.DB.prepare("SELECT name FROM user").first<{ name: string }>();
+    expect(row!.name).toBe("Anonymous");
   });
 });

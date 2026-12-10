@@ -23,7 +23,7 @@ export const actions: Actions = {
     const form = await request.formData();
     const change = {
       dailyUsd: Number(form.get("dailyUsd")),
-      codeDailyUsd: Number(form.get("codeDailyUsd")),
+      userDailyUsd: Number(form.get("userDailyUsd")),
     };
     return attempt(() => setSettings(db(), change));
   },

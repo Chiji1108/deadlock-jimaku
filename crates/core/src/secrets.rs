@@ -72,7 +72,9 @@ impl Provider {
 #[derive(Clone, Copy, Debug)]
 enum Slot {
     Key(Provider),
-    /// ベータのコード（DESIGN.md 17.2）
+    /// サーバーに自分を示すもの（DESIGN.md 17.5）。匿名サインインのセッションのトークン。0.14 までは、ベータのコードを
+    /// 同じ所に置いていた（名前はそのころのもの。変えると、持っているものを引き継げない）。0.15 が、最初に使うときに
+    /// コードをトークンに置き替える（`runtime::session`）。サーバーはどちらも受けるので、0.14 に戻しても使える
     Beta,
     /// OBS の WebSocket サーバーのパスワード（DESIGN.md 18.8）
     Obs,
@@ -108,7 +110,7 @@ pub struct KeyStatus {
     pub qwen: KeyState,
     pub openrouter: KeyState,
     pub typesafe: KeyState,
-    /// ベータのコード。コードそのものは返さない
+    /// サーバーのセッション（0.14 までは、ベータのコード）。そのものは返さない
     pub beta: KeyState,
     /// OBS の WebSocket サーバーのパスワード
     pub obs: KeyState,
@@ -122,13 +124,13 @@ pub struct Keys {
 }
 
 impl Keys {
-    /// その会社の送り先と鍵。自分のキーが要る（なければ、鍵がないとして始めない）。ベータのコードは、会社のキーの
-    /// 代わりにはならない（コードで頼めるのは、サーバーの仕事だけ。`server`）
+    /// その会社の送り先と鍵。自分のキーが要る（なければ、鍵がないとして始めない）。サーバーのセッションは、会社のキーの
+    /// 代わりにはならない（セッションで頼めるのは、サーバーの仕事だけ。`server`）
     pub fn access(&self, provider: Provider) -> Option<Access> {
         Some(Access::key(provider, self.own.get(&provider)?.clone()))
     }
 
-    /// サーバーの仕事の口（DESIGN.md 17.4）。ベータのコードが要る。会社のキーとは別の道なので、
+    /// サーバーの仕事の口（DESIGN.md 17.4）。サーバーのセッションが要る。会社のキーとは別の道なので、
     /// 自分のキーがあっても取り違えない
     pub fn server(&self, api: &str) -> Option<Server> {
         Some(Server::new(api, self.beta.clone()?))
@@ -141,7 +143,7 @@ impl Keys {
         Accesses::new(providers.filter_map(|provider| self.access(provider))).with_server(server)
     }
 
-    /// 字幕を始めるのに足りないもの（自分のキーがない会社か、サーバーの仕事に要るコード）がない
+    /// 字幕を始めるのに足りないもの（自分のキーがない会社か、サーバーの仕事に要るセッション）がない
     pub fn ready(&self, engines: &Engines) -> bool {
         let mut needed = engines.providers().into_iter();
         needed.all(|provider| self.own.contains_key(&provider))
@@ -198,7 +200,7 @@ fn state(slot: Slot) -> KeyState {
     }
 }
 
-/// ベータのコードを持っている
+/// サーバーのセッション（か、0.14 までのコード）を持っている
 pub fn has_beta() -> bool {
     get_or_warn(Slot::Beta).is_some()
 }
@@ -248,7 +250,7 @@ pub fn beta() -> Option<String> {
     get_or_warn(Slot::Beta)
 }
 
-/// 空文字列なら消す
+/// サーバーのセッションのトークンを保存する。空文字列なら消す
 pub fn set_beta(code: &str) -> anyhow::Result<()> {
     put(Slot::Beta, code)
 }

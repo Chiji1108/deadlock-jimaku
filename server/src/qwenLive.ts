@@ -4,7 +4,7 @@
 // 料金は、音声 30 秒分ごとに見積もりを先に足し（上限に届いていたら切る）、Qwen が知らせる使用量で実際の額に直す。
 
 import { betaClosed, keyFailed, reasonOf, reserveBeta, settleBeta, type RelayKey, type Work } from "./beta";
-import { codeById, refusal, type Db } from "./db";
+import { refusal, userById, type Db } from "./db";
 import { QWEN_LIVE } from "./price";
 import { qwenLive } from "./upstream";
 
@@ -30,9 +30,9 @@ interface Ctx {
 /** 断るときの応答。`limit` は今日の上限、`upstream` は開発者のキーや Qwen の不調 */
 export type Refused = { error: "limit" | "upstream" };
 
-export async function relayQwenLive(db: Db, codeId: string, keys: RelayKey[], ctx: Ctx): Promise<Response | Refused> {
-  if (!(await reserveBeta(db, codeId, WINDOW_USD, Date.now()))) return { error: "limit" };
-  const release = () => ctx.waitUntil(settleBeta(db, codeId, LIVE, WINDOW_USD, 0, Date.now()));
+export async function relayQwenLive(db: Db, userId: string, keys: RelayKey[], ctx: Ctx): Promise<Response | Refused> {
+  if (!(await reserveBeta(db, userId, WINDOW_USD, Date.now()))) return { error: "limit" };
+  const release = () => ctx.waitUntil(settleBeta(db, userId, LIVE, WINDOW_USD, 0, Date.now()));
   // キーが断られたら、次のキーに回す（`relayed` と同じ決まり）
   let upstream: WebSocket | null = null;
   let used: RelayKey | undefined;
@@ -96,7 +96,7 @@ export async function relayQwenLive(db: Db, codeId: string, keys: RelayKey[], ct
   const settle = () => {
     const [estimate, usd] = [reserved, actual()];
     reserved = 0;
-    return settleBeta(db, codeId, LIVE, estimate, usd, Date.now());
+    return settleBeta(db, userId, LIVE, estimate, usd, Date.now());
   };
   const close = (status: number, reason: string) => {
     if (closed) return;
@@ -108,7 +108,7 @@ export async function relayQwenLive(db: Db, codeId: string, keys: RelayKey[], ct
   let renewing = false;
   /**
    * 次の 30 秒分を先に足す。上限に届いていたら切る（張り直しても、つなぐ前に断る）。
-   * つないだあとに止められたコードと、閉じたベータも、ここで切る（ほかの中継は要求ごとに確かめる）
+   * つないだあとに止められた人と、閉じたベータも、ここで切る（ほかの中継は要求ごとに確かめる）
    */
   const renew = () => {
     if (renewing) return;
@@ -118,12 +118,12 @@ export async function relayQwenLive(db: Db, codeId: string, keys: RelayKey[], ct
       renewing = false;
       if (closed) return;
       // 上限は、下で足すときに確かめる
-      const code = await codeById(db, codeId);
-      const refused = code ? refusal(code, Date.now()) : "revoked";
+      const user = await userById(db, userId);
+      const refused = user ? refusal(user, Date.now()) : "revoked";
       if ((refused && refused !== "limit") || (await betaClosed(db))) {
         return shut(1008, "code is no longer usable");
       }
-      if (await reserveBeta(db, codeId, WINDOW_USD, Date.now())) reserved = WINDOW_USD;
+      if (await reserveBeta(db, userId, WINDOW_USD, Date.now())) reserved = WINDOW_USD;
       else shut(1008, "limit");
     });
     ctx.waitUntil(writing);

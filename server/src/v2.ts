@@ -1,14 +1,15 @@
 // 仕事ごとの口（/v2。DESIGN.md 17.4）。アプリは「何をしてほしいか」を送り、モデルと頼み方は Worker が決める（tasks.ts）。
-// 断り方は、どの口も同じ（`refuse`）。使う人は、ベータのコード（この PC の印）で見分ける
+// 断り方は、どの口も同じ（`refuse`）。使う人は、匿名サインインのセッション（0.14 まではベータのコード）で見分ける（auth.ts）
 
 import { Hono } from "hono";
 import { eq, sql } from "drizzle-orm";
 import { betaClosed, betaMinVersion, betaProviders, betaRelayKeys, network, reserveBeta, settleBeta, type Work } from "./beta";
-import { appVersion, CODE_DAILY_USD, day, olderThan, refusal, seen, todayUsd, type Code } from "./db";
+import { bearerUser } from "./auth";
+import { appVersion, day, olderThan, refusal, seen, todayUsd, USER_DAILY_USD, type User } from "./db";
 import { language } from "./lang";
 import { tokensOf } from "./price";
 import { betaGrants, sharedWords } from "./schema";
-import { bearerCode, openrouterUsd, parsed, sent, usdOf, type App, type Ctx } from "./relay";
+import { openrouterUsd, parsed, sent, usdOf, type App, type Ctx } from "./relay";
 import { allTasks, MAX_TRANSLATION_TOKENS, openTasks, taskOf, type Model, type TaskName } from "./tasks";
 import { chat, openrouter, perplexity, qwen, wait } from "./upstream";
 
@@ -16,7 +17,7 @@ export const v2 = new Hono<App>();
 
 /**
  * 断る理由。アプリは、理由ごとに続け方を決める:
- * `unknown`（ないコード）、`revoked`（止められた）、`limit`（今日の上限）、`outdated`（この版のアプリには、もう答えない）は、
+ * `unknown`（知らない人。切れたセッション、ないコード）、`revoked`（止められた）、`limit`（今日の上限）、`outdated`（この版のアプリには、もう答えない）は、
  * どの仕事も同じに断られるので、サーバーを使わない作り方に替える。`stopped`（この仕事を止めている）は、その工程だけ。
  * `busy`（混んでいる）は、その 1 回だけ
  */
@@ -28,18 +29,18 @@ const STATUS = { unknown: 401, revoked: 403, limit: 403, outdated: 403, stopped:
 const refuse = (c: Ctx, error: Refusal) => c.json({ error }, STATUS[error], { "X-Refusal": error });
 
 /**
- * コードの状態。アプリは動いていない字幕を始めるときに、これで確かめる。答えるのは、今頼める仕事、
+ * その人の状態。アプリは動いていない字幕を始めるときに、これで確かめる。答えるのは、今頼める仕事、
  * 中継する会社（/v1。仕事の口に移し終えたらなくなる）、今日の残り（0〜1）
  */
 export async function status(c: Ctx) {
-  const code = await bearerCode(c);
-  if (!code) return refuse(c, "unknown");
+  const user = await bearerUser(c.env, c.var.db, c.req.raw);
+  if (!user) return refuse(c, "unknown");
   const now = Date.now();
-  // 覚えられなくても、コードの答えは返す（アプリは、答えが来ないと字幕を始めない）
+  // 覚えられなくても、答えは返す（アプリは、答えが来ないと字幕を始めない）
   const version = appVersion(c.req.header("User-Agent"));
-  const noted = seen(c.var.db, code.id, version, now);
+  const noted = seen(c.var.db, user.id, version, now);
   c.executionCtx.waitUntil(noted.catch((e: unknown) => console.error("seen", e)));
-  const error = refusal(code, now);
+  const error = refusal(user, now);
   if (error) return refuse(c, error);
   // 古い版は、字幕を始めるときのこの確かめで断る（版を伝えない 0.9.6 までは、どの版より古い）
   const min = await betaMinVersion(c.var.db);
@@ -47,16 +48,16 @@ export async function status(c: Ctx) {
   const all = await betaProviders(c.var.db, c.env);
   // 中継する会社として答えるのは、/v1 にある 2 社だけ（古い版のアプリは、知らない名前があると答えを読めない）
   const providers = all.filter((p) => p === "qwen" || p === "openrouter");
-  const remaining = Math.max(1 - todayUsd(code, now) / (code.dailyLimitUsd ?? CODE_DAILY_USD), 0);
+  const remaining = Math.max(1 - todayUsd(user, now) / (user.dailyLimitUsd ?? USER_DAILY_USD), 0);
   return c.json({ tasks: await openTasks(c.var.db, all), providers, remaining });
 }
 
 v2.get("/status", status);
 
 /**
- * 仕事ごとの、今のモデル（名前と、画面に出す言い方）。コードは要らない: どのモデルに送るかは、サーバーを使うと決める前の人にも見せる。
+ * 仕事ごとの、今のモデル（名前と、画面に出す言い方）。サインインは要らない: どのモデルに送るかは、サーバーを使うと決める前の人にも見せる。
  * アプリは、同じモデルを知っていれば、その正確さと速さを出す。LP の測定結果のページも、ブラウザから読んで印を付けるので、
- * この口だけ、どのサイトからも読めるようにする（誰でも読める中身で、コードを使わない）
+ * この口だけ、どのサイトからも読めるようにする（誰でも読める中身で、誰かを見分けない）
  */
 v2.get("/models", async (c) => {
   const all = await allTasks(c.var.db);
@@ -64,14 +65,14 @@ v2.get("/models", async (c) => {
   return c.json(models, 200, { "Access-Control-Allow-Origin": "*" });
 });
 
-/** 仕事を頼めるコード。頼めなければ、断る答え。上限は、送る直前に額を先に足して確かめる（`reserveBeta`） */
-async function asker(c: Ctx): Promise<Code | Response> {
-  const code = await bearerCode(c);
-  if (!code) return refuse(c, "unknown");
-  const error = refusal(code, Date.now());
+/** 仕事を頼める人。頼めなければ、断る答え。上限は、送る直前に額を先に足して確かめる（`reserveBeta`） */
+async function asker(c: Ctx): Promise<User | Response> {
+  const user = await bearerUser(c.env, c.var.db, c.req.raw);
+  if (!user) return refuse(c, "unknown");
+  const error = refusal(user, Date.now());
   if (error) return refuse(c, error);
-  const { success } = await c.env.CODE_RATE.limit({ key: code.id });
-  return success ? code : refuse(c, "busy");
+  const { success } = await c.env.CODE_RATE.limit({ key: user.id });
+  return success ? user : refuse(c, "busy");
 }
 
 /** その仕事のモデルと、開発者のキー（使う順）、費用の内訳に数える名前。止めているか、その会社のキーがなければ undefined */
@@ -88,15 +89,15 @@ async function worker<T extends TaskName>(c: Ctx, name: T) {
  */
 async function asked(
   c: Ctx,
-  code: Code,
+  user: User,
   work: Work,
   estimate: number,
   send: () => Promise<Response | undefined>,
   usd: (answer: Record<string, unknown>) => number | undefined,
 ): Promise<Record<string, unknown> | Response> {
   const now = Date.now();
-  if (!(await reserveBeta(c.var.db, code.id, estimate, now))) return refuse(c, "limit");
-  const settle = (actual: number) => c.executionCtx.waitUntil(settleBeta(c.var.db, code.id, work, estimate, actual, now));
+  if (!(await reserveBeta(c.var.db, user.id, estimate, now))) return refuse(c, "limit");
+  const settle = (actual: number) => c.executionCtx.waitUntil(settleBeta(c.var.db, user.id, work, estimate, actual, now));
   const res = await send();
   if (!res?.ok) {
     settle(0);
@@ -128,8 +129,8 @@ const RETRY_AFTER_MS = [700, 1500];
  * 訳せなかった翻訳先は、答えに入れない（アプリは、届いた分だけを出す）
  */
 v2.post("/translate", async (c) => {
-  const code = await asker(c);
-  if (code instanceof Response) return code;
+  const user = await asker(c);
+  if (user instanceof Response) return user;
   const body = parsed<Record<string, unknown>>(await c.req.text()) ?? {};
   const { text, source } = body;
   const targets = Array.isArray(body.targets) ? [...new Set(body.targets as unknown[])] : [];
@@ -154,7 +155,7 @@ v2.post("/translate", async (c) => {
   const one = usdOf(text.length + PROMPT_CHARS, model.price.input) + usdOf(MAX_TRANSLATION_TOKENS, model.price.output);
   const estimate = one * targets.length;
   const now = Date.now();
-  if (!(await reserveBeta(db, code.id, estimate, now))) return refuse(c, "limit");
+  if (!(await reserveBeta(db, user.id, estimate, now))) return refuse(c, "limit");
 
   const asked = await Promise.all(
     targets.map(async (target) => {
@@ -181,7 +182,7 @@ v2.post("/translate", async (c) => {
     }),
   );
   const actual = asked.reduce((sum, { usd }) => sum + usd, 0);
-  c.executionCtx.waitUntil(settleBeta(db, code.id, work, estimate, actual, now));
+  c.executionCtx.waitUntil(settleBeta(db, user.id, work, estimate, actual, now));
   const translations = Object.fromEntries(asked.filter((a) => a.translated).map((a) => [a.target, a.translated]));
   return c.json({ translations });
 });
@@ -203,8 +204,8 @@ const text = (value: unknown): value is string => typeof value === "string";
  * 0.10.0 までのアプリは、読みも `/decide` に頼む
  */
 const choose = (name: "decide" | "read") => async (c: Ctx) => {
-  const code = await asker(c);
-  if (code instanceof Response) return code;
+  const user = await asker(c);
+  if (user instanceof Response) return user;
   const received = await c.req.text();
   if (received.length > MAX_DECISION_BODY) return c.json({ error: "invalid" }, 400);
   const { state, questions } = parsed<Record<string, unknown>>(received) ?? {};
@@ -232,7 +233,7 @@ const choose = (name: "decide" | "read") => async (c: Ctx) => {
   const estimate = usdOf(received.length, model.price.input);
   const answer = await asked(
     c,
-    code,
+    user,
     work,
     estimate,
     () => sent(c, keys, (key) => (model.provider === "perplexity" ? perplexity : openrouter)(model.path, key, body, ANSWER_TIMEOUT_MS)),
@@ -263,8 +264,8 @@ const SPOKEN = /^[a-z]{2,3}$/;
 
 /** 確定の文字起こし。発話の WAV（16kHz・16bit、base64）と、話す言語、出てきそうな言葉を受けて、文を返す */
 v2.post("/transcribe", async (c) => {
-  const code = await asker(c);
-  if (code instanceof Response) return code;
+  const user = await asker(c);
+  if (user instanceof Response) return user;
   const received = await c.req.text();
   if (received.length > MAX_AUDIO_BODY) return c.json({ error: "invalid" }, 400);
   const { audio, language, hints = [] } = parsed<Record<string, unknown>>(received) ?? {};
@@ -288,7 +289,7 @@ v2.post("/transcribe", async (c) => {
   const estimate = 2 * (usdOf(seconds * 11 + 500, model.price.input) + usdOf(300, model.price.output));
   const answer = await asked(
     c,
-    code,
+    user,
     work,
     estimate,
     () => sent(c, keys, (key) => qwen(model.path, key, body, ANSWER_TIMEOUT_MS)),
@@ -313,7 +314,7 @@ const MAX_SHARED = 100;
  * 届いたら、新しい人だけをその日は断る（アプリは、あとで送り直す）。送ったことのある番号は、入れ替えも消すのもできる
  */
 export const NEW_SHARERS_PER_DAY = 300;
-/** その日に受けた新しい番号を数える行（`beta_grants` の `place`。コードを出した数と同じ表で数える） */
+/** その日に受けた新しい番号を数える行（`beta_grants` の `place`。新しい人を受けた数と同じ表で数える） */
 const NEW_SHARERS = "words";
 /** 1 つの用語の書き方の数（言語の数）と、書き方の長さ（文字数。アプリと同じ） */
 const MAX_NAMES = 8;
@@ -341,7 +342,7 @@ function spelled(word: unknown): string | undefined {
 /**
  * 用語の共有（DESIGN.md 8.7）。「用語を送って協力する」を選んだ人のアプリが、自分で足した用語と、切った標準の用語を送る。
  * 送られたもので、その番号（`install`）の分を丸ごと入れ替える。どちらも空なら、その番号の分を消す（やめたとき）。
- * コードは要らない（自分のキーで使う人も送れる）。誰でも送れるので、同じ所からの数を限る
+ * サインインは要らない（自分のキーで使う人も送れる）。誰でも送れるので、同じ所からの数を限る
  */
 v2.put("/words", async (c) => {
   const { success } = await c.env.WORDS_RATE.limit({ key: network(c.req.header("CF-Connecting-IP") ?? "") });

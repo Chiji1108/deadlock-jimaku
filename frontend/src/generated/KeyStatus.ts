@@ -3,7 +3,7 @@ import type { KeyState } from "./KeyState";
 
 export type KeyStatus = { openai: KeyState, xai: KeyState, qwen: KeyState, openrouter: KeyState, typesafe: KeyState, 
 /**
- * ベータのコード。コードそのものは返さない
+ * サーバーのセッション（0.14 までは、ベータのコード）。そのものは返さない
  */
 beta: KeyState, 
 /**

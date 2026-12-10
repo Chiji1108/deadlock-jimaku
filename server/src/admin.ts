@@ -1,19 +1,19 @@
-// 管理画面（別の Worker。admin/。DESIGN.md 17.3）が呼ぶ処理。ベータの費用とコードを見て、開発者のキーを管理する。
+// 管理画面（別の Worker。admin/。DESIGN.md 17.3）が呼ぶ処理。ベータの費用と使う人を見て、開発者のキーを管理する。
 // 誰が呼んでよいかは、ここでは見ない（入口の Cloudflare Access を、管理画面の Worker が確かめる）
 
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import {
-  BETA_CODES_PER_DAY,
-  BETA_CODES_PER_IP,
   BETA_LIMIT_MAX_USD,
   BETA_PROVIDERS,
+  BETA_USERS_PER_DAY,
+  BETA_USERS_PER_IP,
   betaClosed,
   betaLimits,
   betaMinVersion,
   type BetaProvider,
 } from "./beta";
 import { day, month, olderThan, VERSION, type Db } from "./db";
-import { betaGrants, betaKeys, betaSettings, betaSpend, codes, codeUsage, sharedWords, tasks, taskSpend } from "./schema";
+import { betaGrants, betaKeys, betaSettings, betaSpend, sharedWords, tasks, taskSpend, user, userUsage } from "./schema";
 import { newId } from "./secrets";
 import { allTasks, isModel, isTask, TASKS } from "./tasks";
 
@@ -30,8 +30,8 @@ export class Refused extends Error {
   }
 }
 
-/** 一覧に出すコードの数（今日よく使った順） */
-const LISTED_CODES = 100;
+/** 一覧に出す人の数（今日よく使った順） */
+const LISTED_USERS = 100;
 /** 一覧に出す、共有された用語の数（人の多い順） */
 const LISTED_WORDS = 300;
 /** キーの長さ。短すぎるもの（打ち間違い）は、終わりの 4 文字を出すと中身が分かってしまう */
@@ -40,21 +40,21 @@ const MAX_KEY = 400;
 const MAX_MEMO = 100;
 const DAY_MS = 86_400_000;
 
-/** 今の状態。費用（今日と今月）、コードの数、上限、閉じているか、使われているアプリの版 */
+/** 今の状態。費用（今日と今月）、使う人の数、上限、閉じているか、使われているアプリの版 */
 export async function summary(db: Db, now = Date.now()) {
   const today = day(now);
   const [spend, monthUsd, total, active, granted, closed, limits, min, versions] = await Promise.all([
     db.select({ usd: betaSpend.usd }).from(betaSpend).where(eq(betaSpend.day, today)).get(),
     db
-      .select({ usd: sql<number>`COALESCE(SUM(${codeUsage.usd}), 0)` })
-      .from(codeUsage)
-      .where(eq(codeUsage.month, month(now)))
+      .select({ usd: sql<number>`COALESCE(SUM(${userUsage.usd}), 0)` })
+      .from(userUsage)
+      .where(eq(userUsage.month, month(now)))
       .get(),
-    db.select({ n: sql<number>`COUNT(*)` }).from(codes).get(),
+    db.select({ n: sql<number>`COUNT(*)` }).from(user).get(),
     db
       .select({ n: sql<number>`COUNT(*)` })
-      .from(codes)
-      .where(and(eq(codes.day, today), sql`${codes.dayUsd} > 0`))
+      .from(user)
+      .where(and(eq(user.day, today), sql`${user.dayUsd} > 0`))
       .get(),
     db
       .select({ n: betaGrants.count })
@@ -64,20 +64,20 @@ export async function summary(db: Db, now = Date.now()) {
     betaClosed(db),
     betaLimits(db),
     betaMinVersion(db),
-    // アプリの版ごとの、確かめに来たコード（止めたものは除く）の数と、最後に来た日。新しく来た版から（版を伝えない 0.9.6 までは null）
+    // アプリの版ごとの、確かめに来た人（止めた人は除く）の数と、最後に来た日。新しく来た版から（版を伝えない 0.9.6 までは null）
     db
-      .select({ version: codes.appVersion, codes: sql<number>`COUNT(*)`, lastDay: sql<string>`MAX(${codes.seenDay})` })
-      .from(codes)
-      .where(and(eq(codes.revoked, false), isNotNull(codes.seenDay)))
-      .groupBy(codes.appVersion)
-      .orderBy(desc(sql`MAX(${codes.seenDay})`), desc(sql`COUNT(*)`), desc(codes.appVersion)),
+      .select({ version: user.appVersion, users: sql<number>`COUNT(*)`, lastDay: sql<string>`MAX(${user.seenDay})` })
+      .from(user)
+      .where(and(eq(user.revoked, false), isNotNull(user.seenDay)))
+      .groupBy(user.appVersion)
+      .orderBy(desc(sql`MAX(${user.seenDay})`), desc(sql`COUNT(*)`), desc(user.appVersion)),
   ]);
   return {
     closed,
-    today: { usd: spend?.usd ?? 0, limitUsd: limits.dailyUsd, codes: granted?.n ?? 0, codesLimit: BETA_CODES_PER_DAY },
+    today: { usd: spend?.usd ?? 0, limitUsd: limits.dailyUsd, users: granted?.n ?? 0, usersLimit: BETA_USERS_PER_DAY },
     month: { usd: monthUsd?.usd ?? 0 },
-    codes: { total: total?.n ?? 0, activeToday: active?.n ?? 0 },
-    limits: { codeDailyUsd: limits.codeDailyUsd, codesPerPlace: BETA_CODES_PER_IP, maxUsd: BETA_LIMIT_MAX_USD },
+    users: { total: total?.n ?? 0, activeToday: active?.n ?? 0 },
+    limits: { userDailyUsd: limits.userDailyUsd, usersPerPlace: BETA_USERS_PER_IP, maxUsd: BETA_LIMIT_MAX_USD },
     // 「この版より前は断る」と、今それで断られている版（版を伝えない 0.9.6 までは、どの版より古い）
     minVersion: min ?? "",
     versions: versions.map((v) => ({ ...v, refused: !!min && (v.version === null || olderThan(v.version, min)) })),
@@ -103,31 +103,31 @@ function named(task: string, model: string) {
   return { label: TASKS[task].label, modelLabel: TASKS[task].models[model]?.label ?? model };
 }
 
-/** ベータのコード。今日よく使った順 */
-export function listCodes(db: Db, now = Date.now()) {
+/** 使う人（匿名サインインの人と、古い版のアプリのコードの人）。今日よく使った順 */
+export function listUsers(db: Db, now = Date.now()) {
   const today = day(now);
-  const todayUsd = sql<number>`CASE WHEN ${codes.day} = ${today} THEN ${codes.dayUsd} ELSE 0 END`;
+  const todayUsd = sql<number>`CASE WHEN ${user.day} = ${today} THEN ${user.dayUsd} ELSE 0 END`;
   return db
     .select({
-      id: codes.id,
-      createdAt: codes.createdAt,
-      seenDay: codes.seenDay,
-      version: codes.appVersion,
-      revoked: codes.revoked,
+      id: user.id,
+      createdAt: user.createdAt,
+      seenDay: user.seenDay,
+      version: user.appVersion,
+      revoked: user.revoked,
       todayUsd,
-      monthUsd: sql<number>`COALESCE(SUM(CASE WHEN ${codeUsage.month} = ${month(now)} THEN ${codeUsage.usd} END), 0)`,
-      usd: sql<number>`COALESCE(SUM(${codeUsage.usd}), 0)`,
+      monthUsd: sql<number>`COALESCE(SUM(CASE WHEN ${userUsage.month} = ${month(now)} THEN ${userUsage.usd} END), 0)`,
+      usd: sql<number>`COALESCE(SUM(${userUsage.usd}), 0)`,
     })
-    .from(codes)
-    .leftJoin(codeUsage, eq(codeUsage.codeId, codes.id))
-    .groupBy(codes.id)
-    .orderBy(desc(todayUsd), desc(codes.createdAt))
-    .limit(LISTED_CODES);
+    .from(user)
+    .leftJoin(userUsage, eq(userUsage.userId, user.id))
+    .groupBy(user.id)
+    .orderBy(desc(todayUsd), desc(user.createdAt))
+    .limit(LISTED_USERS);
 }
 
-/** コードを止める・戻す */
-export async function setCode(db: Db, id: string, revoked: boolean) {
-  const { meta } = await db.update(codes).set({ revoked }).where(eq(codes.id, id));
+/** 人を止める・戻す。止めた人は、セッションでも古いコードでも、仕事を頼めない */
+export async function setUser(db: Db, id: string, revoked: boolean) {
+  const { meta } = await db.update(user).set({ revoked }).where(eq(user.id, id));
   if (!meta.changes) throw new Refused("notFound");
 }
 
@@ -260,19 +260,19 @@ export async function setTask(db: Db, vault: Vault, name: string, change: { mode
 }
 
 /**
- * ベータの設定を変える。渡した項目だけを変える。`closed` は、閉じるとコードを出さず、中継もしない（出したコードは残る）。
- * `dailyUsd` はベータ全体の 1 日の上限、`codeDailyUsd` は 1 つのコードの 1 日の上限（出してあるコードにも当てる）。
+ * ベータの設定を変える。渡した項目だけを変える。`closed` は、閉じると新しい人を受けず、中継もしない（いる人は残る）。
+ * `dailyUsd` はベータ全体の 1 日の上限、`userDailyUsd` は 1 人の 1 日の上限（もういる人にも当てる）。
  * `minVersion` は「この版より前は断る」で、空なら、どの版も断らない。1 つでも読めない値があれば、何も変えない
  */
 export async function setSettings(
   db: Db,
-  change: { closed?: boolean; dailyUsd?: number; codeDailyUsd?: number; minVersion?: string },
+  change: { closed?: boolean; dailyUsd?: number; userDailyUsd?: number; minVersion?: string },
 ) {
   const usd = (value: number) => value > 0 && value <= BETA_LIMIT_MAX_USD;
   const values = {
     closed: change.closed === undefined ? undefined : change.closed ? "1" : "0",
     dailyUsd: change.dailyUsd === undefined ? undefined : usd(change.dailyUsd) ? String(change.dailyUsd) : null,
-    codeDailyUsd: change.codeDailyUsd === undefined ? undefined : usd(change.codeDailyUsd) ? String(change.codeDailyUsd) : null,
+    userDailyUsd: change.userDailyUsd === undefined ? undefined : usd(change.userDailyUsd) ? String(change.userDailyUsd) : null,
     minVersion: change.minVersion === undefined || change.minVersion === "" || VERSION.test(change.minVersion) ? change.minVersion : null,
   };
   const known = Object.entries(values).filter(([, value]) => value !== undefined);
@@ -283,7 +283,7 @@ export async function setSettings(
       .values({ name, value })
       .onConflictDoUpdate({ target: betaSettings.name, set: { value } });
   }
-  if (values.codeDailyUsd) {
-    await db.update(codes).set({ dailyLimitUsd: Number(values.codeDailyUsd) });
+  if (values.userDailyUsd) {
+    await db.update(user).set({ dailyLimitUsd: Number(values.userDailyUsd) });
   }
 }

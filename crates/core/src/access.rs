@@ -1,5 +1,5 @@
-//! API の送り先と鍵。会社へ直接送る（自分のキー。`Access`）か、開発者のサーバーに仕事を頼む（ベータのコード。`Server`。
-//! DESIGN.md 17.4）。0.10.0 までは、サーバーが会社ごとに同じパスで中継していて、コードを会社のキーの代わりに使えた
+//! API の送り先と鍵。会社へ直接送る（自分のキー。`Access`）か、開発者のサーバーに仕事を頼む（匿名サインインのセッション。`Server`。
+//! DESIGN.md 17.4、17.5）。0.10.0 までは、サーバーが会社ごとに同じパスで中継していて、コードを会社のキーの代わりに使えた
 
 use std::collections::BTreeMap;
 
@@ -57,16 +57,17 @@ impl Access {
 }
 
 /// 開発者のサーバーの、仕事ごとの口（`/v2`。DESIGN.md 17.4）。「何をしてほしいか」を送り、モデルはサーバーが決める。
-/// 使う人は、ベータのコード（この PC の印）で見分ける
+/// 使う人は、匿名サインインのセッションで見分ける（DESIGN.md 17.5）
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Server {
     /// `https://…/v2` まで
     base: String,
+    /// `Authorization: Bearer` で送るもの。セッションのトークン（引き継ぐ前は、0.14 までのベータのコード）
     code: String,
 }
 
 impl Server {
-    /// `api` は開発者のサーバーの根元（設定の `apiBase`。コードをもらう口のある `/v1` を指す）。仕事の口は、同じ所の `/v2`
+    /// `api` は開発者のサーバーの根元（設定の `apiBase`。0.14 までがコードをもらった `/v1` を指す）。仕事の口は、同じ所の `/v2`
     pub fn new(api: &str, code: String) -> Self {
         Self {
             base: Self::base(api),
@@ -74,11 +75,15 @@ impl Server {
         }
     }
 
-    /// 仕事の口の根元（`https://…/v2`）。コードの要らない口（今のモデル）は、ここから頼む
+    /// 仕事の口の根元（`https://…/v2`）。サインインの要らない口（今のモデル）は、ここから頼む
     pub fn base(api: &str) -> String {
+        format!("{}/v2", Self::root(api))
+    }
+
+    /// サーバーの根元（`https://…`。版の付かない所）。認証の口（`/auth`）は、版の外にある
+    pub fn root(api: &str) -> &str {
         let root = api.trim_end_matches('/');
-        let root = root.strip_suffix("/v1").unwrap_or(root);
-        format!("{root}/v2")
+        root.strip_suffix("/v1").unwrap_or(root)
     }
 
     pub fn url(&self, path: &str) -> String {
