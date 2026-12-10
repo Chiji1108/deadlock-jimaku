@@ -57,7 +57,8 @@ beforeAll(async () => {
     .map((name) => migrations[name])
     .join("\n")
     .replace(/--.*$/gm, "")
-    .split(";")
+    // トリガーは、中の文ごと 1 つの文
+    .match(/\s*CREATE TRIGGER[\s\S]*?\bEND;|[^;]+;/g)!
     .map((s) => s.trim())
     .filter(Boolean);
   for (const statement of sql) await env.DB.prepare(statement).run();
@@ -66,7 +67,7 @@ beforeAll(async () => {
 afterAll(() => proxy.dispose());
 
 beforeEach(async () => {
-  for (const table of ["user_usage", "codes", "session", "user", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {
+  for (const table of ["code_usage", "codes", "user_usage", "user_codes", "session", "user", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
   vi.mocked(qwen).mockReset();
@@ -1174,6 +1175,34 @@ describe("accounts (/auth)", () => {
     expect(await (await status(token)).json()).toEqual({ error: "limit" });
     await setUser(db, listed!.id, true);
     expect(await (await translate(token)).json()).toEqual({ error: "revoked" });
+  });
+
+  // 0013 を当ててから新しい Worker を出すまでは、古い Worker が古い表（codes・code_usage）に書き続ける
+  it("copies what the old worker writes to the old tables, until the new worker is out", async () => {
+    const first = <T>(sql: string) => env.DB.prepare(sql).first<T>();
+    // 古い Worker がコードを出す: 人と、コードとの結びつきができる
+    await env.DB.prepare("INSERT INTO codes (id, code_hash, created_at, daily_limit_usd) VALUES ('c1', 'hash1', 1000, 0.5)").run();
+    expect(await first("SELECT u.id, u.is_anonymous AS anonymous, u.daily_limit_usd AS usd, u.created_at AS at FROM user_codes c JOIN user u ON u.id = c.user_id WHERE c.code_hash = 'hash1'")).toEqual(
+      { id: "c1", anonymous: 1, usd: 0.5, at: 1000 },
+    );
+    // 古い Worker が額を足す・止める・版を書く: 人の行に写る
+    await env.DB.prepare("UPDATE codes SET day = '2026-12-10', day_usd = 0.2, seen_day = '2026-12-10', app_version = '0.14.1'").run();
+    await env.DB.prepare("INSERT INTO code_usage (code_id, month, usd) VALUES ('c1', '2026-12', 0.2)").run();
+    const spent = () => first<{ day: string; today: number; month: number }>("SELECT u.day, u.day_usd AS today, m.usd AS month FROM user u JOIN user_usage m ON m.user_id = u.id");
+    expect(await spent()).toEqual({ day: "2026-12-10", today: 0.2, month: 0.2 });
+    expect(await first("SELECT seen_day AS seen, app_version AS version FROM user")).toEqual({ seen: "2026-12-10", version: "0.14.1" });
+    // 新しい Worker が同じ人に足したあとで、残っていた古い Worker が足しても、どちらの分も残る
+    await env.DB.prepare("UPDATE user SET day_usd = day_usd + 0.1").run();
+    await env.DB.prepare("UPDATE user_usage SET usd = usd + 0.1").run();
+    await env.DB.prepare("UPDATE codes SET day_usd = day_usd + 0.05").run();
+    await env.DB.prepare("INSERT INTO code_usage (code_id, month, usd) VALUES ('c1', '2026-12', 0.05) ON CONFLICT (code_id, month) DO UPDATE SET usd = usd + excluded.usd").run();
+    const both = (await spent())!;
+    expect([both.today, both.month].map((usd) => usd.toFixed(2))).toEqual(["0.35", "0.35"]);
+    // 日が変わったら、その日の分から数え直す
+    await env.DB.prepare("UPDATE codes SET day = '2026-12-11', day_usd = 0.01").run();
+    expect(await spent()).toMatchObject({ day: "2026-12-11", today: 0.01 });
+    await env.DB.prepare("UPDATE codes SET revoked = 1").run();
+    expect(await first("SELECT revoked FROM user")).toEqual({ revoked: 1 });
   });
 
   it("turns away a token it did not sign, and a session that ran out", async () => {

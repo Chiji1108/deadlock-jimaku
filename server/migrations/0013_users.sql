@@ -1,7 +1,7 @@
--- 使う人をアカウントにする（DESIGN.md 17.5）。Better Auth の表（user・session・account・verification）を足し、
--- 費用の上限を数える列を、コードから人（user）に移す。出してあるコードには、1 つずつ匿名の人を作る（id はコードの id のまま）。
--- codes は、コードのハッシュと人の結びつきだけにする。code_usage は user_usage に写す。
--- D1 は外部キーを切れない（表を消すと、連鎖でつながる行も消える）ので、code_usage を写して消してから、codes を消す
+-- 使う人をアカウントにする（DESIGN.md 17.5）。Better Auth の表（user・session・account・verification）と、人ごとの額（user_usage）、
+-- コードと人の結びつき（user_codes）を足し、出してあるコードに 1 つずつ匿名の人を作る（id はコードの id のまま）。
+-- 古い表（codes・code_usage）には触らない: この SQL を当ててから新しい Worker を出すまで、古い Worker がそのまま動く。
+-- その間に古い Worker が書いた分は、トリガーが新しい表に写す。古い表とトリガーは、新しい Worker を出したあとに消す（0014）
 CREATE TABLE `account` (
 	`id` text PRIMARY KEY NOT NULL,
 	`account_id` text NOT NULL,
@@ -52,6 +52,12 @@ CREATE TABLE `user` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `user_email_unique` ON `user` (`email`);--> statement-breakpoint
+CREATE TABLE `user_codes` (
+	`code_hash` text PRIMARY KEY NOT NULL,
+	`user_id` text NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
 CREATE TABLE `user_usage` (
 	`user_id` text NOT NULL,
 	`month` text NOT NULL,
@@ -72,20 +78,39 @@ CREATE TABLE `verification` (
 CREATE INDEX `verification_identifier` ON `verification` (`identifier`);--> statement-breakpoint
 INSERT INTO `user`("id", "name", "email", "email_verified", "created_at", "updated_at", "is_anonymous", "revoked", "daily_limit_usd", "day", "day_usd", "seen_day", "app_version") SELECT "id", 'Anonymous', "id" || '@anonymous.placeholder.invalid', false, "created_at", "created_at", true, "revoked", "daily_limit_usd", "day", "day_usd", "seen_day", "app_version" FROM `codes`;
 --> statement-breakpoint
+INSERT INTO `user_codes`("code_hash", "user_id") SELECT "code_hash", "id" FROM `codes`;
+--> statement-breakpoint
 INSERT INTO `user_usage`("user_id", "month", "usd") SELECT "code_id", "month", "usd" FROM `code_usage`;
 --> statement-breakpoint
-DROP TABLE `code_usage`;
+INSERT INTO `beta_settings`("name", "value") SELECT 'userDailyUsd', "value" FROM `beta_settings` WHERE "name" = 'codeDailyUsd';
 --> statement-breakpoint
-CREATE TABLE `__new_codes` (
-	`code_hash` text PRIMARY KEY NOT NULL,
-	`user_id` text NOT NULL,
-	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
-);
+CREATE TRIGGER `codes_insert_to_user` AFTER INSERT ON `codes` BEGIN
+	INSERT INTO `user`("id", "name", "email", "email_verified", "created_at", "updated_at", "is_anonymous", "revoked", "daily_limit_usd", "day", "day_usd", "seen_day", "app_version") VALUES (NEW."id", 'Anonymous', NEW."id" || '@anonymous.placeholder.invalid', false, NEW."created_at", NEW."created_at", true, NEW."revoked", NEW."daily_limit_usd", NEW."day", NEW."day_usd", NEW."seen_day", NEW."app_version");
+	INSERT INTO `user_codes`("code_hash", "user_id") VALUES (NEW."code_hash", NEW."id");
+END;
 --> statement-breakpoint
-INSERT INTO `__new_codes`("code_hash", "user_id") SELECT "code_hash", "id" FROM `codes`;
+-- 額は、増えた分を足す（新しい Worker が同じ人に足した分を、古い値で上書きしない）
+CREATE TRIGGER `codes_update_to_user` AFTER UPDATE ON `codes` BEGIN
+	UPDATE `user` SET
+		"revoked" = NEW."revoked",
+		"daily_limit_usd" = NEW."daily_limit_usd",
+		"seen_day" = NEW."seen_day",
+		"app_version" = NEW."app_version",
+		"day" = NEW."day",
+		"day_usd" = MAX(
+			CASE WHEN "day" IS NEW."day" THEN "day_usd" ELSE 0 END
+			+ NEW."day_usd" - CASE WHEN OLD."day" IS NEW."day" THEN OLD."day_usd" ELSE 0 END,
+			0
+		)
+	WHERE "id" = NEW."id";
+END;
 --> statement-breakpoint
-DROP TABLE `codes`;
+CREATE TRIGGER `code_usage_insert_to_user_usage` AFTER INSERT ON `code_usage` BEGIN
+	INSERT INTO `user_usage`("user_id", "month", "usd") VALUES (NEW."code_id", NEW."month", NEW."usd")
+		ON CONFLICT ("user_id", "month") DO UPDATE SET "usd" = "usd" + excluded."usd";
+END;
 --> statement-breakpoint
-ALTER TABLE `__new_codes` RENAME TO `codes`;
---> statement-breakpoint
-UPDATE `beta_settings` SET "name" = 'userDailyUsd' WHERE "name" = 'codeDailyUsd';
+CREATE TRIGGER `code_usage_update_to_user_usage` AFTER UPDATE ON `code_usage` BEGIN
+	INSERT INTO `user_usage`("user_id", "month", "usd") VALUES (NEW."code_id", NEW."month", NEW."usd" - OLD."usd")
+		ON CONFLICT ("user_id", "month") DO UPDATE SET "usd" = "usd" + excluded."usd";
+END;
