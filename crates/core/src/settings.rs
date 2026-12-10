@@ -22,6 +22,9 @@ pub const FILE: &str = "settings.json";
 
 /// 翻訳先の上限（多いほど出力が増えて遅くなる）
 pub const MAX_TRANSLATE_TO: usize = 4;
+/// 買ったアイテムを出せる言語。統計のラベル（「購入率」など）を手で書いてある言語だけ
+/// （画面の `purchase-stats.ts` の `LABELS` と同じ。名前は API にどの言語もあるが、ラベルはない）
+const PURCHASE_LANGUAGES: [&str; 2] = ["ja", "en"];
 
 /// オーバーレイのフォント名の上限（文字数）
 const MAX_FONT_NAME: usize = 256;
@@ -293,7 +296,7 @@ pub struct ItemCardsPatch {
 pub struct PurchaseCards {
     /// 買ったアイテムを出しておく秒数
     pub hold_seconds: f32,
-    /// 表示の言語（アイテムとヒーローの名前、統計のラベル）。None なら話す言語
+    /// 表示の言語（アイテムとヒーローの名前、統計のラベル）。日本語か英語。None なら話す言語（`Settings::purchase_language`）
     #[ts(optional)]
     pub language: Option<LangCode>,
     /// ソースの箱のどこに寄せるか
@@ -1544,13 +1547,17 @@ impl Settings {
             .unwrap_or_else(|| self.mic_language.clone())
     }
 
-    /// 買ったアイテムの名前に使う言語。選んだ言語の名前を取っていなければ（翻訳先から外したなど）話す言語
+    /// 買ったアイテムに使う言語。日本語か英語（統計のラベルを書いてある言語。`PURCHASE_LANGUAGES`）。
+    /// 選んでいなければ話す言語。それが使えなければ（ラベルがない、名前を取っていない）英語
     pub fn purchase_language(&self) -> LangCode {
+        let names = self.glossary_languages();
+        let usable = |l: &LangCode| PURCHASE_LANGUAGES.contains(&l.as_str()) && names.contains(l);
         self.purchase_cards
             .language
             .clone()
-            .filter(|l| self.glossary_languages().contains(l))
-            .unwrap_or_else(|| self.mic_language.clone())
+            .filter(usable)
+            .or_else(|| Some(self.mic_language.clone()).filter(usable))
+            .unwrap_or_else(|| "en".into())
     }
 
     /// ランク名に使う言語。選んだ言語の名前を取っていなければ（翻訳先から外したなど）話す言語
@@ -3918,18 +3925,39 @@ mod tests {
         assert_eq!(next.purchase_language(), "en");
         // ほかの項目は変えない
         assert_eq!(next.purchase_cards.anchor, s.purchase_cards.anchor);
-        // 名前を取っていない言語は、話す言語で出す
-        let ru = PurchaseCardsPatch {
-            language: Some("ru".into()),
-            ..Default::default()
-        };
+        // 統計のラベルがない言語は、翻訳先にあっても選べない（話す言語で出す）
         let ru = s
             .apply(SettingsPatch {
-                purchase_cards: Some(ru),
+                translate_to: Some(vec!["en".into(), "ru".into()]),
+                purchase_cards: Some(PurchaseCardsPatch {
+                    language: Some("ru".into()),
+                    ..Default::default()
+                }),
                 ..Default::default()
             })
             .unwrap();
         assert_eq!(ru.purchase_language(), "ja");
+        // 話す言語にラベルがなければ、英語で出す
+        let spoken = s
+            .apply(SettingsPatch {
+                mic_language: Some("ru".into()),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(spoken.purchase_language(), "en");
+        // 名前を取っていない言語（英語で話し、日本語が翻訳先にない）も選べない
+        let english = s
+            .apply(SettingsPatch {
+                mic_language: Some("en".into()),
+                translate_to: Some(vec![]),
+                purchase_cards: Some(PurchaseCardsPatch {
+                    language: Some("ja".into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(english.purchase_language(), "en");
         for bad in [
             PurchaseCardsPatch {
                 hold_seconds: Some(1.0),

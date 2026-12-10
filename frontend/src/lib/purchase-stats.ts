@@ -1,6 +1,6 @@
 // 買ったアイテムに添える統計の見せ方（DESIGN.md 18.4）
 
-/** 選んだ言語のラベル。用意のない言語は英語で出す */
+/** 言語ごとのラベル。買ったアイテムは、ここにある言語でだけ出す（core の `PURCHASE_LANGUAGES` と同じ） */
 const LABELS = {
   ja: {
     share: "購入率",
@@ -20,6 +20,8 @@ const LABELS = {
   },
 };
 
+/** ラベルのある言語 */
+export const LABEL_LANGUAGES = Object.keys(LABELS);
 export const labels = (lang: string) => (lang === "ja" ? LABELS.ja : LABELS.en);
 
 /** めったに買われないアイテムと、ほとんどの試合で買われるアイテムの線（そのヒーローの試合のうちの割合） */

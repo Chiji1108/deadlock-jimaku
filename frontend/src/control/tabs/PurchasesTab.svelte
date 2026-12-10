@@ -16,19 +16,23 @@
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import ScreenReading from "../parts/ScreenReading.svelte";
   import { PURCHASES_SIZE } from "../../lib/overlay-size";
+  import { LABEL_LANGUAGES } from "../../lib/purchase-stats";
   import { overlayUrl, panel } from "../panel.svelte";
 
   const HOLDS = [4, 6, 8, 12];
-  const FOLLOW = "";
 
   const s = $derived(panel.settings!);
   const c = $derived(s.purchaseCards);
   /** このオーバーレイが OBS につながっている */
   const inObs = $derived(panel.obs.includes("purchases"));
-  // アイテムの名前を取ってくる言語（話す言語・英語・翻訳先）から選ぶ
-  const languages = $derived([...new Set([s.micLanguage, "en", ...s.translateTo])]);
-  /** 選べる言語にないもの（翻訳先から外した）は、サーバーと同じく話す言語に合わせる */
-  const language = $derived(c.language && languages.includes(c.language) ? c.language : FOLLOW);
+  // 選べる言語は、統計のラベルがあり（日本語と英語）、名前を取っているもの（話す言語・英語・翻訳先）
+  const languages = $derived(
+    LABEL_LANGUAGES.filter((code) => [s.micLanguage, "en", ...s.translateTo].includes(code)),
+  );
+  /** 選んでいなければ話す言語。それが選べなければ英語（サーバーと同じ決まり） */
+  const language = $derived(
+    [c.language, s.micLanguage].find((code) => code && languages.includes(code)) ?? "en",
+  );
 </script>
 
 <OverlayPage>
@@ -104,22 +108,18 @@
           </Field.Field>
           <Field.Field>
             <Field.Label
-              >表示言語<Help>統計のラベルは、日本語のほかは英語で出します</Help></Field.Label
+              >表示言語<Help
+                >日本語と英語から選べます。「購入率」などの言葉を、この 2
+                つの言語で用意しているためです</Help
+              ></Field.Label
             >
             <Select.Root
               type="single"
               value={language}
               onValueChange={(v) => panel.update({ purchaseCards: { language: v } })}
             >
-              <Select.Trigger class="w-full">
-                {language === FOLLOW
-                  ? `話す言語に合わせる（${panel.label(s.micLanguage)}）`
-                  : panel.label(language)}
-              </Select.Trigger>
+              <Select.Trigger class="w-full">{panel.label(language)}</Select.Trigger>
               <Select.Content>
-                <Select.Item value={FOLLOW}
-                  >話す言語に合わせる（{panel.label(s.micLanguage)}）</Select.Item
-                >
                 {#each languages as code (code)}
                   <Select.Item value={code}>{panel.label(code)}</Select.Item>
                 {/each}
