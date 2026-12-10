@@ -273,12 +273,12 @@ async fn forget_stats(store: Arc<Store>, (): ()) -> Result<(), Failure> {
 }
 
 /// 統計の回を 1 つ消す
-async fn forget_session(store: Arc<Store>, id: i64) -> Result<(), Failure> {
+async fn forget_session(store: Arc<Store>, id: String) -> Result<(), Failure> {
     forget(store, Some(id)).await
 }
 
-async fn forget(store: Arc<Store>, session: Option<i64>) -> Result<(), Failure> {
-    blocking(move || store.tally().forget(session))
+async fn forget(store: Arc<Store>, session: Option<String>) -> Result<(), Failure> {
+    blocking(move || store.tally().forget(session.as_deref()))
         .await
         .map_err(|e| {
             (
@@ -774,13 +774,12 @@ mod tests {
     #[tokio::test]
     async fn each_window_gets_as_many_stats_sessions_as_it_asks_for() {
         let dir = tempfile::tempdir().unwrap().keep();
-        // 回を 60 回入れておく（表は Tally が作る）
-        drop(crate::stats::Tally::open(&dir.join("stats.db")));
-        let conn = rusqlite::Connection::open(dir.join("stats.db")).unwrap();
+        // 回を 60 回入れておく
+        let conn = crate::db::open(&dir).unwrap();
         for i in 0..60 {
             conn.execute(
-                "INSERT INTO sessions (started_at, ended_at, utterances) VALUES (?1, ?1, 1)",
-                rusqlite::params![i],
+                "INSERT INTO sessions (id, started_at, ended_at, utterances) VALUES (?1, ?2, ?2, 1)",
+                rusqlite::params![i.to_string(), i],
             )
             .unwrap();
         }

@@ -139,7 +139,7 @@ impl Store {
             }
         };
         let meter = Arc::new(Meter::new(data_dir.join("usage.json")));
-        let tally = Arc::new(Tally::open(&data_dir.join("stats.db")));
+        let tally = Arc::new(Tally::open(&data_dir));
         let fonts = Arc::new(Library::new(&data_dir));
         Arc::new(Self {
             settings: watch::Sender::new(settings),

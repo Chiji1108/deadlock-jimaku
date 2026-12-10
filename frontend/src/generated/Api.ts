@@ -38,7 +38,7 @@ export type Api = {
   exportPeople: { input: null; output: string };
   rankSample: { input: RankSampleInput; output: RankState };
   forgetStats: { input: null; output: null };
-  forgetSession: { input: number; output: null };
+  forgetSession: { input: string; output: null };
   openChrome: { input: null; output: null };
   resetChrome: { input: null; output: null };
   demo: { input: null; output: null };

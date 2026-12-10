@@ -2125,12 +2125,19 @@ pub fn load(data_dir: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Set
     match saved(data_dir, &has_code) {
         Ok(Some(settings)) => return Ok(settings),
         Ok(None) => {}
-        // 壊れていれば退けて、既定値から始める（0.14 までの壊れた設定ファイルと同じ）
-        Err(e) if broken(&e) => {
+        // ファイルが壊れていれば退けて、既定値から始める（統計も一緒に失う）
+        Err(e) if e.downcast_ref().is_some_and(db::corrupt) => {
             let file = data_dir.join(db::FILE);
             let aside = file.with_extension("db.broken");
-            tracing::warn!("settings are broken ({e:#}); moved to {}", aside.display());
-            std::fs::rename(file, aside)?;
+            tracing::warn!(
+                "the database is broken ({e:#}); moved to {}",
+                aside.display()
+            );
+            std::fs::rename(&file, aside)?;
+            // 書きかけの分（WAL）を残すと、新しいファイルに当たってしまう
+            for rest in ["db-wal", "db-shm"] {
+                let _ = std::fs::remove_file(file.with_extension(rest));
+            }
         }
         // 権限などで開けないときは、既定値で動いて保存しない（`Store::new`）
         Err(e) => return Err(std::io::Error::other(e)),
@@ -2151,20 +2158,15 @@ pub fn load(data_dir: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Set
     Ok(settings)
 }
 
-/// `data.db` に保存してある設定。まだ何も保存していなければ None
+/// `data.db` に保存してある設定。まだ何も保存していなければ None。
+/// 読めない項目は、その項目だけ既定値になる（`parse`。行をまとめた JSON は、いつも JSON として読める）
 fn saved(data_dir: &Path, has_code: &dyn Fn() -> bool) -> anyhow::Result<Option<Settings>> {
     let conn = db::open(data_dir)?;
     let Some(doc) = db::read(&conn)? else {
         return Ok(None);
     };
-    Ok(Some(
-        parse(&serde_json::to_vec(&doc)?, has_code)?.sanitized(),
-    ))
-}
-
-/// 開けないのではなく、中身が壊れている
-fn broken(e: &anyhow::Error) -> bool {
-    e.is::<serde_json::Error>() || e.downcast_ref().is_some_and(db::corrupt)
+    let settings = parse(&serde_json::to_vec(&doc)?, has_code)?;
+    Ok(Some(settings.sanitized()))
 }
 
 /// 0.14 までの設定ファイルを読む。なければ、新しく使い始める人の設定
@@ -4092,6 +4094,16 @@ mod tests {
             Settings::default()
         );
         assert!(dir.path().join("settings.json.broken").exists());
+
+        // 読めない項目は、その項目だけ既定値になる（ファイルは退けない。統計も同じファイルにある）
+        let dir = tempfile::tempdir().unwrap();
+        let mut conn = db::open(dir.path()).unwrap();
+        let unreadable = json!({ "format": FORMAT, "people": "nobody", "deadlockMode": false });
+        db::write(&mut conn, unreadable.as_object().unwrap()).unwrap();
+        drop(conn);
+        let kept = super::load(dir.path(), || true).unwrap();
+        assert!(kept.people.is_empty() && !kept.deadlock_mode);
+        assert!(!dir.path().join("data.db.broken").exists());
 
         // 壊れたデータベース
         let dir = tempfile::tempdir().unwrap();
