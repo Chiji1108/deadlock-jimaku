@@ -410,7 +410,7 @@ class Panel {
   /** 保存できたら true。失敗しても、画面は今の状態にする */
   setKey = async (provider: Provider, key: string) => {
     const saved = await this.run(async () => {
-      this.view = await api.setKey(provider, key);
+      this.view = await api.setKey({ provider, key });
       toast.success(key ? "保存しました" : "削除しました");
     });
     if (!saved) this.view = await api.settings().catch(() => this.view);
@@ -520,7 +520,7 @@ class Panel {
     if (!engines) return true;
     const joined = await this.run(async () => {
       const joined = await api.joinBeta();
-      if ("error" in joined) throw new Error(betaRefusalText(joined));
+      if ("Err" in joined) throw new Error(betaRefusalText(joined.Err));
     });
     if (!joined) return false;
     this.betaOffer = undefined;
@@ -534,11 +534,7 @@ class Panel {
       toast.success(password ? "保存しました" : "削除しました");
     });
 
-  demo = () =>
-    this.run(async () => {
-      const res = await api.demo();
-      if (!res.ok) throw new Error(await res.text());
-    });
+  demo = () => this.run(api.demo);
 
   /** OBS の買ったアイテムの表示に、見本を 1 回出す（位置や大きさを、ゲームで買わずに確かめる） */
   demoPurchase = () =>
@@ -546,8 +542,7 @@ class Panel {
       const sample = samplePurchase();
       if (!sample)
         throw new Error("ゲームのデータを読み込んでいます。少し待ってから、もう一度押してください");
-      const res = await api.showPurchase(sample);
-      if (!res.ok) throw new Error(await res.text());
+      await api.showPurchase(sample);
     });
 
   /** 失敗したらサーバーの説明を出す。成功したら true */

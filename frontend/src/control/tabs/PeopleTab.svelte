@@ -113,7 +113,7 @@
 
   async function exportPeople() {
     try {
-      const { path } = await api.exportPeople();
+      const path = await api.exportPeople();
       toast.success("書き出しました", { description: path });
     } catch (e) {
       toast.error("書き出せませんでした", { description: String(e) });
@@ -148,7 +148,7 @@
         onfile={(file) => setIcon(person, () => api.savePersonIcon(file))}
         onurl={(url) => setIcon(person, () => api.fetchPersonIcon({ url }))}
         onsteam={person.me && s.rankAccount
-          ? () => setIcon(person, () => api.fetchPersonIcon({ steam: true }))
+          ? () => setIcon(person, () => api.fetchPersonIcon("steam"))
           : undefined}
         onremove={() => change(person.id, { icon: undefined })}
       />

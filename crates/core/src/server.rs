@@ -1,29 +1,34 @@
-//! axum: オーバーレイと操作パネルの配信、WS、REST（DESIGN.md 1, 10 章）。
+//! axum: オーバーレイと操作パネルの配信、WS、画面が呼ぶ関数（DESIGN.md 1, 10 章）。
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use axum::Json;
 use axum::Router;
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post, put};
+use axum::routing::{get, post};
 use rust_embed::RustEmbed;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use tokio::net::TcpListener;
 use tokio::sync::broadcast::error::RecvError;
+use ts_rs::TS;
 
 use crate::fonts;
-use crate::relay;
+use crate::relay::{self, BetaRefusal, CodeStatus, ServerModel};
+use crate::rpc::{Failure, Rpc, internal};
 use crate::secrets::{self, Provider};
 use crate::settings::SettingsPatch;
 use crate::stats::{self, StatsView};
 use crate::store::{ChromeEvent, Store};
 use crate::types::{
-    ChromeCommand, ChromeMsg, ClientMsg, LangCode, RankState, ServerMsg, SettingsView, Topic,
+    ChromeCommand, ChromeMsg, ClientMsg, Glossary, LangCode, Purchase, RankState, ScreenStatus,
+    ServerMsg, SettingsView, Topic,
 };
+use crate::vocabulary::StandardWord;
 use crate::{audio, lang, local, people, rank};
 
 #[derive(RustEmbed)]
@@ -33,41 +38,18 @@ struct Frontend;
 
 pub fn router(store: Arc<Store>) -> Router {
     let api = Router::new()
-        .route("/demo", post(demo))
-        .route("/purchases/demo", post(purchase_demo))
-        .route("/glossary", get(glossary))
-        .route("/words/standard", get(standard_words))
-        .route("/settings", get(get_settings).patch(patch_settings))
-        .route("/keys/{provider}", put(put_key))
-        .route("/beta", post(join_beta))
-        .route("/obs/password", put(put_obs_password))
-        .route("/obs/inputs", get(obs_inputs))
-        .route("/server/models", get(server_models))
-        .route("/update", post(update))
-        .route("/devices", get(devices))
-        .route("/gpus", get(gpus))
-        // 人の辞書のアイコン。画像そのものを受け取る口と、Steam やチャンネルのページから取ってくる口
+        .nest("/rpc", calls().into_router())
+        // 本文が JSON でないもの。人の辞書のアイコンの画像と、人に渡すファイルの中身
         .route(
             "/people/icon",
             post(put_person_icon).layer(DefaultBodyLimit::max(5 * 1024 * 1024)),
         )
-        .route("/people/icon/fetch", post(fetch_person_icon))
-        // 人の辞書を、人に渡すファイルに書き出す・読み込む
-        .route("/people/export", post(export_people))
         .route(
             "/people/import",
             post(import_people).layer(DefaultBodyLimit::max(64 * 1024 * 1024)),
         )
-        .route("/languages", get(languages))
-        .route("/fonts", get(fonts))
         .route("/fonts/{family}/faces.css", get(font_faces))
-        .route("/fonts/{family}/download", post(download_font))
         .route("/fonts/{family}/{postscript}", get(font_file))
-        .route("/rank/sample", get(rank_sample))
-        .route("/stats", delete(forget_stats))
-        .route("/stats/sessions/{id}", delete(forget_session))
-        .route("/chrome/open", post(open_chrome))
-        .route("/chrome/reset", post(reset_chrome))
         .route("/chrome/ws", get(chrome_ws));
     Router::new()
         .route("/ws", get(ws))
@@ -78,6 +60,35 @@ pub fn router(store: Arc<Store>) -> Router {
         .route("/people/{file}", get(person_icon))
         .fallback(frontend)
         .with_state(store)
+}
+
+/// 画面が呼ぶ関数（`POST /api/rpc/<名前>`）。ここに足すと、名前と型が `frontend/src/generated/Api.ts` に出る
+fn calls() -> Rpc {
+    Rpc::default()
+        .call("settings", settings)
+        .call("updateSettings", update_settings)
+        .call("setKey", set_key)
+        .call("setObsPassword", set_obs_password)
+        .call("obsInputs", obs_inputs)
+        .call("joinBeta", join_beta)
+        .call("serverModels", server_models)
+        .call("updateApp", update_app)
+        .call("devices", devices)
+        .call("gpus", gpus)
+        .call("languages", languages)
+        .call("fonts", fonts)
+        .call("downloadFont", download_font)
+        .call("glossary", glossary)
+        .call("standardWords", standard_words)
+        .call("fetchPersonIcon", fetch_person_icon)
+        .call("exportPeople", export_people)
+        .call("rankSample", rank_sample)
+        .call("forgetStats", forget_stats)
+        .call("forgetSession", forget_session)
+        .call("openChrome", open_chrome)
+        .call("resetChrome", reset_chrome)
+        .call("demo", demo)
+        .call("showPurchase", show_purchase)
 }
 
 /// このマシンの画面（操作パネル、OBS のドックとオーバーレイ、開発中の Vite）からの呼び出しだけを受け付ける。
@@ -126,11 +137,9 @@ fn allowed_host() -> Option<&'static str> {
     .as_deref()
 }
 
-async fn get_settings(State(store): State<Arc<Store>>) -> Json<SettingsView> {
-    let keys = tokio::task::spawn_blocking(secrets::status)
-        .await
-        .expect("blocking task");
-    Json(SettingsView {
+async fn view(store: &Store) -> SettingsView {
+    let keys = blocking(secrets::status).await;
+    SettingsView {
         version: env!("CARGO_PKG_VERSION"),
         settings: store.saved(),
         running: store.settings().engines,
@@ -140,83 +149,74 @@ async fn get_settings(State(store): State<Arc<Store>>) -> Json<SettingsView> {
         reads_window: cfg!(windows),
         update: store.update(),
         unsaved: store.unsaved(),
-    })
-}
-
-/// 操作パネルの「更新する」。入れ替えて再起動するのは、デスクトップアプリ（`app/src/main.rs`）
-async fn update(State(store): State<Arc<Store>>) -> StatusCode {
-    store.request_update();
-    StatusCode::NO_CONTENT
-}
-
-async fn patch_settings(
-    State(store): State<Arc<Store>>,
-    Json(patch): Json<SettingsPatch>,
-) -> Response {
-    let people = patch.people.is_some();
-    match store.update_settings(patch) {
-        Ok(_) => {
-            // 人を消したり、アイコンを差し替えたりしたら、使わなくなった画像を消す
-            if people {
-                people::prune_icons(store.data_dir(), &store.saved().people).await;
-            }
-            get_settings(State(store)).await.into_response()
-        }
-        Err(e) => (StatusCode::BAD_REQUEST, e).into_response(),
     }
 }
 
-#[derive(Deserialize)]
-struct KeyBody {
+async fn settings(store: Arc<Store>, (): ()) -> Result<SettingsView, Failure> {
+    Ok(view(&store).await)
+}
+
+/// 操作パネルの「更新する」。入れ替えて再起動するのは、デスクトップアプリ（`app/src/main.rs`）
+async fn update_app(store: Arc<Store>, (): ()) -> Result<(), Failure> {
+    store.request_update();
+    Ok(())
+}
+
+async fn update_settings(store: Arc<Store>, patch: SettingsPatch) -> Result<SettingsView, Failure> {
+    let people = patch.people.is_some();
+    store
+        .update_settings(patch)
+        .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
+    // 人を消したり、アイコンを差し替えたりしたら、使わなくなった画像を消す
+    if people {
+        people::prune_icons(store.data_dir(), &store.saved().people).await;
+    }
+    Ok(view(&store).await)
+}
+
+/// 会社と、その鍵
+#[derive(Deserialize, TS)]
+#[ts(export)]
+struct KeyInput {
+    provider: Provider,
     /// 空文字列なら消す
     key: String,
 }
 
-async fn put_key(
-    State(store): State<Arc<Store>>,
-    Path(provider): Path<Provider>,
-    Json(body): Json<KeyBody>,
-) -> Response {
-    let key = body.key.trim().to_owned();
-    let saved = {
-        let key = key.clone();
-        blocking(move || secrets::set(provider, &key)).await
-    };
-    if let Err(e) = saved {
-        return (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response();
-    }
+async fn set_key(store: Arc<Store>, input: KeyInput) -> Result<SettingsView, Failure> {
+    let key = input.key.trim().to_owned();
+    blocking(move || secrets::set(input.provider, &key))
+        .await
+        .map_err(internal)?;
     store.restart();
-    get_settings(State(store)).await.into_response()
+    Ok(view(&store).await)
 }
 
 /// 標準の用語の一覧（DESIGN.md 8.6）。切ってあるものも含む
-async fn standard_words(State(store): State<Arc<Store>>) -> Response {
-    Json(&*store.standard_words()).into_response()
+async fn standard_words(store: Arc<Store>, (): ()) -> Result<Arc<Vec<StandardWord>>, Failure> {
+    Ok(store.standard_words())
 }
 
 /// OBS の WebSocket サーバーのパスワードを保存する（DESIGN.md 18.8）。空文字列なら消す
-async fn put_obs_password(State(store): State<Arc<Store>>, Json(body): Json<KeyBody>) -> Response {
-    if let Err(e) = blocking(move || secrets::set_obs(&body.key)).await {
-        return (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response();
-    }
+async fn set_obs_password(store: Arc<Store>, password: String) -> Result<SettingsView, Failure> {
+    blocking(move || secrets::set_obs(&password))
+        .await
+        .map_err(internal)?;
     store.obs_password_changed();
-    get_settings(State(store)).await.into_response()
+    Ok(view(&store).await)
 }
 
-/// OBS のソースの名前。つながらなければ、その理由（読み取りの状態と同じ形）を 502 で返す
-async fn obs_inputs(State(store): State<Arc<Store>>) -> Response {
+/// OBS のソースの名前。つながらなければ、その理由（読み取りの状態と同じ形）
+async fn obs_inputs(
+    store: Arc<Store>,
+    (): (),
+) -> Result<Result<Vec<String>, ScreenStatus>, Failure> {
     use crate::screen::obs::Obs;
-    use crate::types::ScreenStatus;
     let port = store.purchase_cards().obs_port;
     let listed = blocking(move || {
         Obs::connect(port, secrets::obs().as_deref()).and_then(|mut obs| obs.inputs())
     });
-    match listed.await {
-        Ok(inputs) => Json(inputs).into_response(),
-        Err(refused) => {
-            (StatusCode::BAD_GATEWAY, Json(ScreenStatus::from(refused))).into_response()
-        }
-    }
+    Ok(listed.await.map_err(ScreenStatus::from))
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
@@ -225,33 +225,35 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
 
 // ---- ベータのコード（DESIGN.md 17.2） ----
 
-/// ベータのコードをもらって保存する（DESIGN.md 17.2）。もう持っていれば、もらわない
-async fn join_beta(State(store): State<Arc<Store>>) -> Response {
+/// ベータのコードをもらって保存する（DESIGN.md 17.2）。もう持っていれば、もらわない。もらえなければ、その理由
+async fn join_beta(store: Arc<Store>, (): ()) -> Result<Result<CodeStatus, BetaRefusal>, Failure> {
     // 続けて押されても、もらうのは 1 つ（持っているかを見てから保存するまでを、1 つずつ通す）
     static JOINING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _joining = JOINING.lock().await;
     let api = store.settings().api_base;
     if let Some(code) = blocking(secrets::beta).await {
-        return Json(relay::code_status(&api, &code).await).into_response();
+        return Ok(Ok(relay::code_status(&api, &code).await));
     }
     let code = match relay::join_beta(&api).await {
         Ok(code) => code,
-        Err(refused) => return (StatusCode::BAD_REQUEST, Json(refused)).into_response(),
+        Err(refused) => return Ok(Err(refused)),
     };
     let saved = code.clone();
-    if let Err(e) = blocking(move || secrets::set_beta(&saved)).await {
-        return (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response();
-    }
+    blocking(move || secrets::set_beta(&saved))
+        .await
+        .map_err(internal)?;
     store.restart();
-    Json(relay::code_status(&api, &code).await).into_response()
+    Ok(Ok(relay::code_status(&api, &code).await))
 }
 
 /// サーバーが仕事ごとに今使っているモデル。つながらなければ 502（操作パネルは、モデルの名前と数字を出さない）
-async fn server_models(State(store): State<Arc<Store>>) -> Response {
-    match relay::models(&store.settings().api_base).await {
-        Ok(models) => Json(models).into_response(),
-        Err(e) => (StatusCode::BAD_GATEWAY, format!("{e:#}")).into_response(),
-    }
+async fn server_models(
+    store: Arc<Store>,
+    (): (),
+) -> Result<BTreeMap<String, ServerModel>, Failure> {
+    relay::models(&store.settings().api_base)
+        .await
+        .map_err(|e| (StatusCode::BAD_GATEWAY, format!("{e:#}")))
 }
 
 // ---- Chrome のモード（DESIGN.md 9.6） ----
@@ -260,42 +262,40 @@ async fn server_models(State(store): State<Arc<Store>>) -> Response {
 const REPLACED: u16 = 4001;
 
 /// Chrome を開き直す
-async fn open_chrome(State(store): State<Arc<Store>>) -> StatusCode {
+async fn open_chrome(store: Arc<Store>, (): ()) -> Result<(), Failure> {
     store.reopen_chrome();
-    StatusCode::NO_CONTENT
+    Ok(())
 }
 
-/// 専用のプロファイルを消して、Chrome を始め直す
 /// 統計をすべて消す
-async fn forget_stats(State(store): State<Arc<Store>>) -> Response {
+async fn forget_stats(store: Arc<Store>, (): ()) -> Result<(), Failure> {
     forget(store, None).await
 }
 
 /// 統計の回を 1 つ消す
-async fn forget_session(State(store): State<Arc<Store>>, Path(id): Path<i64>) -> Response {
+async fn forget_session(store: Arc<Store>, id: i64) -> Result<(), Failure> {
     forget(store, Some(id)).await
 }
 
-async fn forget(store: Arc<Store>, session: Option<i64>) -> Response {
-    match blocking(move || store.tally().forget(session)).await {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(e) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            format!("統計を消せません（{e}）"),
-        )
-            .into_response(),
-    }
+async fn forget(store: Arc<Store>, session: Option<i64>) -> Result<(), Failure> {
+    blocking(move || store.tally().forget(session))
+        .await
+        .map_err(|e| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                format!("統計を消せません（{e}）"),
+            )
+        })
 }
 
-async fn reset_chrome(State(store): State<Arc<Store>>) -> Response {
-    match blocking(move || store.reset_chrome()).await {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(e) => (
+/// 専用のプロファイルを消して、Chrome を始め直す
+async fn reset_chrome(store: Arc<Store>, (): ()) -> Result<(), Failure> {
+    blocking(move || store.reset_chrome()).await.map_err(|e| {
+        (
             StatusCode::INTERNAL_SERVER_ERROR,
             format!("Chrome のデータを消せません（{e}）。少し待ってから、もう一度押してください"),
         )
-            .into_response(),
-    }
+    })
 }
 
 async fn chrome_ws(upgrade: WebSocketUpgrade, State(store): State<Arc<Store>>) -> Response {
@@ -356,49 +356,40 @@ async fn chrome_session(mut socket: WebSocket, store: Arc<Store>) {
     store.chrome_tab_closed(id);
 }
 
-async fn devices() -> Response {
-    match tokio::task::spawn_blocking(audio::input_devices).await {
-        Ok(Ok(names)) => Json(names).into_response(),
-        Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
-    }
+async fn devices(_: Arc<Store>, (): ()) -> Result<Vec<audio::Mic>, Failure> {
+    blocking(audio::input_devices).await.map_err(internal)
 }
 
 /// PC の中の AI に使える GPU の一覧。数える部品（speech.cpp）をまだ取っていなければ null
 /// （一覧を見るだけのためには取らない。PC の中の AI を一度動かすと、出るようになる）
-async fn gpus(State(store): State<Arc<Store>>) -> Json<Option<local::Gpus>> {
+async fn gpus(store: Arc<Store>, (): ()) -> Result<Option<local::Gpus>, Failure> {
     let listed = local::gpus_if_installed(&store.data_dir().join("speech")).await;
-    Json(listed.map(local::Gpus::new))
+    Ok(listed.map(local::Gpus::new))
 }
 
 /// 対応している言語のコード。表示名は画面の言語に合わせて操作パネルが作る
-async fn languages() -> Json<Vec<LangCode>> {
-    Json(lang::LANGUAGES.iter().map(|l| l.code.to_owned()).collect())
+async fn languages(_: Arc<Store>, (): ()) -> Result<Vec<LangCode>, Failure> {
+    Ok(lang::LANGUAGES.iter().map(|l| l.code.to_owned()).collect())
 }
 
-async fn fonts(State(store): State<Arc<Store>>) -> Json<Vec<fonts::FontEntry>> {
-    Json(store.fonts().list().await)
+/// 選べるフォント
+async fn fonts(store: Arc<Store>, (): ()) -> Result<Vec<fonts::FontEntry>, Failure> {
+    Ok(store.fonts().list().await)
 }
 
-/// カタログの名前だけを受け付ける。別の URL やパスは渡せない
-async fn download_font(State(store): State<Arc<Store>>, Path(family): Path<String>) -> Response {
-    let Some(font) = fonts::find(&family) else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    match store.fonts().download(font).await {
-        Ok(()) => StatusCode::NO_CONTENT.into_response(),
-        Err(fonts::DownloadError::Busy) => {
-            (StatusCode::CONFLICT, "ダウンロード中です").into_response()
-        }
-        Err(fonts::DownloadError::Failed(e)) => {
+/// Google Fonts のフォントを取得する。終わるまで返らない。カタログの名前だけを受け付ける（別の URL やパスは渡せない）
+async fn download_font(store: Arc<Store>, family: String) -> Result<(), Failure> {
+    let font = fonts::find(&family).ok_or((StatusCode::NOT_FOUND, String::new()))?;
+    store.fonts().download(font).await.map_err(|e| match e {
+        fonts::DownloadError::Busy => (StatusCode::CONFLICT, "ダウンロード中です".to_owned()),
+        fonts::DownloadError::Failed(e) => {
             tracing::warn!("font download failed: {e:#}");
             (
                 StatusCode::BAD_GATEWAY,
-                "フォントをダウンロードできませんでした。時間をおいて試してください",
+                "フォントをダウンロードできませんでした。時間をおいて試してください".to_owned(),
             )
-                .into_response()
         }
-    }
+    })
 }
 
 /// URL に版を含めず、毎回確かめさせる。フォントを入れ替えても同じ URL で新しい面が届く
@@ -452,27 +443,21 @@ pub async fn serve(listener: TcpListener, store: Arc<Store>) -> std::io::Result<
     axum::serve(listener, router(store)).await
 }
 
-async fn demo(State(store): State<Arc<Store>>) -> StatusCode {
+async fn demo(store: Arc<Store>, (): ()) -> Result<(), Failure> {
     crate::demo::spawn_once(store);
-    StatusCode::ACCEPTED
+    Ok(())
 }
 
 /// 操作パネルの「テスト表示を出す」。渡された買い物を、OBS の買ったアイテムの表示に 1 回出す
 /// （位置や大きさを、ゲームで買わずに確かめる。中身は操作パネルのプレビューと同じ見本）
-async fn purchase_demo(
-    State(store): State<Arc<Store>>,
-    Json(purchase): Json<crate::types::Purchase>,
-) -> StatusCode {
+async fn show_purchase(store: Arc<Store>, purchase: Purchase) -> Result<(), Failure> {
     store.purchased(purchase);
-    StatusCode::ACCEPTED
+    Ok(())
 }
 
-async fn glossary(State(store): State<Arc<Store>>) -> Response {
-    match store.glossary() {
-        Some(loaded) => Json(loaded.glossary.as_ref()).into_response(),
-        // 起動直後で辞書をまだ作っている。オーバーレイは glossary.updated を待って取り直す
-        None => StatusCode::SERVICE_UNAVAILABLE.into_response(),
-    }
+/// 用語辞書。起動直後でまだ作っていれば null（オーバーレイは glossary.updated を待って取り直す）
+async fn glossary(store: Arc<Store>, (): ()) -> Result<Option<Arc<Glossary>>, Failure> {
+    Ok(store.glossary().map(|loaded| loaded.glossary))
 }
 
 /// URL に clientVersion を含むので、中身は変わらない（長くキャッシュしてよい）
@@ -522,59 +507,44 @@ async fn put_person_icon(State(store): State<Arc<Store>>, body: axum::body::Byte
     }
 }
 
-#[derive(Deserialize)]
+/// 人の辞書のアイコンを取ってくる先
+#[derive(Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-struct IconSource {
+#[ts(export)]
+enum IconSource {
     /// Twitch か YouTube のチャンネルの URL
-    url: Option<String>,
-    /// ランクの表示につないである Steam のアカウントから取る
-    #[serde(default)]
-    steam: bool,
+    Url(String),
+    /// ランクの表示につないである Steam のアカウント
+    Steam,
 }
 
 /// アイコンを、Steam のプロフィールか、チャンネルのページから取ってきて保存する
 async fn fetch_person_icon(
-    State(store): State<Arc<Store>>,
-    Json(source): Json<IconSource>,
-) -> Response {
+    store: Arc<Store>,
+    source: IconSource,
+) -> Result<people::Fetched, Failure> {
     let dir = store.data_dir();
-    let fetched = match (source.url, source.steam) {
-        (Some(url), _) => people::fetch_from_page(dir, &url).await,
-        (None, true) => match store.saved().rank_account {
+    let fetched = match source {
+        IconSource::Url(url) => people::fetch_from_page(dir, &url).await,
+        IconSource::Steam => match store.saved().rank_account {
             Some(account) => people::fetch_from_steam(dir, account).await,
             None => Err(anyhow::anyhow!("no Steam account is linked")),
         },
-        (None, false) => Err(anyhow::anyhow!("nothing to fetch from")),
     };
-    match fetched {
-        Ok(fetched) => Json(fetched).into_response(),
-        Err(e) => (StatusCode::BAD_GATEWAY, format!("{e:#}")).into_response(),
-    }
-}
-
-#[derive(Serialize)]
-struct ExportedTo {
-    /// 書き出したファイルの場所
-    path: String,
+    fetched.map_err(|e| (StatusCode::BAD_GATEWAY, format!("{e:#}")))
 }
 
 /// 人の辞書を、ダウンロードのフォルダのファイルに書き出す（操作パネルは、アプリの中でも OBS のドックでも開くので、
-/// 保存の画面は出さずに、決まった場所に置く）
-async fn export_people(State(store): State<Arc<Store>>) -> Response {
+/// 保存の画面は出さずに、決まった場所に置く）。書き出したファイルの場所を返す
+async fn export_people(store: Arc<Store>, (): ()) -> Result<String, Failure> {
     let written = async {
         let file = people::export(store.data_dir(), &store.saved().people).await?;
         let dir = dirs::download_dir().ok_or_else(|| anyhow::anyhow!("no Downloads folder"))?;
         let path = dir.join(people::EXPORT_FILE);
         tokio::fs::write(&path, file).await?;
-        anyhow::Ok(path)
+        anyhow::Ok(path.display().to_string())
     };
-    match written.await {
-        Ok(path) => Json(ExportedTo {
-            path: path.display().to_string(),
-        })
-        .into_response(),
-        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")).into_response(),
-    }
+    written.await.map_err(internal)
 }
 
 /// 書き出したファイルの中身を読み込んで、人の辞書に足す。本文はファイルの中身
@@ -587,7 +557,7 @@ async fn import_people(State(store): State<Arc<Store>>, body: String) -> Respons
         })
     });
     match saved {
-        Ok(_) => get_settings(State(store)).await.into_response(),
+        Ok(_) => Json(view(&store).await).into_response(),
         Err(e) => (StatusCode::BAD_REQUEST, e).into_response(),
     }
 }
@@ -602,21 +572,18 @@ async fn rank_image(State(store): State<Arc<Store>>, Path(file): Path<String>) -
     }
 }
 
-#[derive(Deserialize)]
-struct RankSampleQuery {
+/// ランクの見本を、どの言語で、どれを出すか
+#[derive(Deserialize, TS)]
+#[ts(export)]
+struct RankSampleInput {
     lang: LangCode,
-    /// どの見本か。なければ標準の見本
-    #[serde(default)]
     sample: rank::RankSample,
 }
 
 /// プレビューの見本のランク。`lang` の名前とアイコンは、まだ取れていなければ取ってくる。取れなかったものは欠けたまま
-async fn rank_sample(
-    State(store): State<Arc<Store>>,
-    Query(query): Query<RankSampleQuery>,
-) -> Result<Json<RankState>, StatusCode> {
-    let language = lang::find(&query.lang).ok_or(StatusCode::BAD_REQUEST)?;
-    Ok(Json(rank::sample(&store, language, query.sample).await))
+async fn rank_sample(store: Arc<Store>, input: RankSampleInput) -> Result<RankState, Failure> {
+    let language = lang::find(&input.lang).ok_or((StatusCode::BAD_REQUEST, String::new()))?;
+    Ok(rank::sample(&store, language, input.sample).await)
 }
 
 /// URL に版やバッジを含むアセット（中身が変わらない）を長くキャッシュさせて返す
@@ -783,6 +750,7 @@ mod tests {
     use std::path::PathBuf;
 
     use futures_util::{SinkExt, StreamExt};
+    use serde_json::json;
     use tokio_tungstenite::tungstenite::{self, client::IntoClientRequest};
 
     use super::*;
@@ -841,12 +809,32 @@ mod tests {
         assert_eq!(sessions(&mut socket).await, 60);
     }
 
+    /// 画面と同じ形で、関数を呼ぶ
+    fn call(addr: &str, name: &str, input: serde_json::Value) -> reqwest::RequestBuilder {
+        reqwest::Client::new()
+            .post(format!("http://{addr}/api/rpc/{name}"))
+            .json(&input)
+    }
+
+    /// 画面が呼べる関数の一覧を書き出す（ts-rs の型と同じく、テストで作る）。中身が同じなら触らない
+    #[test]
+    fn export_api() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../frontend/src/generated/Api.ts"
+        );
+        let api = calls().typescript();
+        if std::fs::read_to_string(path).ok().as_deref() != Some(&api) {
+            std::fs::write(path, &api).unwrap();
+        }
+        assert!(api.contains("  settings: { input: null; output: SettingsView };\n"));
+        assert!(api.contains("import type { SettingsView } from \"./SettingsView\";\n"));
+    }
+
     #[tokio::test]
     async fn serves_the_fonts_as_a_list() {
         let addr = serve_on_any_port().await;
-        let res = reqwest::get(format!("http://{addr}/api/fonts"))
-            .await
-            .unwrap();
+        let res = call(&addr, "fonts", json!(null)).send().await.unwrap();
         assert_eq!(res.status(), StatusCode::OK);
         // PC のフォントは PC によるので、一覧の作り方は fonts.rs のテストで確かめる
         let list: Vec<serde_json::Value> = res.json().await.unwrap();
@@ -856,9 +844,8 @@ mod tests {
     #[tokio::test]
     async fn only_catalog_fonts_can_be_downloaded() {
         let addr = serve_on_any_port().await;
-        for family in ["Arial", "No%20Such%20Font", "..%2F..%2Fetc%2Fpasswd"] {
-            let res = reqwest::Client::new()
-                .post(format!("http://{addr}/api/fonts/{family}/download"))
+        for family in ["Arial", "No Such Font", "../../etc/passwd"] {
+            let res = call(&addr, "downloadFont", json!(family))
                 .send()
                 .await
                 .unwrap();
@@ -922,12 +909,9 @@ mod tests {
     #[tokio::test]
     async fn the_rank_sample_needs_a_known_language() {
         let addr = serve_on_any_port().await;
-        for query in ["", "?lang=xx"] {
-            let res = reqwest::get(format!("http://{addr}/api/rank/sample{query}"))
-                .await
-                .unwrap();
-            assert_eq!(res.status(), StatusCode::BAD_REQUEST, "{query}");
-        }
+        let unknown = json!({ "lang": "xx", "sample": "standard" });
+        let res = call(&addr, "rankSample", unknown).send().await.unwrap();
+        assert_eq!(res.status(), StatusCode::BAD_REQUEST);
     }
 
     #[tokio::test]
@@ -961,24 +945,11 @@ mod tests {
     }
 
     async fn post_reset(addr: &str) -> reqwest::Response {
-        reqwest::Client::new()
-            .post(format!("http://{addr}/api/chrome/reset"))
-            .send()
-            .await
-            .unwrap()
+        call(addr, "resetChrome", json!(null)).send().await.unwrap()
     }
 
     async fn post_demo(addr: &str, headers: &[(&str, &str)]) -> StatusCode {
-        let mut req = reqwest::Client::new().post(format!("http://{addr}/api/demo"));
-        for (name, value) in headers {
-            req = req.header(*name, *value);
-        }
-        req.send().await.unwrap().status()
-    }
-
-    /// 秘密を読まない GET。呼び出しの入り口の判定だけを見る
-    async fn get_settings_status(addr: &str, headers: &[(&str, &str)]) -> StatusCode {
-        let mut req = reqwest::Client::new().get(format!("http://{addr}/api/languages"));
+        let mut req = call(addr, "demo", json!(null));
         for (name, value) in headers {
             req = req.header(*name, *value);
         }
@@ -1022,12 +993,8 @@ mod tests {
                 "{origin:?}"
             );
         }
-        // no-cors の GET には Origin が付かない
+        // no-cors の GET には Origin が付かない（GET は `fonts_are_not_served_to_other_sites` で見る）
         let cross_site = [("sec-fetch-site", "cross-site")];
-        assert_eq!(
-            get_settings_status(&addr, &cross_site).await,
-            StatusCode::FORBIDDEN
-        );
         assert_eq!(post_demo(&addr, &cross_site).await, StatusCode::FORBIDDEN);
         assert_eq!(ws_status(&addr, &cross_site).await, StatusCode::FORBIDDEN);
         // DNS リバインディング（Host が別の名前）は Origin が揃っていても通らない
@@ -1042,21 +1009,14 @@ mod tests {
     #[tokio::test]
     async fn other_sites_cannot_reach_the_chrome_page_routes() {
         let addr = serve_on_any_port().await;
-        let client = reqwest::Client::new();
-        let open = client
-            .post(format!("http://{addr}/api/chrome/open"))
-            .header("origin", "https://evil.example")
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(open.status(), StatusCode::FORBIDDEN);
-        let reset = client
-            .post(format!("http://{addr}/api/chrome/reset"))
-            .header("origin", "https://evil.example")
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(reset.status(), StatusCode::FORBIDDEN);
+        for name in ["openChrome", "resetChrome"] {
+            let res = call(&addr, name, json!(null))
+                .header("origin", "https://evil.example")
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(res.status(), StatusCode::FORBIDDEN, "{name}");
+        }
         let mut req = format!("ws://{addr}/api/chrome/ws")
             .into_client_request()
             .unwrap();
@@ -1078,10 +1038,10 @@ mod tests {
         std::fs::write(&settings, "{}").unwrap();
         let addr = serve_with_data(dir.path().to_owned()).await;
 
-        assert_eq!(post_reset(&addr).await.status(), StatusCode::NO_CONTENT);
+        assert_eq!(post_reset(&addr).await.status(), StatusCode::OK);
         assert!(!profile.exists());
         assert!(settings.exists());
-        assert_eq!(post_reset(&addr).await.status(), StatusCode::NO_CONTENT);
+        assert_eq!(post_reset(&addr).await.status(), StatusCode::OK);
     }
 
     #[tokio::test]
@@ -1220,23 +1180,19 @@ mod tests {
             ("localhost:5173", "http://localhost:5173".to_owned()),
         ] {
             let headers = [("host", host), ("origin", origin.as_str())];
-            assert_eq!(
-                post_demo(&addr, &headers).await,
-                StatusCode::ACCEPTED,
-                "{host}"
-            );
+            assert_eq!(post_demo(&addr, &headers).await, StatusCode::OK, "{host}");
             assert_eq!(
                 ws_status(&addr, &headers).await,
                 StatusCode::SWITCHING_PROTOCOLS,
                 "{host}"
             );
         }
-        assert_eq!(post_demo(&addr, &[]).await, StatusCode::ACCEPTED);
+        assert_eq!(post_demo(&addr, &[]).await, StatusCode::OK);
         assert_eq!(ws_status(&addr, &[]).await, StatusCode::SWITCHING_PROTOCOLS);
         // 操作パネルやオーバーレイ自身の呼び出しと、URL を開いたとき。same-site は Origin の判定に任せる
         for site in ["same-origin", "none", "same-site"] {
             let headers = [("sec-fetch-site", site)];
-            assert_eq!(post_demo(&addr, &headers).await, StatusCode::ACCEPTED);
+            assert_eq!(post_demo(&addr, &headers).await, StatusCode::OK);
             assert_eq!(
                 ws_status(&addr, &headers).await,
                 StatusCode::SWITCHING_PROTOCOLS
