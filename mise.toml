@@ -59,6 +59,8 @@ run = [
   "cargo fmt --all --check",
   "cargo clippy --workspace --all-targets -- -D warnings",
   "cargo test --workspace",
+  # テストが書き直した generated が、コミットする中身と違えば止める（ステージしていない変更と、足していないファイル）
+  "! git ls-files --modified --others --exclude-standard frontend/src/generated | grep .",
   "node frontend/scripts/notices.ts --check",
   "node web/scripts/fonts.ts --check",
 ]

@@ -96,7 +96,7 @@ Deadlock字幕。Deadlock 配信者向けの OBS オーバーレイツール。
 - Git フック（**lefthook**）: commit 時に変更ファイルへ oxfmt / oxlint / cargo fmt、push 時に `mise run check`。clone 後に `mise exec -- lefthook install` を一度実行する。
 - 整形とリント: フロントは **oxfmt**（`svelte: true` で `.svelte` も整形）と **oxlint**、Rust は rustfmt と clippy。
 - TypeScript は 6 系に固定する（svelte-check がまだ 7 系に対応していない）。
-- `frontend/src/generated/` は ts-rs の出力（`cargo test -p overlays-core` で更新）。手で編集しない。
+- `frontend/src/generated/` は ts-rs の出力（`cargo test -p overlays-core` で更新）。手で編集しない。Rust を変えてここを入れ忘れると、画面の型チェックは古い型のまま通ってしまうので、`mise run check` はテストのあとで、書き直されたのにステージしていないファイルがあれば止める
 
 ## 3. 音声認識: OpenAI と xAI（2026-11 時点のドキュメントで確認）
 
