@@ -10,7 +10,7 @@ export type PurchaseCards = {
  */
 holdSeconds: number, 
 /**
- * 表示の言語（アイテムとヒーローの名前、統計のラベル）。None なら話す言語
+ * 表示の言語（アイテムとヒーローの名前、統計のラベル）。日本語か英語。None なら話す言語（`Settings::purchase_language`）
  */
 language?: string, 
 /**
