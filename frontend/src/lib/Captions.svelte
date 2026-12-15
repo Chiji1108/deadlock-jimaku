@@ -36,8 +36,7 @@
   const edge = $derived(display?.edge ?? "bottom");
   /** 新しい字幕は、出す端の外側から入ってくる */
   const from = $derived(edge === "top" ? -1 : 1);
-  /** 折り返さない（入れ替えるときだけ効く） */
-  const nowrap = $derived(display?.wrap === false && display.maxLines === 1);
+  const nowrap = $derived(display?.wrap === false);
 </script>
 
 <!-- 見せ方は操作パネルから届く値を CSS 変数で当てる（操作パネルの値が優先。OBS のカスタム CSS で
@@ -135,7 +134,7 @@
     --outline-color: rgb(0 0 0 / 0.85);
     --gap: 12px;
   }
-  /* オーバーレイは字幕の箱（置く場所は OBS で決める）。下から積み重ね、箱の幅で折り返す */
+  /* オーバーレイは字幕の箱（置く場所は OBS で決める）。下から積み重ね、標準では箱の幅で折り返す */
   .captions {
     position: absolute;
     inset: auto 0 0 0;

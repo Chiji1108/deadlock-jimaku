@@ -60,11 +60,15 @@ const captions = (
   } as Parameters<typeof subtitleSize>[0]["subtitleStyle"],
 });
 
-test("字幕の箱は、入れ替えて折り返さないときだけ、出す行に合わせて低くする", () => {
+test("字幕の箱は、折り返さず、出す数に限りがあるときだけ、出す行に合わせる", () => {
   // 8 + 40 × 1.5 + 26 × 1.5 = 107 に、上の空き 20 を足して、10 の倍数に切り上げる
   expect(subtitleSize(captions())).toEqual([1000, 130]);
   expect(subtitleSize(captions({ wrap: true }))).toEqual([1000, 400]);
-  expect(subtitleSize(captions({ maxLines: 3 }))).toEqual([1000, 400]);
+  // 積み重ねるときは、その数だけ取り、間に 12 ずつ空ける（8 + 99 × 3 + 12 × 2 + 20 = 349）
+  expect(subtitleSize(captions({ maxLines: 3 }))).toEqual([1000, 350]);
+  expect(subtitleSize(captions({ maxLines: 3, wrap: true }))).toEqual([1000, 400]);
+  // 制限なし
+  expect(subtitleSize(captions({ maxLines: 0 }))).toEqual([1000, 400]);
   // 出す行がない（翻訳だけにして、翻訳先がない）
   expect(subtitleSize(captions({ showSource: false }, {}, []))).toEqual([1000, 400]);
 });
