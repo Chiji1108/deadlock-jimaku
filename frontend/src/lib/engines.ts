@@ -107,12 +107,12 @@ export const ITEMS: {
         price: "1 時間 約 2 円",
       },
       {
-        value: "maiTranscribe2",
-        label: "MAI-Transcribe 2",
-        accuracy: "94〜97%",
-        speed: "0.8〜1.5 秒",
+        value: "maiTranscribe",
+        label: "MAI-Transcribe 2.5",
+        accuracy: "97〜98%",
+        speed: "0.8〜0.9 秒",
         price: "1 時間 約 15 円",
-        note: "用語のヒントは渡せない",
+        note: "ヒーローの名前を教えるので、カタカナの用語に強い",
       },
       {
         value: "haasJa",

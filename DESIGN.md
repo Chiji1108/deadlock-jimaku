@@ -20,7 +20,7 @@ Deadlock字幕。Deadlock 配信者向けの OBS オーバーレイツール。
 
 - 配信 PC は Windows が中心（Deadlock・OBS・本ツールを同じマシンで動かす。macOS と Linux の版も配る）
 - ヘッドホンを使う（マイクにゲーム音が回り込まない）
-- 音声認識: OpenAI（GPT-Live-Transcribe と GPT-Transcribe）か xAI（Grok Voice Transcribe。確定だけ）。3 章。確定は、OpenRouter の MAI-Transcribe 2（9.7）と、PC の中の Haas-ja（9.8）も選べる。Qwen-Audio-3.1-ASR-Flash は、途中の字幕（Streaming）にも確定にも選べる（3.4）
+- 音声認識: OpenAI（GPT-Live-Transcribe と GPT-Transcribe）か xAI（Grok Voice Transcribe。確定だけ）。3 章。確定は、OpenRouter の MAI-Transcribe 2.5（9.7）と、PC の中の Haas-ja（9.8）も選べる。Qwen-Audio-3.1-ASR-Flash は、途中の字幕（Streaming）にも確定にも選べる（3.4）
 - 翻訳と用語: OpenAI GPT-6.1 Terra。詳しく選べば、用語を判定モデル（Decisions API、Jev、OpenRouter の判定モデル）、翻訳を翻訳専門のモデル（Qwen-MT-Flash、Hy-MT2）で別々に作れる（9.7）。辞書の漢字名の読みは GPT-6.1 Terra（どちらも推論なし。9.3）
 - ふりがな: GPT-6.1 Terra（文ごと。答えは確かめてから使う）、固有名詞: 翻訳と同じ問い合わせで GPT-6.1 Terra に辞書の用語から選ばせる（9 章）
 - ゲームデータ: [deadlock-api](https://api.deadlock-api.com/docs)（MIT）
@@ -131,6 +131,12 @@ Deadlock字幕。Deadlock 配信者向けの OBS オーバーレイツール。
 - final は GPT-Transcribe と同じか、用語を渡すと少し悪い（「だな」→「だなあ」、「まあ」を落とす）。同じ設定でも回によって「だな」「だなー」と揺れる
 - Realtime は用語が 50 件・20 文字までで、公式名も渡しきれない。区切りはサーバーの VAD（無音 0.75 秒）と最後の手動 commit で、アプリの区切りとは同じでない（用語なし / ありで区切りの数も違った）
 - 最初の partial が出るまで（接続から）はどちらも約 2.5 秒で差がない
+
+**Scribe v3 も比べたが、入れない**（2026-12-16、`experiments/stt_eval_elevenlabs.py`、`experiments/stt_terms_eval_api.py`。確定の `scribe_v3` は 1 時間 $0.20、途中の `scribe_v3_live` は $0.22。用語を渡すと、料金のページではどちらも $0.05 増える）:
+
+- 確定は、合成音声（下の 126 本、207 個の用語）で、書けた用語・文字の誤り・応答の中央値が、用語なし 180・3.7%・0.86 秒、ヒーローの名前 44 件 202・2.3%・0.89 秒、辞書の全部 402 件 198・2.6%・1.02 秒。v2 は、用語なし 175・3.8%・0.77 秒、全部 198・2.9%・0.93 秒。用語を渡せばよく書けるが、料金が半分以下の MAI-Transcribe 2.5（9.7）と変わらない。この音声は同じ ElevenLabs が作ったので、Scribe に甘い可能性もある
+- 録音 2 本の確定（3 回ずつ、用語なし）は、sample01 が 3.2%、sample02 が 4.9%（v2 は 1.6% と 3.9%）。v3 は「『デッドロック』」のように記号を付けることがあり、記号を除くと 1.6% と 2.9%。用語を全部渡すと、3 回のうち 1 回「『DEAD ROCK』」と書いた
+- 途中の Scribe v3 Live は、ヒーローの名前ありで sample01 が 4.0〜4.8%、sample02 が 3.9%。GPT-Live-Transcribe（4.0% と 4.9%）と同じくらいで、Qwen の Streaming（3.4）よりずっと高い
 
 **xAI と Qwen の final も比べた**（2026-11、`experiments/stt_eval_xai_qwen.py`。各 3 回。用語は辞書の日本語の公式名）:
 
@@ -330,7 +336,7 @@ Voxtral のときはリアルタイムに無音も含めて送り続けていた
 - 確かめ方: `cargo test -p overlays-core qwen -- --ignored --nocapture`（本物に録音を送る。途中の字幕は、録音を 2 つの発話にして間を 30 秒空ける）。最初の文字は、つなぎ始めてから約 2 秒（接続に 1.4 秒）
 - 用語のヒントは、途中の字幕には渡せない。単価は料金の比較サイトの値（100 万トークンで、確定は入力 $0.15・出力 $0.47、途中の字幕は入力 $0.93・出力 $0.70。音声 1 秒が入力約 11 トークン）
 
-**クラウドの 4 つを、合成音声で測り直した（2026-11-24。LP の `/models` の「確定の文字起こし」の表）:** `stt_terms_eval` の要約に、聞かせた発話の数（`runs`）、料金（`usd`）、測り終えた時刻（`at`）を足した。126 本のうち、書けた用語（207 個中）・文字の誤り・応答の中央値（9 割）・料金: GPT-Transcribe は 192・2.6%・0.81 秒（1.08 秒）・$0.0397、MAI-Transcribe 2 は 186・3.3%・0.61 秒（0.68 秒）・$0.0147、Grok Voice Transcribe 2.0 は 186・3.4%・0.67 秒（0.91 秒）・$0.0147、Qwen-Audio-3.1-ASR-Flash は 185・4.1%・0.46 秒（0.94 秒）・$0.0026。失敗はどれも 0。PC の中の 4 つ（Whisper の 2 つ、ReazonSpeech k2、Haas-ja）は、同じ台本・同じ音声・同じ数え方の前の結果（11-13、11-19）を、測った日を添えて並べた。表に載せていないもの: Chrome（1 発話ずつではなく、声ごとに 1 本につないで聞かせた結果で、時間もない）、途中の文字起こし（同じ物差しで全部の選択肢を比べた結果がない。GPT-Live と Qwen の Streaming は録音 2 本の確定の文字、PC の中の 2 つは途中の文字の揺れを測っていて、並べられない）
+**クラウドの 4 つを、合成音声で測り直した（2026-11-24。LP の `/models` の「確定の文字起こし」の表）:** `stt_terms_eval` の要約に、聞かせた発話の数（`runs`）、料金（`usd`）、測り終えた時刻（`at`）を足した。126 本のうち、書けた用語（207 個中）・文字の誤り・応答の中央値（9 割）・料金: GPT-Transcribe は 192・2.6%・0.81 秒（1.08 秒）・$0.0397、MAI-Transcribe 2（用語なし。12-16 に、ヒーローの名前を渡す 2.5 の結果と入れ替えた。9.7）は 186・3.3%・0.61 秒（0.68 秒）・$0.0147、Grok Voice Transcribe 2.0 は 186・3.4%・0.67 秒（0.91 秒）・$0.0147、Qwen-Audio-3.1-ASR-Flash は 185・4.1%・0.46 秒（0.94 秒）・$0.0026。失敗はどれも 0。PC の中の 4 つ（Whisper の 2 つ、ReazonSpeech k2、Haas-ja）は、同じ台本・同じ音声・同じ数え方の前の結果（11-13、11-19）を、測った日を添えて並べた。表に載せていないもの: Chrome（1 発話ずつではなく、声ごとに 1 本につないで聞かせた結果で、時間もない）、途中の文字起こし（同じ物差しで全部の選択肢を比べた結果がない。GPT-Live と Qwen の Streaming は録音 2 本の確定の文字、PC の中の 2 つは途中の文字の揺れを測っていて、並べられない）
 
 ### 3.5 発話の区切りを会社に任せるか（任せない）
 
@@ -818,7 +824,7 @@ interface Enriched {
 | 工程 | 無料 | 有料 |
 |---|---|---|
 | 途中の字幕 | Chrome（Google）。途中の訳は Translator | GPT-Live-Transcribe か Qwen-Audio-3.1-ASR-Flash-Streaming（3.4。どちらも途中の訳なし）。「出さない」も選べる |
-| 確定の文字起こし | Chrome（発話の区切りも Chrome が決める）。PC の中の Haas-ja（9.8。日本語だけ。アプリのマイクと VAD で区切る） | GPT-Transcribe、xAI の Grok Voice Transcribe、Qwen-Audio-3.1-ASR-Flash（3.4）、OpenRouter の MAI-Transcribe 2（アプリのマイクと VAD で区切る。3.2） |
+| 確定の文字起こし | Chrome（発話の区切りも Chrome が決める）。PC の中の Haas-ja（9.8。日本語だけ。アプリのマイクと VAD で区切る） | GPT-Transcribe、xAI の Grok Voice Transcribe、Qwen-Audio-3.1-ASR-Flash（3.4）、OpenRouter の MAI-Transcribe 2.5（アプリのマイクと VAD で区切る。3.2） |
 | 用語（翻訳が GPT でないとき） | 辞書の一致（`terms.rs`、日本語だけ） | PC の中の候補を判定モデルに確かめさせる（9.7。日本語だけ）。OpenAI の Decisions API（GPT-6 Luna）、TypeSafe AI の Jev、OpenRouter の Drex Max・Microsoft Decision 1・Perplexity Decider |
 | 翻訳 | Chrome の Translator | 翻訳専門のモデル（9.7。Qwen-MT-Flash、OpenRouter の Hy-MT2）か、GPT-6.1 Terra（用語も同時に判定する。9.3） |
 | ふりがな | 辞書（vibrato + 話し言葉の UniDic。日本語だけ。6.4） | 辞書の候補から Perplexity Decider に選ばせるか、辞書の読みを GPT-6.1 Terra・GPT-6 Luna に直させる（6.4。日本語だけ） |
@@ -987,7 +993,18 @@ LLM に用語と翻訳を 1 回で聞く形（9.1）は、いちばん正確だ�
 - **Perplexity Decider V1.3 も測ったが、まだ入れない（2026-11-14。OpenRouter に 11-12 に載った）:** 今あるのは無料版（`perplexity/pplx-decider-v1.3:free` と `perplexity/pplx-decider-flash-v1.3:free`）だけで、有料の ID（`perplexity/pplx-decider-v1.3`）には提供元がまだなく、料金も出ていない。問いと答えの形は V1.2 と同じ（`/systemone`）。無料版は、アカウントごとに 1 分 20 回・1 日 1000 回までなので、ベータの中継には使えない。同じ日に同じ候補と問いで測った（189 回中の正解・聞けなかった回数・応答の中央値と遅いとき）: V1.2 は 178・2・0.45 秒・0.91 秒・$0.0012、V1.3 は 179・4（どれも 8 秒の待ち時間切れ）・2.1 秒・3.5 秒、Flash V1.3 は 153・0・0.26 秒・0.28 秒。V1.3 は「ビリーって友達」を用語にしなくなったが、ほかの間違い（ビバップのフック、インフェルノスのアフターバーン）は同じで、差は聞けなかった回数の中に収まる。Flash V1.3 は Flash V1.2（165）より下で、ふつうの言葉を用語にする（ヤマトの荷物、アポロチョコ、ストーカー、アイビーリーグ）。ふりがなの選択（`furigana_eval.rs` に `FURIGANA_EVAL_JUDGE`。180 回）は、V1.2 が 172（直す 21、壊す 2）・0.46 秒、V1.3 が 165（直す 18、壊す 6）・0.37 秒で、V1.3 のほうが下（「空いてる」を壊し、「世界中」を直せない）。有料の ID に提供元が付いたら、速さと料金を測り直す
 - **Perplexity に直接頼んで、V1.2 と V1.3 を測り直した（2026-11-22。Decisions API `POST https://api.perplexity.ai/v1/decisions`。問いと答えの形は `/systemone` と同じ）:** 測定の例の問いを、そのまま Perplexity に取り次いだ（用語は `split_eval terms-jev` の 63 文 × 3 回、ふりがなは `furigana_eval` の `furigana_cases.json` × 3 回。失敗は 0 件）。用語（正しい文・応答の中央値・9 割）: V1.2 177/189・0.33 秒・0.45 秒、V1.3 179・0.39 秒・0.49 秒、Flash V1.2 165・0.24 秒・0.27 秒、Flash V1.3 153・0.29 秒・0.40 秒。ふりがな（180 回のうち正しく読めた・直した・壊した。辞書だけなら 153）: V1.2 171・21・3、V1.3 160・18・11、Flash V1.3 154・18・17、Flash V1.2 150・15・18。料金はどれも入力 100 万トークンあたり V1.x が $0.02、Flash が $0.01 で、OpenRouter 経由と同じ（用語 189 回で約 $0.001）。**V1.2 のままにする:** V1.3 は用語で 2 文良いだけ（ぶれの内）で、ふりがなは辞書が正しく読めていた語を壊す回数が 3 から 11 に増える。Flash はどちらの版も用語で落ち、ふりがなは辞書だけと変わらない。直接頼むと、V1.2 の用語の応答は OpenRouter 経由（0.49 秒）より 0.17 秒ほど速い。**サーバーは、Perplexity に直接頼めるようにした（2026-11-23）:** 選ぶ仕事（`decide`）のモデルに `pplx-decider-direct`（`POST https://api.perplexity.ai/v1/decisions`、`pplx-decider-v1.2`）を足した。開発者のキーを持つ会社に Perplexity が増える（管理画面から足す。秘密の設定のキーはない）。料金は答えに入らないので、トークンの数と単価（入力 100 万あたり $0.02）から数える。初めのモデルは OpenRouter 経由のままで、切り替えは、Perplexity のキーを足してから管理画面で行う（キーのない間に切り替えると、選ぶ仕事は `stopped` で断られ、用語は辞書の一致のまま、読みは辞書のままになる）。`/v2/status` の `providers` には Perplexity を入れない（古い版のアプリは、知らない会社の名前があると答えを読めない）。手元の Worker と本物のキーで確かめた（答えが返り、303 トークンで $0.000006 と数えた）。自分のキーで使う「Perplexity Decider」の選択肢は、OpenRouter のキーのまま
   - **ふりがなも、Perplexity に直接頼んで測り直した（2026-11-25。LP の `/models` のふりがなの表に、V1.3 と、直接の V1.2 の行を足した）:** `furigana_eval` の問いを、小さい中継で `api.perplexity.ai/v1/decisions` に送った（アプリに Perplexity へ直接頼む口はないので。問いと答えの形は同じ）。180 回（60 文を 3 回。辞書だけで 153）のうち、V1.2 は 171（直した 21、壊した 3、中央値 0.32 秒）、V1.3 は 159（直した 18、壊した 12、0.40 秒）。11-22 の結果（171 と 160）と同じ傾向で、V1.3 は辞書で合っていた読みを選び替えて壊す。読みを選ぶ仕事（`read`）を V1.2 のままにする理由は変わらない
-- MAI-Transcribe 2（OpenRouter の `/api/v1/audio/transcriptions`、`experiments/stt_eval_openrouter.py`）の確定の文字起こしは、文字誤り率が sample01 で 3.2%、sample02 で 5.9%（「拡マガ」を「カクマガ」と書く）、応答 0.8〜1.5 秒、1 時間 $0.10。Grok と同じくらいで、用語を渡す欄はない
+- MAI-Transcribe 2（OpenRouter の `/api/v1/audio/transcriptions`、`experiments/stt_eval_openrouter.py`）の確定の文字起こしは、文字誤り率が sample01 で 3.2%、sample02 で 5.9%（「拡マガ」を「カクマガ」と書く）、応答 0.8〜1.5 秒、1 時間 $0.10。Grok と同じくらいで、用語は渡していない（このときは渡す欄がなかった）
+- **MAI-Transcribe 2.5 に替え、ヒーローの名前を渡す（2026-12-16）:** OpenRouter の文字起こしの口に、用語を渡す欄（`keyterms[]`）が増えていた。`microsoft/mai-transcribe-2.5`（12-03 に公開）は、料金が 2 と同じ 1 時間 $0.10 で、用語を渡しても変わらない。合成音声の 126 本（3 章。207 個の用語）で、書けた用語・文字の誤り・応答の中央値（`experiments/stt_terms_eval_api.py`）:
+
+  | 渡す用語 | MAI-Transcribe 2.5 | MAI-Transcribe 2 |
+  |---|---|---|
+  | なし（0.14 まで） | 185・3.4%・0.68 秒 | 186・3.3%・0.65 秒 |
+  | ヒーローの名前（44 件） | 205・2.4%・0.74 秒 | 204・2.3%・0.71 秒 |
+  | 辞書の公式名の全部（402 件） | 197・2.5%・1.07 秒 | 193・3.1%・1.00 秒 |
+
+  - 全部渡すより、ヒーローの名前だけのほうがよく書け、速い（Whisper と同じ。9.10）。アプリと同じ部品（`stt_terms_eval`）で 2.5 にヒーローの名前を渡すと、206・2.3%・0.73 秒（LP の `/models` の表はこの結果）
+  - 合成音声では 2 と 2.5 は同じ。録音 2 本（3 回ずつ）は、ヒーローの名前ありで、sample01 がどちらも 3.2%、sample02 は 2.5 が 2.0%、2 が 5.9%。「拡マガ」は、2.5 が「各マガ」、2 が「カクマガ」で、どちらも書けない
+  - GPT-Transcribe、Grok、Qwen-Audio に、ヒーローの名前だけを渡した場合は測っていない
 - **判定モデル 12 個を、今の候補の出し方で同じ日に測り直した（2026-11-24。LP の `/models` の表はこの結果）:** 候補の出し方は 11-20 のあとも変わった（名前の終わりだけを言った言葉の扱い）ので、前の結果とは並べられない。`split_eval terms-jev` に、Perplexity に直接送る形を足した（会社の名前なしの `pplx-decider-v1.2` など。`POST https://api.perplexity.ai/v1/decisions`、`PERPLEXITY_API_KEY`。11-22 は手元の取り次ぎを通して測り、生の結果が残っていなかった）。189 回中の正解・失敗・応答の中央値（9 割）・料金: Perplexity に直接の Decider V1.3 は 180・0・0.34 秒（0.37 秒）・$0.0010、V1.2 は 177・0・0.28 秒（0.31 秒）・$0.0010、Flash V1.2 は 165・0・0.21 秒（0.31 秒）・$0.0005、Flash V1.3 は 152・1・0.50 秒（0.91 秒）・$0.0005。OpenRouter 経由の Decider V1.2 は 176・1・0.45 秒（0.52 秒）・$0.0010、Drex Max は 179・1・0.39 秒（0.65 秒）・$0.0033、Microsoft Decision 1 は 176・1・0.45 秒（0.55 秒）・$0.0018。Nace に直接の Drex Max v1.1 は 177・0・0.38 秒（0.47 秒）・$0.0030（続けて送ると 189 回中 48 回が 1 分あたりの回数の上限で断られたので、1 秒おきに測った）。OpenAI の Decisions API（GPT-6 Luna）は 177・0・0.22 秒（0.29 秒）・$0.0061、Jev は 168・0・0.13 秒（0.18 秒）・$0.0040、Liquid の d1.2-ultra は 173・1・0.25 秒、d1.2 は 172・0・0.25 秒。上の 6 つ（176〜180）の差は、測るたびに動く幅の中。Perplexity は、直接頼むと OpenRouter 経由より 0.17 秒速い。サーバーの `pplx-decider-direct` の印は、直接の V1.2 の行に付ける
 - **Liquid AI の判定モデル d1.2 と d1.2-ultra、Nace の Drex Max v1.1 も測ったが、入れない（2026-11-20）:** Liquid は Jev と同じ形の口（`POST https://api.liquid.ai/decisions/v1/systemone`、`LIQUID_API_KEY`。入力 100 万トークン d1.2 が $0.02、d1.2-ultra が $0.042、出力は無料）。0.9.6 の辞書（基本用語あり）と、下の「基本用語は似ているだけでは候補にしない」を入れた候補で、同じ 189 回を同じ日に測った（正解・聞けなかった回数・応答の中央値・料金。`split_eval terms-jev d1.2`）: d1.2 は 173・0・0.28 秒・$0.0008、d1.2-ultra は 174・0・0.27 秒・$0.0017、Perplexity Decider V1.2 は 176・1・0.49 秒・$0.0010、Drex Max v1.1（Nace に直接、`drex-max-v1.1`）は 177・0・0.41 秒・$0.0030、Drex Max（OpenRouter）は 178・2・0.55 秒・$0.0033。Liquid は 0.2 秒速いが、ふつうの言葉を用語にする（d1.2 は「ストーカー」と「アイビーリーグ」、ultra は「アイビーリーグ」）。Drex Max v1.1 は、アカウントごとの 1 分あたりの回数の上限があり、続けて送ると 189 回中 51 回が 429 になった（上の値は 0.9 秒ずつ空けて測った。料金は Drex Max の単価 $0.06 で数えていて、v1.1 の単価は確かめていない）。どれも 173〜178 で、63 文では差と言い切れない。どのモデルでも外す 9 回（「ビバップのフック」「インフェルノスのアフターバーン」「ワーデンのウルト」）は、候補の出し方の側
 - Nace に直接聞いた Drex Max（`POST https://console.nace.ai/v1/systemone`）は 178・0.39 秒・$0.0036。OpenRouter を通すより少し速いだけで、OpenAI に直接聞く Decisions（0.22〜0.27 秒）より遅い
@@ -1470,7 +1487,7 @@ Phase 2 の前に、録音した実況音声で Voxtral 3 の精度（`context_b
   - 0.43〜0.45 秒の間（`min_silence_ms` 400 より少し長い程度）は区切られず、3 文が 1 つの字幕になった。実際のマイクで長すぎると感じたら 350ms 程度に下げる
   - `context_bias` は 392 語（日本語の名前と略称）で、Realtime もバッチも 400 エラーにならなかった
 - [ ] 実際のマイクでの確認（このパイプラインはファイル入力でしか通していない。Windows の WASAPI と macOS のマイク許可を含めて確認する）
-- [ ] 音声認識の候補: Microsoft MAI-Transcribe-2（Artificial Analysis の英語中心の WER で 2.0%、Voxtral Small 3 は 2.1%。日本語対応、`phraseList` で用語ヒント、リアルタイム版は public preview で SLA なし）。準備の手間（Azure のリソース）と preview であることから今は採用しない。確定字幕の文字起こしだけなら `stt.rs` で差し替えられるので、正式版になって日本語で上回れば検討する
+- [x] 音声認識の候補: Microsoft MAI-Transcribe。Azure のリソースを作らず、OpenRouter を通して確定の文字起こしの選択肢に入れた（9.7）
 - [ ] 本番に近い条件（配信用マイク、プレイしながら 5〜10 分、用語を多めに）でもう一度測る。`context_bias` の効果はこの条件でないと見えない
 - [ ] Realtime セッションの最大接続時間と、切れたときの挙動
 - [x] Large 4 / Small 4 の比較（同じ文で Large 4 は 21〜24 秒・推論 2,400〜2,900 トークン、Small 4 は 3 秒・推論なし）→ Small 4 を採用
