@@ -2,12 +2,12 @@
 # requires-python = ">=3.12"
 # dependencies = ["httpx", "websockets"]
 # ///
-"""ElevenLabs の音声認識（Scribe v2 Realtime / Scribe v2）の日本語精度を、stt_eval_openai.py と同じ指標で測る。
-用語は keyterms で渡す（バッチは 1000 件・50 文字まで、Realtime は 50 件・20 文字までなのでヒーロー名だけ）。
+"""ElevenLabs の音声認識（Scribe v3 と v2。確定と Realtime）の日本語精度を、stt_eval_openai.py と同じ指標で測る。
+用語は keyterms で渡す（バッチは 1000 件・50 文字まで、Realtime は v2 が 50 件・20 文字までなのでヒーロー名だけ）。
 Realtime は発話の区切りをサーバーの VAD に任せ、確定した文（committed_transcript）をつなげる。
-`no_verbatim` は言いよどみ（「い--」「うん」）を除く設定。
+文字誤り率は、句読点などのほか『』の記号も誤りに数える（v3 は固有名詞に付けることがある）。
 
-usage: uv run stt_eval_elevenlabs.py data/sample01.m4a data/sample01.txt
+usage: uv run stt_eval_elevenlabs.py data/sample01.m4a data/sample01.txt [--repeat N]
 """
 
 import asyncio
@@ -24,8 +24,8 @@ import websockets
 
 from stt_eval_openai import CHUNK_MS, SAMPLE_RATE, cer, load_glossary, load_keywords, load_pcm
 
-REALTIME_MODEL = "scribe_v2_realtime"
-BATCH_MODEL = "scribe_v2"
+REALTIME_MODELS = ["scribe_v3_live", "scribe_v2_realtime"]
+BATCH_MODELS = ["scribe_v3", "scribe_v2"]
 
 
 def keyterms(words: list[str], limit: int = 1000, max_len: int = 50) -> list[str]:
@@ -39,10 +39,9 @@ def hero_names() -> list[str]:
     return [e["names"]["ja"] for e in entities.values() if e["kind"] == "hero" and e["names"].get("ja")]
 
 
-async def realtime(pcm: bytes, key: str, terms: list[str], no_verbatim: bool = False) -> dict:
-    query = [("model_id", REALTIME_MODEL), ("audio_format", f"pcm_{SAMPLE_RATE}"), ("language_code", "ja"),
-             ("commit_strategy", "vad"), ("vad_silence_threshold_secs", "0.75"),
-             ("no_verbatim", str(no_verbatim).lower())] + [("keyterms", t) for t in terms]
+async def realtime(model: str, pcm: bytes, key: str, terms: list[str]) -> dict:
+    query = [("model_id", model), ("audio_format", f"pcm_{SAMPLE_RATE}"), ("language_code", "ja"),
+             ("commit_strategy", "vad"), ("vad_silence_threshold_secs", "0.75")] + [("keyterms", t) for t in terms]
     url = "wss://api.elevenlabs.io/v1/speech-to-text/realtime?" + urlencode(query)
     t0 = time.monotonic()
     first_partial = None
@@ -85,8 +84,8 @@ async def realtime(pcm: bytes, key: str, terms: list[str], no_verbatim: bool = F
             "total_s": round(time.monotonic() - t0, 2)}
 
 
-def batch(audio: Path, key: str, terms: list[str]) -> dict:
-    data: dict = {"model_id": BATCH_MODEL, "language_code": "ja", "tag_audio_events": "false"}
+def batch(model: str, audio: Path, key: str, terms: list[str]) -> dict:
+    data: dict = {"model_id": model, "language_code": "ja", "tag_audio_events": "false"}
     if terms:
         data["keyterms"] = terms
     t0 = time.monotonic()
@@ -99,30 +98,38 @@ def batch(audio: Path, key: str, terms: list[str]) -> dict:
 
 
 async def main() -> None:
-    audio, ref = Path(sys.argv[1]), Path(sys.argv[2]).read_text().strip()
+    args = sys.argv[1:]
+    repeat = 3
+    if "--repeat" in args:
+        i = args.index("--repeat")
+        repeat = int(args[i + 1])
+        del args[i : i + 2]
+    audio, ref = Path(args[0]), Path(args[1]).read_text().strip()
     key = os.environ["ELEVENLABS_API_KEY"]
     pcm = load_pcm(audio)
-    terms = keyterms(load_keywords())
-    heroes = keyterms(hero_names(), limit=50, max_len=20)
-    print(f"audio {len(pcm) / SAMPLE_RATE / 2:.1f}s, keyterms batch {len(terms)} / realtime {len(heroes)}\n")
-    results = {}
-    runs = {
-        "realtime/no-keywords": lambda: realtime(pcm, key, []),
-        "realtime/keywords": lambda: realtime(pcm, key, heroes),
-        "realtime/keywords+no-verbatim": lambda: realtime(pcm, key, heroes, no_verbatim=True),
-        "batch/no-keywords": lambda: asyncio.to_thread(batch, audio, key, []),
-        "batch/keywords": lambda: asyncio.to_thread(batch, audio, key, terms),
-    }
-    for name, run in runs.items():
-        try:
-            results[name] = await run()
-        except Exception as e:
-            results[name] = {"text": "", "error": str(e)[:300]}
+    terms = {"none": [], "heroes": keyterms(hero_names(), limit=50, max_len=20), "all": keyterms(load_keywords())}
+    jobs = [(batch, model, kind) for model in BATCH_MODELS for kind in terms]
+    jobs += [(realtime, model, kind) for model in REALTIME_MODELS for kind in ("none", "heroes")]
+    results: dict[str, list] = {}
+    for run, model, kind in jobs:
+        runs = results.setdefault(model + ("" if kind == "none" else f"+{kind}"), [])
+        for _ in range(repeat):
+            try:
+                if run is batch:
+                    r = await asyncio.to_thread(batch, model, audio, key, terms[kind])
+                else:
+                    r = await realtime(model, pcm, key, terms[kind])
+                r["cer"] = round(cer(ref, r["text"]), 4)
+            except Exception as e:
+                r = {"text": "", "error": str(e)[:300]}
+            runs.append(r)
     out = Path(__file__).parent / "results" / f"{audio.stem}.elevenlabs.json"
     out.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")
-    for name, r in results.items():
-        extra = r.get("error") or {k: v for k, v in r.items() if k != "text"}
-        print(f"## {name}  CER {cer(ref, r['text']):.1%}  {extra}\n{r['text']}\n")
+    for name, runs in results.items():
+        print(f"## {name}")
+        for r in runs:
+            extra = r.get("error") or {k: v for k, v in r.items() if k != "text"}
+            print(f"  {extra}\n  {r['text']}")
 
 
 if __name__ == "__main__":

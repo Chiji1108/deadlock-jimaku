@@ -1099,8 +1099,10 @@ pub enum FinalSource {
     GrokVoiceTranscribe,
     /// QwenCloud の Qwen-Audio-3.1-ASR-Flash。Grok の約 7 分の 1 の料金で、少し遅い（DESIGN.md 3.4）
     QwenAudio,
-    /// OpenRouter の MAI-Transcribe 2。Grok と同じくらい（DESIGN.md 9.7）
-    MaiTranscribe2,
+    /// OpenRouter の MAI-Transcribe 2.5。ヒーローの名前を教えると、用語をよく書く（DESIGN.md 9.7）。
+    /// 0.14 までは、そのころのモデルの `maiTranscribe2` で保存していた
+    #[serde(alias = "maiTranscribe2")]
+    MaiTranscribe,
     /// PC の中で動く Haas-ja（speech.cpp）。無料。日本語だけ（DESIGN.md 9.8）
     HaasJa,
     /// PC の中で動く Whisper large-v3-turbo（whisper.cpp）。無料。ヒーローの名前を教えられる。GPU を使う（DESIGN.md 9.10）
@@ -1119,7 +1121,7 @@ impl FinalSource {
         Self::GptTranscribe,
         Self::GrokVoiceTranscribe,
         Self::QwenAudio,
-        Self::MaiTranscribe2,
+        Self::MaiTranscribe,
         Self::HaasJa,
         Self::ReazonSpeech,
         Self::WhisperTurbo,
@@ -1138,7 +1140,7 @@ impl FinalSource {
             Self::GptTranscribe => Some(Provider::OpenAi),
             Self::GrokVoiceTranscribe => Some(Provider::Xai),
             Self::QwenAudio => Some(Provider::Qwen),
-            Self::MaiTranscribe2 => Some(Provider::OpenRouter),
+            Self::MaiTranscribe => Some(Provider::OpenRouter),
         }
     }
 
@@ -1148,7 +1150,7 @@ impl FinalSource {
             Self::Chrome | Self::Server | Self::GptTranscribe => None,
             Self::GrokVoiceTranscribe => Some("grok-voice-transcribe-2.0"),
             Self::QwenAudio => Some("qwen-audio-3.1-asr-flash"),
-            Self::MaiTranscribe2 => Some("microsoft/mai-transcribe-2"),
+            Self::MaiTranscribe => Some("microsoft/mai-transcribe-2.5"),
             Self::HaasJa => Some(crate::local::HAAS_JA),
             Self::ReazonSpeech => Some(crate::reazon::REAZONSPEECH),
             Self::WhisperTurbo | Self::WhisperLarge => self.whisper().map(whisper::Size::name),
@@ -1182,7 +1184,7 @@ pub enum TextSource {
     GrokVoiceTranscribe,
     QwenAudio,
     QwenAudioStreaming,
-    MaiTranscribe2,
+    MaiTranscribe,
     HaasJa,
     ReazonSpeech,
     Whisper,
@@ -1625,7 +1627,7 @@ impl Settings {
                 FinalSource::GptTranscribe => Text::GptTranscribe,
                 FinalSource::GrokVoiceTranscribe => Text::GrokVoiceTranscribe,
                 FinalSource::QwenAudio => Text::QwenAudio,
-                FinalSource::MaiTranscribe2 => Text::MaiTranscribe2,
+                FinalSource::MaiTranscribe => Text::MaiTranscribe,
                 FinalSource::HaasJa => Text::HaasJa,
                 FinalSource::ReazonSpeech => Text::ReazonSpeech,
                 FinalSource::WhisperTurbo | FinalSource::WhisperLarge => Text::Whisper,
@@ -3018,6 +3020,13 @@ mod tests {
         assert_eq!(engines.translation, TranslationEngine::Gpt61Terra);
     }
 
+    /// MAI-Transcribe 2 を選んでいた人は、2.5 として読む
+    #[test]
+    fn mai_transcribe_2_reads_as_its_successor() {
+        let source: FinalSource = serde_json::from_value(json!("maiTranscribe2")).unwrap();
+        assert_eq!(source, FinalSource::MaiTranscribe);
+    }
+
     /// 消した「GPT-6 Luna（用語も）」は、ベータの用語と翻訳として読む（0.5 のライトの人）。ほかの工程は変えない
     #[test]
     fn luna_reads_as_the_terms_and_translation_of_the_beta() {
@@ -3057,9 +3066,9 @@ mod tests {
 
     #[test]
     fn each_step_asks_for_the_key_of_its_company() {
-        // 用語は Jev、翻訳は Hy-MT2、確定は MAI-Transcribe 2（OpenAI は使わない）
+        // 用語は Jev、翻訳は Hy-MT2、確定は MAI-Transcribe 2.5（OpenAI は使わない）
         let mixed = Engines {
-            transcription: FinalSource::MaiTranscribe2,
+            transcription: FinalSource::MaiTranscribe,
             terms: TermsEngine::Jev,
             translation: TranslationEngine::HyMt2,
             ..Engines::CHROME
@@ -3077,7 +3086,10 @@ mod tests {
             engines: mixed,
             ..Settings::default()
         };
-        assert_eq!(settings.models_in_use().batch, "microsoft/mai-transcribe-2");
+        assert_eq!(
+            settings.models_in_use().batch,
+            "microsoft/mai-transcribe-2.5"
+        );
         // 翻訳が LLM なら、判定モデルは使わない（その会社の鍵も要らない）
         let llm = Engines {
             terms: TermsEngine::DrexMax,

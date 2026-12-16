@@ -94,7 +94,7 @@ fn price(model: &str) -> Option<Price> {
             output: 0.70,
         },
         // OpenRouter でも 1 時間 $0.10
-        "microsoft/mai-transcribe-2" => Price::PerMinute(0.10 / 60.0),
+        "microsoft/mai-transcribe-2.5" => Price::PerMinute(0.10 / 60.0),
         // PC の中で動くので無料
         crate::local::HAAS_JA
         | crate::reazon::REAZONSPEECH
