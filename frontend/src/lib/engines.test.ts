@@ -37,7 +37,7 @@ test("用語と翻訳を分けると、工程ごとの会社の鍵が要る", ()
 test("OpenRouter と TypeSafe AI の工程は、その会社の鍵が要る", () => {
   const mixed = {
     ...CHROME,
-    transcription: "maiTranscribe2",
+    transcription: "maiTranscribe",
     terms: "jev",
     translation: "hyMt2",
   } as const;

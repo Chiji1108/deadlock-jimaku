@@ -46,7 +46,8 @@ pub struct Hints {
     pub prompt: String,
     /// 出てきそうな用語（DESIGN.md 8.4）
     pub keywords: Vec<String>,
-    /// ヒーローの名前（話す言語で）。少ししか用語を渡せない Whisper に渡す（DESIGN.md 9.10）
+    /// ヒーローの名前（話す言語で）。用語を全部渡すより、これだけのほうがよく書ける
+    /// エンジン（Whisper、MAI-Transcribe）に渡す（DESIGN.md 9.7、9.10）
     pub heroes: Vec<String>,
 }
 
@@ -272,9 +273,11 @@ pub async fn transcribe(http: &reqwest::Client, req: BatchRequest<'_>) -> anyhow
                 .bearer_auth(access.token())
                 .multipart(form.part("file", file))
         }
-        // 用語を渡す欄はない
         Provider::OpenRouter => {
-            let form = form.text("language", req.hints.language.clone());
+            let mut form = form.text("language", req.hints.language.clone());
+            for hero in &req.hints.heroes {
+                form = form.text("keyterms[]", hero.clone());
+            }
             http.post(access.url("/audio/transcriptions"))
                 .bearer_auth(access.token())
                 .multipart(form.part("file", file))
@@ -398,7 +401,7 @@ mod tests {
     /// `cargo test -p overlays-core mai_transcribe -- --ignored --nocapture`
     #[tokio::test]
     #[ignore = "calls OpenRouter"]
-    async fn mai_transcribe_2_transcribes_through_openrouter() {
+    async fn mai_transcribe_transcribes_through_openrouter() {
         let key = std::env::var("OPENROUTER_API_KEY").unwrap();
         let wav = concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -407,12 +410,12 @@ mod tests {
         let meter = Meter::new(std::env::temp_dir().join("overlays-mai-test-usage.json"));
         let request = BatchRequest {
             transcriber: &Transcriber::Api(Access::key(Provider::OpenRouter, key)),
-            model: "microsoft/mai-transcribe-2",
+            model: "microsoft/mai-transcribe-2.5",
             hints: &Hints {
                 language: "ja".into(),
                 prompt: String::new(),
-                keywords: vec!["ヘイズ".into()],
-                heroes: Vec::new(),
+                keywords: Vec::new(),
+                heroes: vec!["ヘイズ".into()],
             },
             wav: std::fs::read(wav).unwrap(),
             seconds: 21.8,

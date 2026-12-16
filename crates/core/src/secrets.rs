@@ -23,7 +23,7 @@ pub enum Provider {
     Xai,
     /// 翻訳（Qwen-MT-Flash）。QwenCloud のシンガポールの鍵（DESIGN.md 9.7）
     Qwen,
-    /// いろいろな会社のモデルを 1 つの鍵で呼べる（判定モデル、Hy-MT2、MAI-Transcribe 2。DESIGN.md 9.7）
+    /// いろいろな会社のモデルを 1 つの鍵で呼べる（判定モデル、Hy-MT2、MAI-Transcribe 2.5。DESIGN.md 9.7）
     #[serde(rename = "openrouter")]
     OpenRouter,
     /// 用語の判定（Jev）

@@ -3,7 +3,7 @@
 //! アプリと同じヒント（言語、録音の説明、辞書の公式名）を渡す。
 //!
 //! usage: cargo run --release -p overlays-core --example stt_terms_eval -- SCRIPT.json TTS_DIR GLOSSARY.json OUT.json ENGINE...
-//!   ENGINE は設定と同じ名前（gptTranscribe、grokVoiceTranscribe、qwenAudio、maiTranscribe2、haasJa）。
+//!   ENGINE は設定と同じ名前（gptTranscribe、grokVoiceTranscribe、qwenAudio、maiTranscribe、haasJa）。
 //!   鍵は OPENAI_API_KEY、XAI_API_KEY、QWEN_SOUTH_API_KEY（シンガポールの鍵）、OPENROUTER_API_KEY。
 //!   断られたら（回数の上限など）、2 秒待って 3 回までやり直す。haasJa は `STT_EVAL_SPEECH`（speech.cpp と
 //!   モデルを置くフォルダ。なければ取る）

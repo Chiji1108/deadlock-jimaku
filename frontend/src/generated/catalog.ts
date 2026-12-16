@@ -40,7 +40,7 @@ export const ENGINE_PROVIDERS = {
     "gptTranscribe": "openai",
     "grokVoiceTranscribe": "xai",
     "qwenAudio": "qwen",
-    "maiTranscribe2": "openrouter",
+    "maiTranscribe": "openrouter",
     "haasJa": null,
     "reazonSpeech": null,
     "whisperTurbo": null,

@@ -738,7 +738,7 @@ pub fn keywords(glossary: &Glossary, lang: &str) -> Vec<String> {
     terms
 }
 
-/// ヒーローと人の名前（話す言語で）。少ししか用語を渡せない Whisper に渡す（DESIGN.md 9.10）
+/// ヒーローと人の名前（話す言語で）。用語を全部渡すより、これだけのほうがよく書けるエンジン（Whisper、MAI-Transcribe）に渡す
 pub fn heroes(glossary: &Glossary, lang: &str) -> Vec<String> {
     let heroes = glossary
         .entities
