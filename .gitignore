@@ -18,3 +18,6 @@ node_modules/
 
 # 補助プログラム（crates/sherpa。ワークスペースの外）のビルド成果物
 /crates/sherpa/target
+
+# wrangler dev の手元のデータ（D1・KV・R2 など）
+.wrangler/

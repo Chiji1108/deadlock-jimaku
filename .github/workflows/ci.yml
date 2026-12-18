@@ -1,0 +1,35 @@
+# PR と main のたびに `mise run check`（整形・リント・型・テスト。Rust も含む）と、LP・管理画面のビルドを流す。
+# main のルールセットで必須のチェックにしているので、パスで絞らない（絞ると、走らない PR がマージできなくなる）。
+# アプリのインストーラーは build.yml が作る
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux のビルドに要るライブラリ（Tauri の WebView とマイク）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libasound2-dev
+      - uses: jdx/mise-action@v2
+        with:
+          install_args: rust node pnpm
+      - uses: Swatinem/rust-cache@v2
+      - run: pnpm install --frozen-lockfile
+      # 見出しのフォントの確かめ（check の中）は、ビルドした LP の見出しを見る
+      - run: pnpm --dir web build
+      - run: pnpm --dir admin build
+      - run: mise run check
