@@ -1,9 +1,9 @@
 // LP（jimaku.deadlock.jp）。Cloudflare のアダプターで Worker にする（cloudflare.config.ts）。ページはすべて前もって書き出し、
 // Workers の静的ファイル配信で返す
+import cloudflare from "@astrojs/cloudflare";
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import tailwindcss from "@tailwindcss/vite";
-import cloudflare from "@astrojs/cloudflare";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
@@ -19,5 +19,6 @@ export default defineConfig({
   // 画像は変換せず、セッション（KV）も使わない。どちらも使えば、アダプターがバインディングを足す
   adapter: cloudflare({ imageService: "passthrough" }),
   session: false,
+
   vite: { plugins: [tailwindcss()] },
 });
