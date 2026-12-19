@@ -3,7 +3,6 @@ import { db } from "#lib/server/admin.ts";
 import type { LayoutServerLoad } from "./$types";
 
 /** どのページでも使う、今の状態（閉じているか、今日の費用、利用者の数、来ている版） */
-export const load: LayoutServerLoad = async ({ locals }) => ({
-  email: locals.email,
+export const load: LayoutServerLoad = async () => ({
   summary: await summary(db()),
 });

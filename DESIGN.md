@@ -1564,23 +1564,23 @@ Phase 2 の前に、録音した実況音声で Voxtral 3 の精度（`context_b
 - **確かめ方:** Worker のテスト（外への通信は差し替える）と、`BETA_TEST_API=http://127.0.0.1:8799/v1 cargo test -p overlays-core beta_requests -- --ignored`（手元の Worker に、アプリの部品が実際に送る要求を通す。偽のキーなので「外の不調」の 502 が返る。400 なら形が合っていない）
 - 利用者の音声と文字を開発者のキーで送ることになるので、プライバシーポリシーと利用規約に書く（`web/src/pages/privacy.astro`、`terms.astro`）
 
-### 17.3 管理画面（`admin/`、`server/src/admin.ts`、`access.ts`）
+### 17.3 管理画面（`admin/`、`server/src/admin.ts`）
 
 ベータを開発者の費用負担で続けるので、費用と使う人を見て、止められる所が要る（2026-11）。下の「コード」は、0.15 からは「利用者」（17.5。匿名サインインの人と、0.14 までのコードの人。画面の言葉も「利用者」にした。一覧も、止める・戻すも、版ごとの数も、人の行で同じにできる。止めた人は、セッションでも古いコードでも断られる）。API とは別の Worker（`deadlock-jimaku-admin`）にする。API は誰でも叩けるので、Worker ごと Access の後ろに置く管理画面とは、同じ Worker にできない（Cloudflare の管理画面の Workers & Pages → Worker → Access で「All traffic」を守る形にすると、その Worker のどのホストも守られる）。API の Worker に管理の口を持たないので、API の側の攻められる所も増えない。データベースは同じものを使う。
 
 画面は SvelteKit（`admin/`。Cloudflare のアダプターで、そのまま Worker にして出す）。ページの `load` とフォームのアクションが、管理の処理（`server/src/admin.ts` の関数。データベースを受け取って読み書きする）をじかに呼ぶので、間に JSON の口（`/api`）はない。処理の返す型が、そのまま画面まで届く。処理のテストは `server/` の側にある（関数を呼んで確かめる）。
 
-- **入口は Cloudflare Access:** ログインの仕組みは自分で書かない（そこが弱点になる）。Access が前に立ち、通した人の JWT を `Cf-Access-Jwt-Assertion` に付けてくる。Worker は、その JWT が Cloudflare の鍵の署名で、この管理画面あて（`ACCESS_AUD`）で、期限内かを確かめる（`access.ts`）。`TEAM_DOMAIN` と `POLICY_AUD`（Access を有効にしたときに Cloudflare が出す名前のまま）を入れるまで、管理の口は誰も通さない（503）
-- **ページ:** 応答の CSP で、SvelteKit のスクリプトだけを動かし（`admin/vite.config.ts` の `csp`。応答ごとの nonce）、枠の中に入れさせず、残させない（`Cache-Control: no-store`。`hooks.server.ts`）。入れるかどうかの判定は `access.ts` の `admitted`
+- **入口は Cloudflare Access:** ログインの仕組みは自分で書かない（そこが弱点になる）。入れる人は、Worker の前に立つ Access だけが決める（Workers & Pages → この Worker → Security の「All traffic」）。Worker の中では Access の JWT を確かめない（2026-12 まで `access.ts` で確かめていたが、Access が入口をすべて守っているので外した）。そのかわり、入口は Access の後ろにあるものだけにする: 独自のドメインだけを開き、workers.dev とプレビューの URL は閉じる（`admin/cloudflare.config.ts` の `workersDev: false` と `previewUrls: false`）。Access を外すか、Access の外に入口を足すと、管理の口が誰にでも開くので、しない
+- **ページ:** 応答の CSP で、SvelteKit のスクリプトだけを動かし（`admin/vite.config.ts` の `csp`。応答ごとの nonce）、枠の中に入れさせず、残させない（`Cache-Control: no-store`。`hooks.server.ts`）
 - **ほかのサイトからの書き換えを受けない:** Access のクッキーは、ほかのサイトからの要求にも付く。書き換える要求（フォーム）は、SvelteKit が `Origin` を見て、このページから来たものだけを受ける（ほかは 403）
 - **見るもの:** 今日と今月の費用（上限との比）、日ごとの費用のグラフと、仕事とモデルごとの内訳（30 日・90 日・全部）、今日出したコードの数、今日使ったコードの数、アプリの版ごとのコードの数と最後に来た日（17.2）、コードごとの使用量と、版、最後に来た日（今日よく使った順に 100）
 - **操作:** コードを止める・戻す、ベータを閉じる・開ける（`beta_settings` の `closed`。閉じると、コードを出さず、中継もしない）、開発者のキーを足す・止める・消す
 - **開発者のキー（`beta_keys`）:** 会社ごとに複数置ける。暗号化は API の Worker に頼む（`worker.ts` の `Vault`。サービスバインディングの口で、外からは呼べない）。暗号化の鍵（`SHARE_KEY`）は API の Worker だけが持ち、復号する口は作らないので、管理画面の Worker はキーを読めない。暗号化して保存し、画面には終わりの 4 文字だけを出す。中継は、有効なキーを「最近断られていない順」に使い、断られたら（401・402・429。403 は本文が断られたときにも返るので入れない）次のキーに回して、断られたことを覚える。キーを読めないとき（暗号化の鍵を替えた、行が壊れた）も同じ（`betaRelayKeys`、`relayed`）。同じ条件のキーは毎回並べ替えて、負荷を分ける。重み付けや、会社をまたいだ振り分けはしない（要るようになってから）。Worker の秘密の設定のキー（`BETA_QWEN_KEY`、`BETA_OPENROUTER_KEY`）は、管理画面のキーがどれも断られたときの最後の頼みとして残す
 - **上限の設定（`beta_settings` の `dailyUsd` と `userDailyUsd`（0.14 までのサーバーでは `codeDailyUsd`）。`betaLimits`）:** ベータ全体の 1 日の上限と、1 つのコードの 1 日の上限を、管理画面から変える（`setSettings`。正の数で $1000 まで。桁の打ち間違いをここで止める）。使う人が増えたら、Worker を出し直さずに上げられる。変えていなければ、既定の値（$5 と $0.5）。1 つのコードの上限は、出してあるコードの行にも書く（中継も `/gift` の答えも、コードの行の値で見ているので、見る所を増やさない）。全体の上限は、料金を先に足すとき（`reserveBeta`）に設定を読む
 - **上限の値**（1 つのコードの 1 日、全体の 1 日、出すコードの数）は、まだ `beta.ts` の定数で、画面からは変えられない
-- **手元で画面を見る:** `admin/.dev.vars` に `ADMIN_DEV_EMAIL=dev@localhost` と書いて、`pnpm --dir admin dev`。依存を入れた直後の最初の表示だけ 500 になることがある（開発サーバーが依存をまとめ直している間。読み直すと出る）。ホストが localhost のときだけ Access を通さない（本番のホストはそうならないので、設定を入れても効かない）。データベースは、API の Worker の手元のもの（`server/.wrangler/state`）を開く。「モデル」と「キー」のタブは、API の Worker も手元で動かしているとき（`pnpm --dir server dev`）だけ開ける（キーの暗号化の口を呼ぶ）。ビルドしたものを確かめるときは `pnpm --dir admin build` のあと `wrangler dev --local-upstream localhost:8787`（`--local-upstream` がないと、Worker から見たホストが `routes` の本番の名前になり、Access を通さない決まりが効かない）
-- **Cloudflare の側の設定（1 度だけ）:** Workers & Pages → `deadlock-jimaku-admin` → Access で、この Worker を守り（All traffic）、入れる人を自分のメールアドレスにする。そこに出る `TEAM_DOMAIN` と `POLICY_AUD` を、`admin/` で `npx cf workers secrets update` を使って、この Worker の秘密として入れる（秘密は出し直しても消えない。cf には wrangler の `keep_vars` がなく、管理画面で入れた変数は出し直すと消えるため）。独自のホスト（`admin.jimaku.deadlock.jp`）を使うなら、Worker の Domains & Routes で足す
-- **アドレス:** `https://admin.jimaku.deadlock.jp`（`admin/cloudflare.config.ts` の独自のドメイン）と、`https://deadlock-jimaku-admin.chiji.workers.dev`。Access のアプリケーションには、両方のホスト名を入れる（同じアプリケーションに足す。別に作ると `POLICY_AUD` が合わず、Worker が 401 で断る）
+- **手元で画面を見る:** `pnpm --dir admin dev`。依存を入れた直後の最初の表示だけ 500 になることがある（開発サーバーが依存をまとめ直している間。読み直すと出る）。データベースは、API の Worker の手元のもの（`server/.wrangler/state`）を開く。「モデル」と「キー」のタブは、API の Worker も手元で動かしているとき（`pnpm --dir server dev`）だけ開ける（キーの暗号化の口を呼ぶ）。ビルドしたものを確かめるときは `pnpm --dir admin build` のあと `pnpm --dir admin exec vite preview`
+- **Cloudflare の側の設定（1 度だけ）:** Workers & Pages → `deadlock-jimaku-admin` → Security で、この Worker を守り（All traffic）、入れる人を決める（今は Cloudflare のアカウントのメンバー）。独自のホストは `admin/cloudflare.config.ts` の `domains` で付く
+- **アドレス:** `https://admin.jimaku.deadlock.jp` だけ（`admin/cloudflare.config.ts` の独自のドメイン。workers.dev は閉じている）
 - **出し方:** API の Worker を先に（`pnpm deploy`。`Vault` の口が要る）、次に管理画面（`pnpm --dir admin deploy`。ビルドしてから出す）
 
 ### 17.4 サーバーの口を、仕事ごとに作り直す（2026-11-21 に決めた設計。5 つの口を作り、アプリは `/v2` だけに頼む。`/v1` は古い版のために残っている）
