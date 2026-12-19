@@ -18,16 +18,16 @@
     "@better-auth/drizzle-adapter": "^1.7.30",
     "better-auth": "^1.7.30",
     "drizzle-orm": "0.45.4",
-    "hono": "^4.13.16"
+    "hono": "^4.13.27"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.0",
-    "@cloudflare/workers-types": "^5.20261102.1",
+    "@cloudflare/workers-types": "^5.20261216.1",
     "cf": "^1.1.0",
     "drizzle-kit": "0.31.11",
     "miniflare": "^5.20261216.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
-    "vitest": "^5.0.5"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
