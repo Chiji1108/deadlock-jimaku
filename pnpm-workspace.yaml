@@ -4,7 +4,7 @@ packages:
   - server
   - web
 
-# インストール時のスクリプトを許す依存（esbuild はバイナリの確認、workerd は wrangler のローカル実行環境）
+# インストール時のスクリプトを許す依存（esbuild はバイナリの確認、workerd は cf dev と Miniflare のローカル実行環境）
 allowBuilds:
   esbuild: true
   workerd: true

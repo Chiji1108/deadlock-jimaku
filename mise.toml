@@ -7,6 +7,8 @@ rust = { version = "1.99", components = "rustfmt,clippy" }
 # experiments/ のスクリプト用の環境変数（OPENAI_API_KEY など）。アプリは読まない。ファイルがなくてもよい。コミットしない
 [env]
 _.file = ".env.local"
+# Cloudflare の cf CLI に、使い方の記録を送らせない（手元と CI の両方）
+CF_SEND_TELEMETRY = "false"
 
 [tasks.dev]
 description = "Tauri アプリを開発モードで起動する（Vite の HMR 付き）"

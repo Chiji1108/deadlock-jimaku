@@ -8,21 +8,24 @@
     "build": "astro build",
     "check": "astro check",
     "test": "vitest run",
-    "deploy": "astro build && node scripts/fonts.ts --check && wrangler deploy"
+    "deploy": "astro build && node scripts/fonts.ts --check && cf deploy --prebuilt"
   },
   "dependencies": {
-    "astro": "^7.4.4"
+    "@astrojs/cloudflare": "^15.0.0",
+    "astro": "^7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@astrojs/sitemap": "^3.7.5",
     "@astrojs/svelte": "^9.1.2",
+    "@cloudflare/vite-plugin": "^2.2.0",
     "@deadlock-api/ui-core": "1.7.0",
     "@lucide/svelte": "^1.66.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/svelte-table": "^9.3.2",
     "@types/fontkit": "^2.0.9",
     "@types/node": "^26.6.6",
+    "cf": "^1.1.0",
     "cn": "^0.5.1",
     "fontkit": "2.0.4",
     "simple-icons": "^16.36.0",
@@ -31,7 +34,6 @@
     "tailwindcss": "^4.3.3",
     "torph": "0.2.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.5",
-    "wrangler": "^4.156.1"
+    "vitest": "^5.0.5"
   }
 }

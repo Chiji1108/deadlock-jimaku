@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getPlatformProxy } from "wrangler";
+import { Miniflare } from "miniflare";
 import { addKey, listUsers, listKeys, listTasks, listWords, removeKey, setUser, setKey, setSettings, setTask, spending, summary, type Vault } from "./admin";
 import { network } from "./beta";
 import { userByCode, day, open, type Db } from "./db";
@@ -17,7 +17,20 @@ vi.mock("./upstream", () => ({
   wait: vi.fn(),
 }));
 
-let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>>;
+// 手元の D1（保存しない）。Worker の設定（cloudflare.config.ts）には頼らない
+const mf = new Miniflare({
+  telemetry: { enabled: false },
+  workers: [
+    {
+      config: {
+        name: "test",
+        compatibilityDate: "2026-12-16",
+        env: { DB: { type: "d1" } },
+        manifest: { mainModule: "index.js", modules: { "index.js": { type: "esm", contents: "export default {}" } } },
+      },
+    },
+  ],
+});
 let env: Env;
 let db: Db;
 let pending: Promise<unknown>[] = [];
@@ -41,9 +54,8 @@ const json = (body: unknown) => ({
 const rate = vi.fn<RateLimit["limit"]>();
 
 beforeAll(async () => {
-  proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
   env = {
-    DB: proxy.env.DB,
+    DB: (await mf.getD1Database("DB")) as unknown as D1Database,
     SHARE_KEY: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))),
     BETTER_AUTH_SECRET: "test-secret-0123456789abcdef0123456789abcdef",
     CODE_RATE: { limit: rate },
@@ -64,7 +76,7 @@ beforeAll(async () => {
   for (const statement of sql) await env.DB.prepare(statement).run();
 });
 
-afterAll(() => proxy.dispose());
+afterAll(() => mf.dispose());
 
 beforeEach(async () => {
   for (const table of ["user_usage", "user_codes", "session", "user", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {

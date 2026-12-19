@@ -259,7 +259,7 @@ mod tests {
     use super::*;
     use crate::secrets::Provider;
 
-    /// Worker に匿名でサインインして、アプリの部品が実際に送る頼みごとを通す。手元の Worker（`wrangler dev`。偽の開発者のキー）なら、
+    /// Worker に匿名でサインインして、アプリの部品が実際に送る頼みごとを通す。手元の Worker（`cf dev`。偽の開発者のキー）なら、
     /// 形が Worker の検査を通れば外に送り、偽のキーなので「外の不調」（502）が返る（400 なら形が合っていない）。
     /// 本番（`https://api.jimaku.deadlock.jp/v1`）なら、文字起こしと、選んだ用語、訳が返る:
     /// `BETA_TEST_API=http://127.0.0.1:8799/v1 cargo test -p overlays-core beta_requests -- --ignored --nocapture`

@@ -6,13 +6,13 @@ import type { Db } from "./db";
 
 export interface Env extends BetaEnv {
   DB: D1Database;
-  /** セッションのトークンに署名する鍵（32 バイト以上のでたらめな値。auth.ts）。`wrangler secret put BETTER_AUTH_SECRET` */
+  /** セッションのトークンに署名する鍵（32 バイト以上のでたらめな値。auth.ts）。`cf workers secrets update` で入れる */
   BETTER_AUTH_SECRET: string;
-  /** 開発者のキーを暗号化する鍵（32 バイトの base64）。`wrangler secret put SHARE_KEY` */
+  /** 開発者のキーを暗号化する鍵（32 バイトの base64）。`cf workers secrets update` で入れる */
   SHARE_KEY: string;
-  /** 人ごとの 1 分あたりの要求数の上限（名前は、コードで見分けていたころのもの）（値は wrangler.jsonc。DESIGN.md 17.2） */
+  /** 人ごとの 1 分あたりの要求数の上限（名前は、コードで見分けていたころのもの）（値は cloudflare.config.ts。DESIGN.md 17.2） */
   CODE_RATE: RateLimit;
-  /** 用語の共有（/v2/words）の、同じ所からの 1 分あたりの要求数の上限（値は wrangler.jsonc。DESIGN.md 8.7） */
+  /** 用語の共有（/v2/words）の、同じ所からの 1 分あたりの要求数の上限（値は cloudflare.config.ts。DESIGN.md 8.7） */
   WORDS_RATE: RateLimit;
 }
 

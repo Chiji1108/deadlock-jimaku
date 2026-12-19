@@ -12,7 +12,7 @@ export const BETA_PROVIDERS = ["qwen", "openrouter", "perplexity", "openai"] as 
 export type BetaProvider = (typeof BETA_PROVIDERS)[number];
 
 export interface BetaEnv {
-  /** 開発者のキー（管理画面ができる前の入れ方。`wrangler secret put`）。管理画面で足したキーがあれば、そちらを先に使う */
+  /** 開発者のキー（管理画面ができる前の入れ方。`cf workers secrets update`）。管理画面で足したキーがあれば、そちらを先に使う */
   BETA_QWEN_KEY?: string;
   BETA_OPENROUTER_KEY?: string;
 }

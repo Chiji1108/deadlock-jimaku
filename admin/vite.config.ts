@@ -13,8 +13,8 @@ export default defineConfig({
       compilerOptions: {
         runes: ({ filename }) => (filename.includes("node_modules") ? undefined : true),
       },
-      // 手元では、API の Worker（server/ の wrangler dev）と同じデータベースを開く
-      adapter: adapter({ platformProxy: { persist: { path: "../server/.wrangler/state/v3" } } }),
+      // 手元では、API の Worker（server/ の cf dev）と同じデータベースを開く
+      adapter: adapter({ persistState: { path: "../server/.wrangler/state" } }),
       // SvelteKit のスクリプトだけを動かす（ほかのスクリプトが紛れ込んでも動かない）。枠の中に入れさせない
       csp: {
         directives: {
