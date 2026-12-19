@@ -41,7 +41,6 @@
       {:else}
         <Badge variant="outline">ベータ受付中</Badge>
       {/if}
-      <span class="ml-auto text-xs text-muted-foreground">{data.email}</span>
     </header>
     <nav class="mt-2 flex gap-1 overflow-x-auto">
       {#each tabs as tab (tab.href)}

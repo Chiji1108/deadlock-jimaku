@@ -1,8 +1,7 @@
 // 管理画面（DESIGN.md 17.3）。SvelteKit を Worker にして出す。API とは別の Worker にして、Worker ごと Cloudflare Access の後ろに置く
 // （API は誰でも叩けるので、同じ Worker には置けない）。
-// Access は、Cloudflare の管理画面の Workers & Pages → この Worker → Access で「All traffic」を守る。
-// Access を有効にしたときに出る TEAM_DOMAIN と POLICY_AUD は、`cf workers secrets update` で秘密として入れる
-// （秘密は出し直しても消えない）。入れるまで、管理画面は誰も通さない
+// 入れる人は Access だけが決める（Worker の中では確かめない）ので、入口は Access の後ろにあるものだけにする。
+// Access は、Cloudflare の管理画面の Workers & Pages → この Worker → Security で「All traffic」を守る
 import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig({
@@ -10,9 +9,9 @@ export default defineConfig({
     name: "deadlock-jimaku-admin",
     compatibilityDate: "2026-12-16",
     compatibilityFlags: ["nodejs_als"],
-    // 覚えやすいアドレス。Access の守る対象にも、このドメインを足しておく（足すまでは、Worker が 401 で断る）
+    // 入口はこのドメインだけ（Access の後ろ）。workers.dev とプレビューの URL は開かない
     domains: ["admin.jimaku.deadlock.jp"],
-    workersDev: true,
+    workersDev: false,
     previewUrls: false,
     // コードが出すログだけを残す（要求ごとのログは、ヘッダーに IP アドレスが入るので切る。server と同じ）
     observability: { enabled: true, logs: { invocationLogs: false } },
