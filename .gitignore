@@ -21,3 +21,5 @@ node_modules/
 
 # wrangler dev の手元のデータ（D1・KV・R2 など）
 .wrangler/
+# cf が作る型と、ビルドの成果物
+.cloudflare/
