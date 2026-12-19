@@ -83,8 +83,8 @@ svelte-toolbelt 0.7.1  （記載なし） [1]
   Copyright (c) 2024 Thomas G. Lopes <https://github.com/tglide>
 tabbable 6.5.3  MIT [1]
   Copyright (c) 2015 David Clark
-tailwind-variants 3.3.1  MIT [1]
-  Copyright (c) 2020 Tailwid Variants
+tailwind-variants 4.1.0  MIT [1]
+  Copyright (c) 2020 Tailwind Variants
 tailwindcss 4.3.5  MIT [1]
   Copyright (c) Tailwind Labs, Inc.
 torph 0.2.0  MIT [1]

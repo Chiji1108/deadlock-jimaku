@@ -235,6 +235,8 @@ mise run dev
 
 整形・リント・型チェック・テストは `mise run check` でまとめて実行します。
 
+依存の更新は [Renovate](https://docs.renovatebot.com/) が週に 1 度 PR にします（`renovate.json`。大きい版でないものは 1 つにまとめ、公開から 3 日たったものだけ）。アプリに入る依存が変わった PR は、ライセンス表示が古いと `check` が落ちるので、その PR のブランチで `mise run notices` を流してコミットします。
+
 使っているアプリを動かしたまま、別の場所で起動して試せます。`DEADLOCK_JIMAKU_DATA_DIR`（設定と辞書を置くフォルダ）と `DEADLOCK_JIMAKU_PORT`（ポート）を付けます。フォルダを替えると、API キーも別の名前で持つので、使っているアプリのキーは読みません。
 
 ```bash
