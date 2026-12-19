@@ -1,8 +1,8 @@
 // 文字の見た目の見本（src/lib/looks.ts）と大きい見出し（.display）のフォントを、使う字だけを入れた woff2 にして
-// src/assets/fonts に置く。見出しの字はビルドした LP（dist/*.html）の .display から拾うので、先に `astro build` する。
+// src/assets/fonts に置く。見出しの字はビルドした LP（.cloudflare/output の書き出したページ）の .display から拾うので、先に `astro build` する。
 // フォントはカタログ（crates/core/src/font-catalog.json）の google/fonts のコミットから取り、SHA-256 で確かめる。
 // --check では作らず、置いてある woff2 がそのフォントと太さで、使う字がすべて入っているかを確かめる
-// （見出しは dist があるときだけ。CI とデプロイはビルドしてから確かめる）
+// （見出しはビルドした LP があるときだけ。CI とデプロイはビルドしてから確かめる）
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -13,7 +13,8 @@ import { ENTITIES, LINES, RANK } from "../src/lib/lines.ts";
 import { fontFile, LOOKS } from "../src/lib/looks.ts";
 
 const OUTPUT = resolve(import.meta.dirname, "../src/assets/fonts");
-const DIST = resolve(import.meta.dirname, "../dist");
+// Cloudflare のアダプターが書き出したページ（cf の Build Output）
+const DIST = resolve(import.meta.dirname, "../.cloudflare/output/v1/workers/default/assets");
 
 /** 大きい見出しのフォント。Windows の標準のフォントは 900 の太さがないので、見出しだけ読み込む（global.css の @font-face） */
 const DISPLAY = { family: "Noto Sans JP", weight: 900 };
@@ -62,7 +63,7 @@ function displayText(html: string): string {
   return text;
 }
 
-/** ビルドした LP の見出しの字。dist がなければ undefined */
+/** ビルドした LP の見出しの字。ビルドしていなければ undefined */
 function displayChars(): string | undefined {
   if (!existsSync(DIST)) return undefined;
   const pages = readdirSync(DIST).filter((name) => name.endsWith(".html"));
