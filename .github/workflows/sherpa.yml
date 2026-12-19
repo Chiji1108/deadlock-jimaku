@@ -47,7 +47,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         with:
           install_args: rust
       - run: rustup target add ${{ matrix.target }}
