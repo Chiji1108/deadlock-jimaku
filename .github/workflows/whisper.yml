@@ -15,6 +15,7 @@ env:
   # v1.9.5 のタグが指すコミット（タグは動かせるので、コミットで固定する）
   WHISPER_COMMIT: d1be6fde11ac6e0407606b4e42fe72d34add8037
   VULKAN_VERSION: 1.4.357.0
+  VULKAN_SHA256: 81f474711e9042f4cd22b31b2f7a8870db2e428b21586fb43dd80150be97310d
 
 jobs:
   build:
@@ -36,7 +37,7 @@ jobs:
             defines: -DGGML_OPENMP=OFF
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: ggml-org/whisper.cpp
           ref: ${{ env.WHISPER_COMMIT }}
@@ -44,6 +45,9 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           curl.exe -o $env:RUNNER_TEMP/VulkanSDK-Installer.exe -L "https://sdk.lunarg.com/sdk/download/${env:VULKAN_VERSION}/windows/vulkansdk-windows-X64-${env:VULKAN_VERSION}.exe"
+          # 取ってきたものをそのまま実行しない。版を上げたら、LunarG が出している SHA-256 に替える
+          $got = (Get-FileHash "$env:RUNNER_TEMP\VulkanSDK-Installer.exe" -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $env:VULKAN_SHA256) { throw "Vulkan SDK の SHA-256 が違う: $got" }
           & "$env:RUNNER_TEMP\VulkanSDK-Installer.exe" --accept-licenses --default-answer --confirm-command install
           Add-Content $env:GITHUB_ENV "VULKAN_SDK=C:\VulkanSDK\${env:VULKAN_VERSION}"
           Add-Content $env:GITHUB_PATH "C:\VulkanSDK\${env:VULKAN_VERSION}\bin"
@@ -68,7 +72,7 @@ jobs:
           else
             (cd dist && zip -q "../$name" *)
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: whisper-${{ matrix.target }}
           path: whisper-*.zip
@@ -80,7 +84,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: whisper-*
           merge-multiple: true

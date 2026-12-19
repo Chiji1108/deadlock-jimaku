@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use anyhow::{Context, bail, ensure};
+use anyhow::{Context, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use ts_rs::TS;
@@ -418,20 +418,23 @@ pub async fn fetch_from_steam(data_dir: &Path, account: u32) -> anyhow::Result<F
 async fn download(data_dir: &Path, image: &str) -> anyhow::Result<String> {
     let image = reqwest::Url::parse(image).context("the icon is not a URL")?;
     ensure!(image.scheme() == "https", "the icon is not on https");
-    let res = crate::http()
+    let mut res = crate::http()
         .get(image)
         .header(reqwest::header::USER_AGENT, USER_AGENT)
         .timeout(FETCH_TIMEOUT)
         .send()
         .await?
         .error_for_status()?;
-    if res
-        .content_length()
-        .is_some_and(|n| n as usize > MAX_ICON_BYTES)
-    {
-        bail!("the image is too large");
+    // 長さを言わない応答もあるので、読みながら数えて打ち切る
+    let mut bytes = Vec::new();
+    while let Some(chunk) = res.chunk().await? {
+        ensure!(
+            bytes.len() + chunk.len() <= MAX_ICON_BYTES,
+            "the image is too large"
+        );
+        bytes.extend_from_slice(&chunk);
     }
-    save_icon(data_dir, &res.bytes().await?).await
+    save_icon(data_dir, &bytes).await
 }
 
 #[cfg(test)]

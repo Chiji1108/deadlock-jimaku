@@ -57,18 +57,18 @@ jobs:
       # CI では Tauri が dmg の見た目（背景・アイコンの位置）を付ける Finder の処理を飛ばすので、飛ばさせない
       TAURI_BUNDLER_DMG_IGNORE_CI: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Linux のビルドに要るライブラリ（Tauri の WebView とマイク）
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libasound2-dev patchelf
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: rust node pnpm
       - if: matrix.rust-targets
         run: rustup target add ${{ matrix.rust-targets }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: pnpm install --frozen-lockfile
       # 依存を変えたのに notices/third-party.txt を作り直し忘れたら気づく（OS によらず同じ結果なので Linux だけ）
       - if: runner.os == 'Linux'
@@ -145,7 +145,7 @@ jobs:
           if echo "$files" | grep -F "$version"; then
             echo "版の番号が残っている"; exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: installers-${{ runner.os }}
           if-no-files-found: error
