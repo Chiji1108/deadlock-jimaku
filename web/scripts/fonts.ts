@@ -135,7 +135,7 @@ async function subset({ entry, weight, file: name, text }: (typeof fonts)[number
 function check({ entry, weight, file, text }: (typeof fonts)[number]) {
   const font = create(readFileSync(join(OUTPUT, file))) as Font;
   // 可変フォントの太さを固定すると、名前は元の既定の面のまま（"Noto Sans JP Thin"）になる。太さは下で確かめる
-  if (!font.familyName.startsWith(entry.family)) throw new Error(`${file} は ${entry.family} ではありません`);
+  if (!font.familyName?.startsWith(entry.family)) throw new Error(`${file} は ${entry.family} ではありません`);
   if (font["OS/2"].usWeightClass !== weight) throw new Error(`${file} の太さが ${weight} ではありません`);
   if (!font.getName("license", "en")) throw new Error(`${file} にライセンスがありません`);
   if (!text) {

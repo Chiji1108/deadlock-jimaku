@@ -9,5 +9,3 @@ allowBuilds:
   esbuild: true
   workerd: true
 
-minimumReleaseAgeExclude:
-  - '@sveltejs/kit@3.5.2'
