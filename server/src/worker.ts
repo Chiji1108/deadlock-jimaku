@@ -1,4 +1,4 @@
-// API の Worker の入口（wrangler.jsonc の main）。外からの要求は index.ts の app が受ける。
+// API の Worker の入口（cloudflare.config.ts の entrypoint）。外からの要求は index.ts の app が受ける。
 // `Vault` は、管理画面の Worker（admin/）だけが呼べる口（サービスバインディング。外からは呼べない）
 
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -14,7 +14,7 @@ export class Vault extends WorkerEntrypoint<Env> {
     return encrypt(plain, this.env.SHARE_KEY);
   }
 
-  /** 秘密の設定（wrangler）に入れたキーがあるか。管理画面のキーが断られたときの最後の頼み */
+  /** Worker の秘密に入れたキーがあるか。管理画面のキーが断られたときの最後の頼み */
   fallbacks(): { qwen: boolean; openrouter: boolean } {
     return { qwen: !!this.env.BETA_QWEN_KEY, openrouter: !!this.env.BETA_OPENROUTER_KEY };
   }

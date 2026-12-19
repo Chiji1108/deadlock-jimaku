@@ -164,7 +164,7 @@ export async function listWords(db: Db) {
   };
 }
 
-/** 開発者のキー。キーそのものは返さない（終わりの 4 文字だけ）。`fallback` は、秘密の設定（wrangler）に予備のキーがある会社 */
+/** 開発者のキー。キーそのものは返さない（終わりの 4 文字だけ）。`fallback` は、Worker の秘密に予備のキーがある会社 */
 export async function listKeys(db: Db, vault: Vault) {
   const [keys, fallback] = await Promise.all([
     db

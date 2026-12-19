@@ -10,7 +10,7 @@
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
-  /** 秘密の設定（wrangler）に予備のキーがある会社 */
+  /** Worker の秘密に予備のキーがある会社 */
   const spare = $derived(
     Object.entries(data.fallback).flatMap(([provider, on]) => (on ? [provider] : [])),
   );
@@ -85,7 +85,7 @@
           <Table.Row>
             <Table.Cell>{provider}</Table.Cell>
             <Table.Cell colspan={6} class="text-muted-foreground">
-              秘密の設定（wrangler）のキー。ほかのキーが断られたときに使います
+              Worker の秘密に入れたキー。ほかのキーが断られたときに使います
             </Table.Cell>
           </Table.Row>
         {/each}

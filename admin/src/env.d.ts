@@ -1,4 +1,4 @@
-// wrangler types が作る型（worker-configuration.d.ts）にない変数。Cloudflare の管理画面か .dev.vars で入れる
+// cf workers types が作る型（.cloudflare/types）にない値。秘密（`cf workers secrets update`）か .dev.vars で入れる
 declare namespace Cloudflare {
   interface Env {
     /** Cloudflare Zero Trust のチームの URL。入れなければ、管理画面は閉じている */

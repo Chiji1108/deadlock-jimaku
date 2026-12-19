@@ -9,7 +9,7 @@ node_modules/
 # API キーなど、手元だけの環境変数
 .env.local
 
-# wrangler dev の手元だけの秘密（SHARE_KEY など）
+# cf dev の手元だけの秘密（SHARE_KEY など）
 .dev.vars
 # 文字起こしの測定のために作った合成音声
 /experiments/data/tts/
@@ -19,7 +19,7 @@ node_modules/
 # 補助プログラム（crates/sherpa。ワークスペースの外）のビルド成果物
 /crates/sherpa/target
 
-# wrangler dev の手元のデータ（D1・KV・R2 など）
+# cf dev と Miniflare の手元のデータ（D1・KV・R2 など。cf も .wrangler/ に置く）
 .wrangler/
 # cf が作る型と、ビルドの成果物
 .cloudflare/
