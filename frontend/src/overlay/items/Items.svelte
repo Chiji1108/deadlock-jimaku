@@ -9,6 +9,7 @@
   import { fade, fly } from "svelte/transition";
   import type { ItemCardsView } from "../../generated/ItemCardsView";
   import type { Segment } from "../../generated/Segment";
+  import { fitCard } from "../../lib/overlay-size";
   import { placeItems } from "../../lib/anchor";
   import { glossary, loadGlossary } from "../../lib/glossary.svelte";
   import { connect, inObs } from "../../lib/ws";
@@ -120,6 +121,8 @@
     {#each shown ? [shown] : [] as item (item)}
       <div
         class="card"
+        use:fitCard
+        style:transform-origin={view.anchor.replace("-", " ")}
         in:fly={{ x: view.anchor.endsWith("right") ? 24 : -24, duration: 250 }}
         out:fade={{ duration: 300 }}
       >
@@ -138,7 +141,7 @@
   :global(:root) {
     --scale: 1;
   }
-  /* カードが箱より大きくても、選んだ位置に寄せる（はみ出した分が切れる） */
+  /* 説明の長さでソースの寸法が変わらないようにする。 */
   .stage {
     position: fixed;
     inset: 0;
@@ -148,6 +151,10 @@
   /* 入れ替わるときに前のカードと重ねる */
   .card {
     grid-area: 1 / 1;
+    width: max-content;
+  }
+  /* 親の .card が拡大後の寸法を測れるように、倍率は中身だけに適用する。 */
+  .card > dl-item-tooltip {
     zoom: var(--scale);
   }
 </style>

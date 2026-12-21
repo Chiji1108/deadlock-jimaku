@@ -90,6 +90,61 @@ async function checkIconContours(context) {
   await page.close();
 }
 
+// A tooltip changes size as its localized text loads. Simulate this without
+// fetching item data, and ensure short cards return to the original scale.
+async function checkItemSizing(context) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 420, height: 480 });
+  let display;
+  await page.routeWebSocket(/\/ws$/, (socket) => {
+    display = (anchor) =>
+      socket.send(
+        JSON.stringify({
+          type: "display",
+          itemCards: { language: "english", anchor, holdSeconds: 6 },
+        }),
+      );
+    socket.onMessage(() => display("bottom-right"));
+  });
+  await page.goto(`${app}/overlay/items.html?preview`);
+  const tooltip = page.locator("dl-item-tooltip");
+  await tooltip.waitFor({ state: "attached" });
+  await page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+  });
+  for (const [height, anchor, size = 1] of [
+    [240, "bottom-right"],
+    [840, "bottom-right"],
+    [840, "bottom-right", 0.5],
+    [840, "top-left"],
+    [240, "top-left", 2],
+    [240, "top-left"],
+  ]) {
+    await page.setViewportSize({ width: 420 * size, height: 480 * size });
+    display(anchor);
+    await tooltip.evaluate((el, h) => {
+      el.style.width = "450px";
+      el.style.height = h + "px";
+    }, height);
+    await page.waitForFunction(
+      ({ height: contentHeight, anchor: position }) => {
+        const r = document.querySelector("dl-item-tooltip").getBoundingClientRect();
+        const top = position === "top-left";
+        const scale = Math.min(innerWidth / 450, innerHeight / contentHeight);
+        return (
+          Math.abs(r.width - 450 * scale) < 1 &&
+          Math.abs(r.height - contentHeight * scale) < 1 &&
+          (top
+            ? Math.abs(r.left) < 1 && Math.abs(r.top) < 1
+            : Math.abs(r.right - innerWidth) < 1 && Math.abs(r.bottom - innerHeight) < 1)
+        );
+      },
+      { height, anchor },
+    );
+  }
+  await page.close();
+}
+
 // A long translated region, a narrow browser source and no real player account.
 async function checkRank(context, rankStyle) {
   const page = await context.newPage();
@@ -752,10 +807,11 @@ try {
   await speak.waitFor();
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 320);
   await checkIconContours(context);
+  await checkItemSizing(context);
   await checkRank(context, old.rankStyle);
   assert.deepEqual(errors, []);
   console.log(
-    `Upgrade, database recovery, first OBS setup, language controls, ${languages.length} previews, glossary, OBS source, draft, narrow layout, icon contours and rank sizing passed.`,
+    `Upgrade, database recovery, first OBS setup, language controls, ${languages.length} previews, glossary, OBS source, draft, narrow layout, icon contours, item and rank sizing passed.`,
   );
 } finally {
   await browser.close();

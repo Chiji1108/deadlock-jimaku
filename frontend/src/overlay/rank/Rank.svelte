@@ -10,7 +10,7 @@
   import type { RankStyle } from "../../generated/RankStyle";
   import { placeItems } from "../../lib/anchor";
   import { applyFontImports, fontImports } from "../../lib/overlay-fonts";
-  import { fitSource, rankBasis } from "../../lib/overlay-size";
+  import { fitCard, fitSource, rankBasis } from "../../lib/overlay-size";
   import RankBadge from "../../lib/RankBadge.svelte";
   import { api } from "../../lib/api";
   import { connect, inObs } from "../../lib/ws";
@@ -78,25 +78,6 @@
       : undefined,
   );
 
-  // 世界各地のランク名と地域名は基準幅より長いことがある。読み込んだフォントで実測して、
-  // カード全体が収まらない場合だけ縮める。scale は観測中の寸法に影響しない。
-  function fitRank(card: HTMLElement) {
-    const stage = card.parentElement;
-    if (!stage) return;
-    const sizes = new ResizeObserver(() => {
-      if (!stage.clientWidth || !stage.clientHeight) return;
-      const factor = Math.min(
-        1,
-        stage.clientWidth / card.offsetWidth,
-        stage.clientHeight / card.offsetHeight,
-      );
-      card.style.scale = String(factor);
-    });
-    sizes.observe(card);
-    sizes.observe(stage);
-    return { destroy: () => sizes.disconnect() };
-  }
-
   onMount(() => {
     // 表示の言語が届くのを待たずに、英語の名前とアイコンを取り始める
     loadSample("en");
@@ -132,7 +113,7 @@
     {#key shown.badge}
       <div
         class="card"
-        use:fitRank
+        use:fitCard
         style:transform-origin={anchor.replace("-", " ")}
         in:scale={{ start: 0.8, duration: 400 }}
       >
