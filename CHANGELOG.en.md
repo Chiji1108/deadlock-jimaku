@@ -10,6 +10,8 @@ For releases before 0.15, see the [Japanese release history](https://jimaku.dead
 - Try sample captions and game terminology in 29 languages. Choose separate display languages for rank and item overlays.
 - Try a sentence in Glossary. See why a word was highlighted or left plain and add your own rule right there.
 - Recommended checks game terms in context when a caption is final. You can check all matches, check ambiguous ones or keep all term decisions on your PC.
+* Hero and ability icons now have outlines that follow their shapes. We removed the circular backgrounds behind heroes.
+* Long item cards now shrink to fit the OBS source, keeping the name and price visible at the position you chose.
 * Changing the interface language keeps your speaking language and translations. Click the preview to inspect captions at full size.
 * If a translation is late, Jimaku keeps any available draft for that language. If no translations arrive, viewers see your original words.
 * Recommended mode now falls back to Chrome when you reach the free beta limit, even if you saved personal API keys.
