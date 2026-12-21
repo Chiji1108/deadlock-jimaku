@@ -2,7 +2,7 @@
 import Policy from "../../layouts/Policy.astro";
 ---
 
-<Policy title="Privacy policy" description="How Deadlock Jimaku handles microphone audio, caption text, game information and settings.">
+<Policy updated="December 21, 2026" title="Privacy policy" description="How Deadlock Jimaku handles microphone audio, caption text, game information and settings.">
   <p>Deadlock Jimaku runs on the streamer’s computer. This page describes what the app processes and where it sends data. The developer does not collect recordings of your voice or a history of your captions.</p>
 
   <h2>Google Chrome speech recognition</h2>
@@ -18,7 +18,7 @@ import Policy from "../../layouts/Policy.astro";
     <li>The server forwards microphone audio during speech to Alibaba Cloud’s QwenCloud in Singapore. It skips silence. It can send final caption text and candidate terms through OpenRouter to a model provider or host, such as Perplexity, Tencent or a provider running Google’s Gemma. For Gemma, the server requests providers that exclude data collection. Depending on the model, it may send caption text directly to QwenCloud, Perplexity or OpenAI.</li>
     <li>The server chooses the models for transcription, term selection, furigana and translation. You can see the current choices under Deadlock Jimaku server in Caption mode. Models may change without an app update. The server only sends audio to QwenCloud and sends final caption text to the providers described above. This page will be updated before adding other recipients. The same applies to individual stages set to use the server.</li>
     <li>Each provider’s policies apply. See QwenCloud, OpenRouter and OpenAI below, and the <a href="https://www.perplexity.ai/hub/legal/privacy-policy">Perplexity privacy policy</a> for direct requests. Direct OpenAI requests have response storage disabled.</li>
-    <li>The server does not save audio or caption text. When you first choose Recommended, the app creates an anonymous account with a random ID, without a name or email address. Versions through 0.14 used a code, of which the server kept a hash.</li>
+    <li>The server does not save audio or caption text. When you enable Recommended, Jimaku uses a random account ID. You don’t provide a name or an email address. The server keeps a hash of a random key generated on this device or of the beta code from 0.14 and earlier. This lets the app restore access to the same account when a session expires.</li>
     <li>The server keeps sign-in information including expiration, app version and OS type at sign-in. It records usage costs for the daily allowance, and the date and app version of your latest captioning session to track older versions. Since 0.9.7 the app reports its version and OS type when starting captions.</li>
     <li>To limit repeated registrations from one location, the app server counts accounts created for each hash of an IP address and date. It does not store the raw IP address for this purpose.</li>
     <li>Each account has a daily allowance. The free beta may end without notice. If you do not choose any stage that uses the server, the app does not send it your voice or caption text for captioning.</li>
@@ -90,7 +90,8 @@ import Policy from "../../layouts/Policy.astro";
 
   <h2>Storage on your computer</h2>
   <ul>
-    <li>Provider API keys and the Recommended sign-in token (a code through 0.14) go into the OS credential store, such as Windows Credential Manager or macOS Keychain.</li>
+    <li>The app saves provider API keys, the free beta session and its recovery key or previous beta code in your system credential store, such as Windows Credential Manager or macOS Keychain. They are excluded from the local database and its backup.</li>
+    <li>Jimaku keeps a local backup of your settings, glossary, profile names and stats. Deleting stats also updates this backup. Original files set aside during an upgrade or after damage may still contain earlier data.</li>
     <li>Settings, estimated API usage, cached game assets and downloaded fonts are stored locally. The app does not save audio or a transcript history.</li>
   </ul>
 

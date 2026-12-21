@@ -2,7 +2,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
-import { codes, user } from "./schema";
+import { anonymousCredentials, user } from "./schema";
 import { normalizeCode, sha256 } from "./secrets";
 
 /** 1 人（1 台）の 1 日の上限（ドル）の既定。いちばん安い組み合わせで約 14 時間分。ふつうの配信では届かない */
@@ -26,11 +26,19 @@ const userColumns = {
   dayUsd: user.dayUsd,
 };
 
-/** ベータのコード（0.14 までのアプリが送る）の人 */
-export async function userByCode(db: Db, code: string): Promise<User | null> {
-  const hash = await sha256(normalizeCode(code));
-  const found = db.select(userColumns).from(codes).innerJoin(user, eq(user.id, codes.userId)).where(eq(codes.codeHash, hash));
+/** 認証方法が変わっても、料金と停止の対象は同じ利用者。外部連携後は匿名の認証情報で入れない。 */
+export async function userByCredential(db: Db, hash: string): Promise<User | null> {
+  const found = db
+    .select(userColumns)
+    .from(anonymousCredentials)
+    .innerJoin(user, eq(user.id, anonymousCredentials.userId))
+    .where(and(eq(anonymousCredentials.codeHash, hash), eq(user.isAnonymous, true)));
   return (await found.get()) ?? null;
+}
+
+/** 旧アプリからの直接利用は従来のコードだけ。端末鍵のハッシュにはこの値に含まれない接頭辞が付く。 */
+export async function userByCode(db: Db, code: string): Promise<User | null> {
+  return userByCredential(db, await sha256(normalizeCode(code)));
 }
 
 export async function userById(db: Db, id: string): Promise<User | null> {

@@ -4,6 +4,7 @@ import type { Fallback } from "./Fallback";
 import type { KeyStatus } from "./KeyStatus";
 import type { Locale } from "./Locale";
 import type { Settings } from "./Settings";
+import type { StorageNotice } from "./StorageNotice";
 import type { TranscriptionError } from "./TranscriptionError";
 
 /**
@@ -41,4 +42,4 @@ update?: string,
 /**
  * 設定ファイルを読めない理由（OS のエラー）。そのときは変更をこの起動の間だけ当て、保存しない
  */
-unsaved?: string, };
+unsaved?: string, storageNotices?: Array<StorageNotice>, };

@@ -119,6 +119,8 @@ class Panel {
   subtitled = $state(false);
   /** 無料ベータへの登録が必要な作り方。選んだ人の同意を待っている（DESIGN.md 17.2） */
   betaOffer = $state<Engines>();
+  /** 同意や復旧に失敗した理由は、やり直すまでダイアログ内に残す。 */
+  betaProblem = $state<string>();
   /** 送った設定の変更の数 */
   private updates = 0;
   /** 送っている設定の変更（終わったら次を送る。失敗しても `run` が受けるので、列は止まらない） */
@@ -411,7 +413,8 @@ class Panel {
         this.heard = false;
       }
       // 字幕を始める・止めるのは設定の変更ではないので、知らせない
-      if (patch.transcriptionEnabled === undefined) this.savedAt = Date.now();
+      if (this.view.unsaved) this.savedAt = 0;
+      else if (patch.transcriptionEnabled === undefined) this.savedAt = Date.now();
     });
 
   openChrome = () => this.run(api.openChrome);
@@ -558,24 +561,53 @@ class Panel {
   };
 
   /** 同意したので、無料ベータにサインインして、待たせていた作り方にする。できたら true */
+  dismissBeta = () => {
+    this.betaOffer = undefined;
+    this.betaProblem = undefined;
+  };
+
   acceptBeta = async () => {
     const engines = this.betaOffer;
     if (!engines) return true;
+    this.betaProblem = undefined;
     // ストアを読めないときは、復旧を確かめるだけ。登録内容を表示し、同意を待つ。
     if (this.view?.keys.beta.state === "unreadable") {
       await this.refreshSettings();
       return false;
     }
-    const joined = await this.run(async () => {
-      const result = await api.joinBeta();
-      if ("Err" in result) {
-        if (result.Err.error === "storage") await this.refreshSettings();
-        throw new Error(betaRefusalText(result.Err));
-      }
-    });
+    const joined = await this.run(
+      async () => {
+        const result = await api.joinBeta();
+        if ("Err" in result) {
+          if (result.Err.error === "storage") await this.refreshSettings();
+          throw new Error(betaRefusalText(result.Err));
+        }
+        const status = result.Ok;
+        switch (status.state) {
+          case "active":
+            return;
+          case "limit":
+            throw new Error(copy.status.dailyLimit(copy.status.resetTime));
+          case "outdated":
+            throw new Error(copy.status.betaUpdate);
+          case "revoked":
+            throw new Error(copy.status.betaOff);
+          case "unreachable":
+            throw new Error(copy.status.unavailable(status.detail));
+          case "none":
+          case "unknown":
+            throw new Error(copy.status.betaRecovery);
+        }
+      },
+      (message) => {
+        this.betaProblem = message;
+      },
+    );
     if (!joined) return false;
-    this.betaOffer = undefined;
-    return this.update({ engines });
+    const saved = await this.update({ engines });
+    if (saved) this.dismissBeta();
+    else this.betaProblem = copy.beta.saveMode;
+    return saved;
   };
 
   /** 保存できたら true */
@@ -596,12 +628,12 @@ class Panel {
     });
 
   /** 失敗したらサーバーの説明を出す。成功したら true */
-  private async run(action: () => Promise<void>) {
+  private async run(action: () => Promise<void>, report: (message: string) => void = toast.error) {
     try {
       await action();
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      report(e instanceof Error ? e.message : String(e));
       return false;
     }
   }

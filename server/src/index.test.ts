@@ -3,6 +3,7 @@ import { migrate, testD1 } from "./test-d1";
 import { addKey, listUsers, listKeys, listTasks, listWords, removeKey, setUser, setKey, setSettings, setTask, spending, summary, type Vault } from "./admin";
 import { network } from "./beta";
 import { userByCode, day, open, type Db } from "./db";
+import { deviceUser } from "./device";
 import { app, type Env } from "./index";
 import { NEW_SHARERS_PER_DAY } from "./v2";
 import languages from "../../crates/core/src/languages.json";
@@ -1334,6 +1335,163 @@ describe("accounts (/auth)", () => {
       expect([refused.status, refused.headers.get("set-auth-token")]).toEqual([401, null]);
     }
     expect(await users()).toBe(0);
+  });
+
+  const device = (token: string, register = false, ip = "203.0.113.1") =>
+    call(register ? "/register-device" : "/sign-in/device", {
+      version: "auth",
+      method: "POST",
+      token,
+      headers: { "CF-Connecting-IP": ip, ...agent },
+    });
+  const key = "aB3-_".repeat(8) + "7pQ";
+  const grants = () => env.DB.prepare("SELECT count FROM beta_grants WHERE place = '*'").first<number>("count");
+  const totalSessions = () => env.DB.prepare("SELECT COUNT(*) FROM session").first<number>("COUNT(*)");
+
+  it("resumes one anonymous user after a lost response, with no extra grant or code access", async () => {
+    const [a, b] = await Promise.all([device(key, true), device(key, true)]);
+    expect([a.status, b.status]).toEqual([200, 200]);
+    const first = a.headers.get("set-auth-token")!;
+    const second = b.headers.get("set-auth-token")!;
+    expect(first).toContain(".");
+    expect(second).not.toBe(first);
+    expect(await users()).toBe(1);
+    expect(await grants()).toBe(1);
+    expect((await status(first)).status).toBe(200);
+    expect((await status(second)).status).toBe(200);
+    expect((await status(key)).status).toBe(401);
+    expect((await handOver(key)).status).toBe(401);
+    const binding = await env.DB.prepare("SELECT code_hash AS hash FROM user_codes").first<{ hash: string }>();
+    expect(binding!.hash).toMatch(/^device:/);
+    expect(binding!.hash).not.toContain(key);
+    expect((await device(binding!.hash)).status).toBe(401);
+    expect((await device(key.replace("B", "b"))).status).toBe(401);
+    expect(await totalSessions()).toBe(2);
+    expect(await a.json()).toEqual({ ok: true });
+  });
+
+  it("renews an expired token against the same allowance, monthly ledger and suspension", async () => {
+    vi.mocked(chat).mockImplementation(async () => answered());
+    const token = (await device(key, true)).headers.get("set-auth-token")!;
+    expect((await translate(token)).status).toBe(200);
+    const [before] = await listUsers(db);
+    await env.DB.prepare("UPDATE session SET expires_at = ?")
+      .bind(Date.now() - 1)
+      .run();
+    expect((await status(token)).status).toBe(401);
+    await env.DB.prepare("UPDATE user SET daily_limit_usd = day_usd").run();
+    const reissued = await device(key);
+    expect(reissued.status).toBe(200);
+    const next = reissued.headers.get("set-auth-token")!;
+    expect(await (await status(next)).json()).toEqual({ error: "limit" });
+    const [after] = await listUsers(db);
+    expect(after).toMatchObject({ id: before!.id, usd: before!.usd, todayUsd: before!.todayUsd });
+    await setUser(db, before!.id, true);
+    const n = await totalSessions();
+    for (const registration of [true, false]) {
+      const denied = await device(key, registration);
+      expect([denied.status, denied.headers.get("set-auth-token"), await denied.json()]).toEqual([403, null, { error: "revoked" }]);
+    }
+    expect(await totalSessions()).toBe(n);
+    expect(await users()).toBe(1);
+    expect(await grants()).toBe(1);
+    await setUser(db, before!.id, false);
+    rate.mockResolvedValue({ success: false });
+    expect((await device(key)).status).toBe(429);
+    expect(await totalSessions()).toBe(n);
+    expect(rate).toHaveBeenLastCalledWith({ key: before!.id });
+  });
+
+  it("rejects an unknown or malformed device without enrolling anyone", async () => {
+    for (const bad of ["", "0".repeat(42), ".".repeat(43), "A".repeat(44), "x".repeat(43)]) {
+      expect((await device(bad, true)).status).toBe(401);
+    }
+    expect((await device(key)).status).toBe(401);
+    expect(await users()).toBe(0);
+    expect(await grants()).toBeNull();
+    expect(await totalSessions()).toBe(0);
+  });
+
+  it("never spends the last enrollment twice for simultaneous devices", async () => {
+    const register = (prefix: string) => device(prefix.repeat(42) + "A", true);
+    expect((await register("a")).status).toBe(200);
+    expect((await register("b")).status).toBe(200);
+    const results = await Promise.all([register("c"), register("d")]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 429]);
+    expect(await grants()).toBe(3);
+    expect(await users()).toBe(3);
+    expect(await totalSessions()).toBe(3);
+  });
+
+  it("rolls back the user and enrollment if D1 cannot store the device credential", async () => {
+    await env.DB.prepare(`CREATE TRIGGER test_storage_failure BEFORE INSERT ON user_codes
+        BEGIN SELECT RAISE(ABORT, 'fixture failure'); END`).run();
+    try {
+      await expect(deviceUser(db, env, key, "203.0.113.1")).rejects.toThrow();
+      expect(await users()).toBe(0);
+      expect(await grants()).toBeNull();
+      expect(await totalSessions()).toBe(0);
+    } finally {
+      await env.DB.prepare("DROP TRIGGER test_storage_failure").run();
+    }
+    expect((await device(key, true)).status).toBe(200);
+    expect(await users()).toBe(1);
+    expect(await grants()).toBe(1);
+  });
+
+  it("counts device enrollment, previous anonymous sessions and legacy codes toward one quota", async () => {
+    const first = await device(key, true);
+    expect(first.status).toBe(200);
+    expect((await anonymous()).status).toBe(200);
+    expect((await join()).status).toBe(200);
+    const denied = await device("x".repeat(42) + "A", true);
+    expect([denied.status, await denied.json()]).toEqual([429, { error: "tooMany" }]);
+    expect((await device(key, true)).status).toBe(200);
+    expect((await device(key)).status).toBe(200);
+    expect(await grants()).toBe(3);
+    expect(await users()).toBe(3);
+    await env.DB.prepare("UPDATE beta_grants SET count = 100 WHERE place = '*'").run();
+    const full = await device("z".repeat(42) + "A", true, "203.0.113.8");
+    expect([full.status, await full.json()]).toEqual([429, { error: "full" }]);
+    await setSettings(db, { closed: true });
+    expect((await device("f".repeat(42) + "A", true)).status).toBe(503);
+    expect(await users()).toBe(3);
+  });
+
+  it("keeps the same user and accounting when an external provider is attached in a future update", async () => {
+    const old = await joined();
+    const registered = (await device(key, true)).headers.get("set-auth-token")!;
+    vi.mocked(chat).mockImplementation(async () => answered());
+    expect((await translate(old)).status).toBe(200);
+    expect((await translate(registered)).status).toBe(200);
+    const before = await listUsers(db);
+    // 将来の外部連携の完了をローカル D1 だけで再現。既存利用者に結び付け、匿名のセッションは失効させる。
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO account (id,account_id,provider_id,user_id,created_at,updated_at)
+        SELECT 'row-' || id, 'provider-' || id, 'test-provider', id, created_at, updated_at FROM user`),
+      env.DB.prepare("UPDATE user SET is_anonymous = 0"),
+      env.DB.prepare("DELETE FROM session"),
+    ]);
+    expect((await handOver(old)).status).toBe(401);
+    expect((await status(old)).status).toBe(401);
+    expect((await device(key, true)).status).toBe(401);
+    expect((await device(key)).status).toBe(401);
+    expect((await status(registered)).status).toBe(401);
+    expect(await users()).toBe(2);
+    expect(await grants()).toBe(2);
+    expect(await totalSessions()).toBe(0);
+    const { results } = await env.DB.prepare(`SELECT u.id, u.day_usd AS today, m.usd AS monthly FROM user u
+      JOIN account a ON a.user_id = u.id JOIN user_usage m ON m.user_id = u.id`).all();
+    expect(results).toHaveLength(2);
+    for (const record of before) expect(results).toContainEqual({ id: record.id, today: record.todayUsd, monthly: record.usd });
+  });
+
+  it("does not let the anonymous plugin delete the account holding the allowance", async () => {
+    const token = await signedIn();
+    const denied = await call("/delete-anonymous-user", { version: "auth", method: "POST", token });
+    expect(denied.ok).toBe(false);
+    expect(await users()).toBe(1);
+    expect((await status(token)).status).toBe(200);
   });
 
   it("opens only the doors the app uses: no passwords, no profile", async () => {

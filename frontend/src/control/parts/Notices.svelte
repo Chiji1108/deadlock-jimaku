@@ -4,6 +4,7 @@
   import * as Alert from "$lib/components/ui/alert";
   import { Button } from "$lib/components/ui/button";
   import { toast } from "svelte-sonner";
+  import type { StorageNotice } from "../../generated/StorageNotice";
   import { subtitleSize } from "../../lib/overlay-size";
   import { fallbackText, transcriptionErrorText } from "../status";
   import { panel } from "../panel.svelte";
@@ -12,6 +13,14 @@
   import MicAlerts from "./MicAlerts.svelte";
 
   const s = $derived(panel.settings!);
+  let dismissed = $state<StorageNotice[]>([]);
+  // 直った後で同じ問題が起きた場合は、もう一度知らせる。
+  $effect(() => {
+    const active = panel.view?.storageNotices ?? [];
+    if (dismissed.some((notice) => !active.includes(notice))) {
+      dismissed = dismissed.filter((notice) => active.includes(notice));
+    }
+  });
   let placed: number | undefined;
   // 高さは字幕の見た目・翻訳先の両方で変わる。どのページから変更しても案内を出す。
   $effect(() => {
@@ -48,6 +57,27 @@
     </Alert.Description>
   </Alert.Root>
 {/if}
+{#each panel.view?.storageNotices ?? [] as notice (notice)}
+  {#if !dismissed.includes(notice)}
+    {@const message = copy.status.storage[notice]}
+    <Alert.Root variant={notice === "stopPending" ? "destructive" : "default"}>
+      <CircleAlertIcon />
+      <Alert.Title>{message.title}</Alert.Title>
+      <Alert.Description class="flex flex-wrap items-center gap-2">
+        <span>{message.detail}</span>
+        {#if notice === "stopPending"}
+          <Button size="sm" variant="outline" onclick={() => panel.update({})}>
+            {copy.status.retryStop}
+          </Button>
+        {:else}
+          <Button size="sm" variant="outline" onclick={() => dismissed.push(notice)}>
+            {copy.studio.close}
+          </Button>
+        {/if}
+      </Alert.Description>
+    </Alert.Root>
+  {/if}
+{/each}
 {#if panel.incompatibleSpeech}
   <Alert.Root>
     <CircleAlertIcon />

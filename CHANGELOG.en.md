@@ -13,4 +13,5 @@ For releases before 0.15, see the [Japanese release history](https://jimaku.dead
 * Changing the interface language keeps your speaking language and translations. Click the preview to inspect captions at full size.
 * If a translation is late, Jimaku keeps any available draft for that language. If no translations arrive, viewers see your original words.
 * Recommended mode now falls back to Chrome when you reach the free beta limit, even if you saved personal API keys.
-* Your settings and free beta access from 0.14 carry over on this computer.
+* Your settings, glossary, stats and free beta usage from 0.14 carry over on this computer. Jimaku keeps a local backup of your settings, glossary and stats.
+* You can stop captions even when Jimaku can’t save settings. If you see Retry save, try saving again before you quit.

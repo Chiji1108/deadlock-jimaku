@@ -1,14 +1,20 @@
 <script lang="ts">
+  import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
+  import KeyRoundIcon from "@lucide/svelte/icons/key-round";
+  import * as Alert from "$lib/components/ui/alert";
   import { ui } from "../../lib/locale.svelte";
   import { copy } from "../copy";
 
   // 無料ベータを有効にする前の同意（DESIGN.md 17.2）。音声と文字の送り先が変わるので、変える前に聞く
-  import { providers, usesChrome } from "../../lib/engines";
+  import { providers, usesChrome, usesServer } from "../../lib/engines";
   import { site } from "../../lib/site";
   import { panel } from "../panel.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import CreditCopy from "./CreditCopy.svelte";
 
+  const missing = $derived(
+    panel.view?.keys.beta.state === "missing" && usesServer(panel.view.settings.engines),
+  );
   const locked = $derived(panel.view?.keys.beta.state === "unreadable");
   /** 選ぼうとしている作り方に、サーバーのほかに要る会社のキー（「クラウド」の途中の字幕の Qwen など） */
   const keys = $derived(panel.betaOffer ? providers(panel.betaOffer) : []);
@@ -17,15 +23,27 @@
 </script>
 
 <ConfirmDialog
-  bind:open={() => !!panel.betaOffer, (open) => open || (panel.betaOffer = undefined)}
+  bind:open={
+    () => !!panel.betaOffer,
+    (open) => {
+      if (!open) panel.dismissBeta();
+    }
+  }
   title={locked ? copy.keys.storage : copy.beta.title}
-  action={locked ? copy.keys.retry : copy.beta.enable}
+  action={locked ? copy.keys.retry : panel.betaProblem ? copy.beta.retry : copy.beta.enable}
   onconfirm={panel.acceptBeta}
 >
   {#if locked}
     <p role="alert">{copy.beta.storage}</p>
     <p>{copy.keys.unlock}</p>
   {:else}
+    {#if missing}
+      <Alert.Root class="bg-muted/60">
+        <KeyRoundIcon />
+        <Alert.Title>{copy.beta.missingTitle}</Alert.Title>
+        <Alert.Description>{copy.beta.missing}</Alert.Description>
+      </Alert.Root>
+    {/if}
     <ul class="flex list-disc flex-col gap-2 pl-5">
       {#if keys.length}
         <li>
@@ -47,11 +65,17 @@
         >{copy.beta.period}
       </li>
     </ul>
-    <div class="mt-2 flex flex-col gap-2 rounded-lg border p-3">
-      <p>
-        {copy.beta.credit}
-      </p>
-      <CreditCopy />
-    </div>
+    {#if panel.betaProblem}
+      <Alert.Root class="mt-2 border-destructive/40 text-red-800 dark:text-red-300">
+        <CircleAlertIcon />
+        <Alert.Title>{copy.beta.failed}</Alert.Title>
+        <Alert.Description>{panel.betaProblem}</Alert.Description>
+      </Alert.Root>
+    {:else if !missing}
+      <div class="mt-2 flex flex-col gap-2 rounded-lg border p-3">
+        <p>{copy.beta.credit}</p>
+        <CreditCopy />
+      </div>
+    {/if}
   {/if}
 </ConfirmDialog>

@@ -978,7 +978,7 @@ mod tests {
             (
                 StatusCode::UNAUTHORIZED,
                 "unknown",
-                TranscriptionError::BetaRefused,
+                TranscriptionError::BetaRecovery,
             ),
             (
                 StatusCode::FORBIDDEN,

@@ -11,9 +11,12 @@ use tokio::sync::{Notify, broadcast, watch};
 
 use crate::assets::Loaded;
 use crate::chrome::{self, Browser};
+use crate::db::{self, Document, snapshot::Backups};
 use crate::fonts::Library;
+use crate::settings::storage::{self, Local};
 use crate::settings::{self, Engines, FinalSource, Settings, SettingsPatch, SubtitleDisplay};
 use crate::stats::Tally;
+use crate::types::StorageNotice;
 use crate::types::{
     ChromeCommand, ChromeMic, Decided, Downloading, Heard, ItemCardsView, LiveState, LiveStatus,
     Overlay, Purchase, PurchaseCardsView, RankState, ScreenStatus, Segment, ServerMsg, Stage,
@@ -58,6 +61,31 @@ struct Persistence {
     unsaved: Option<String>,
     /// この起動中だけ使う番号。設定ファイルやアカウントには保存しない。
     revision: u32,
+    /// 最後のコミット後の設定。画面側の更新に失敗しても、差分の基準は DB とそろう。
+    baseline: Option<Document>,
+    /// マイクは停止済み。停止を DB に保存し直すまでは自動で始めない。
+    pending_stop: bool,
+    writer: Option<rusqlite::Connection>,
+}
+
+impl Persistence {
+    fn save(&mut self, dir: &Path, settings: &Settings) -> anyhow::Result<bool> {
+        if self.unsaved.is_some() {
+            return Ok(false);
+        }
+        let doc = settings::document(settings)?;
+        let writer = match self.writer.as_mut() {
+            Some(conn) => conn,
+            None => self.writer.insert(db::open(dir)?),
+        };
+        if let Some(previous) = &self.baseline {
+            db::update(writer, previous, &doc)?;
+        } else {
+            db::write(writer, &doc)?;
+        }
+        self.baseline = Some(doc);
+        Ok(true)
+    }
 }
 
 pub struct Store {
@@ -66,8 +94,10 @@ pub struct Store {
     /// 設定・辞書・キャッシュを置く場所
     data_dir: PathBuf,
     persistence: Mutex<Persistence>,
+    notices: Vec<StorageNotice>,
+    backups: Option<Arc<Backups>>,
     /// このアプリの操作パネルと字幕処理が同時にサインインしないようにする。
-    pub(crate) beta_session: tokio::sync::Mutex<crate::runtime::BetaSession>,
+    pub(crate) beta_session: Arc<tokio::sync::Mutex<crate::runtime::BetaSession>>,
     /// 字幕を始められなかった理由（操作パネルに出す）
     transcription_error: Mutex<Option<TranscriptionError>>,
     /// ベータのコードで断られた理由と、そのあとの続け方（DESIGN.md 17.2）。保存はしない
@@ -136,17 +166,51 @@ impl Drop for InObs {
 }
 
 impl Store {
-    /// 設定は `settings::load` の結果。読めなかったら既定値で動き、保存はしない
+    pub fn open(data_dir: PathBuf) -> Arc<Self> {
+        let local = storage::open(&data_dir, crate::secrets::has_beta);
+        let app = Self::init(data_dir, local);
+        app.retry_stop();
+        app
+    }
+
+    /// 既存のデータを移さず、指定した設定で起動するテスト・評価用。
     pub fn new(settings: std::io::Result<Settings>, data_dir: PathBuf) -> Arc<Self> {
-        let (settings, unsaved) = match settings {
-            Ok(settings) => (settings, None),
-            Err(e) => {
-                tracing::error!("cannot read settings: {e}; using defaults without saving");
-                (Settings::default(), Some(e.to_string()))
+        let local = settings.map_err(anyhow::Error::from).and_then(|settings| {
+            Ok(Local {
+                settings,
+                baseline: None,
+                pending_stop: false,
+                conn: db::open(&data_dir)?,
+                notices: vec![],
+                backups: None,
+            })
+        });
+        Self::init(data_dir, local)
+    }
+
+    fn init(data_dir: PathBuf, local: anyhow::Result<Local>) -> Arc<Self> {
+        let mut unsaved = None;
+        let Local {
+            settings,
+            baseline,
+            pending_stop,
+            conn,
+            notices,
+            backups,
+        } = local.unwrap_or_else(|e| {
+            tracing::error!("cannot open database: {e}; using defaults without saving");
+            unsaved = Some(e.to_string());
+            Local {
+                settings: Settings::default(),
+                baseline: None,
+                pending_stop: false,
+                conn: db::in_memory(),
+                notices: vec![],
+                backups: None,
             }
-        };
+        });
         let meter = Arc::new(Meter::new(data_dir.join("usage.json")));
-        let tally = Arc::new(Tally::open(&data_dir));
+        let tally = Arc::new(Tally::from_connection(conn, backups.clone()));
         let fonts = Arc::new(Library::new(&data_dir));
         Arc::new(Self {
             settings: watch::Sender::new(settings),
@@ -154,7 +218,12 @@ impl Store {
             persistence: Mutex::new(Persistence {
                 unsaved,
                 revision: 0,
+                baseline,
+                pending_stop,
+                writer: None,
             }),
+            backups,
+            notices,
             beta_session: Default::default(),
             transcription_error: Mutex::new(None),
             fallback: Mutex::new(None),
@@ -233,15 +302,16 @@ impl Store {
     /// 必要な自分のキーがないときは続けない（開いていない
     /// Chrome を開いて、選んでいない送り先に音声を送ることになる）
     pub fn fall_back(&self, refused: &TranscriptionError, own_keys: bool) -> bool {
-        let beta = matches!(
-            refused,
-            TranscriptionError::BetaLimit
-                | TranscriptionError::BetaRefused
-                | TranscriptionError::BetaOutdated
-        );
+        let beta = refused.can_continue_with_own_keys()
+            || matches!(
+                refused,
+                TranscriptionError::BetaRecovery
+                    | TranscriptionError::BetaStorage
+                    | TranscriptionError::BetaBusy
+            );
         let chrome = self.saved().plan().uses_chrome();
         // Chrome で続けられるときは、別のモード用に保存してある個人のキーを自動で使わない。
-        let with = if own_keys && !chrome {
+        let with = if own_keys && !chrome && refused.can_continue_with_own_keys() {
             Fallback::OwnKeys
         } else {
             Fallback::Chrome
@@ -297,6 +367,52 @@ impl Store {
         &self.data_dir
     }
 
+    pub(crate) fn backups(&self) -> Option<Arc<Backups>> {
+        self.backups.clone()
+    }
+
+    pub(crate) fn can_save(&self) -> bool {
+        self.persistence.lock().unwrap().unsaved.is_none()
+    }
+
+    /// 前回の停止を書き直せたときだけ、次の録音開始を許す。
+    fn save_stop(&self, state: &mut Persistence) -> anyhow::Result<()> {
+        if state.pending_stop {
+            state.save(&self.data_dir, &self.saved())?;
+            storage::clear_stop(&self.data_dir)?;
+            state.pending_stop = false;
+            if let Some(backups) = &self.backups {
+                backups.request();
+            }
+            self.refresh_panel();
+        }
+        Ok(())
+    }
+
+    fn retry_stop(&self) {
+        if let Err(e) = self.save_stop(&mut self.persistence.lock().unwrap()) {
+            tracing::warn!("could not persist microphone stop: {e}");
+        }
+    }
+
+    pub fn flush_backup(&self) {
+        self.retry_stop();
+        if let Some(backups) = &self.backups {
+            backups.flush();
+        }
+    }
+
+    pub(crate) fn storage_notices(&self) -> Option<Vec<StorageNotice>> {
+        let mut notices = self.notices.clone();
+        if self.persistence.lock().unwrap().pending_stop {
+            notices.push(StorageNotice::StopPending);
+        }
+        if self.backups.as_ref().is_some_and(|b| b.failed()) {
+            notices.push(StorageNotice::BackupUnavailable);
+        }
+        (!notices.is_empty()).then_some(notices)
+    }
+
     pub fn fonts(&self) -> &Arc<Library> {
         &self.fonts
     }
@@ -304,17 +420,45 @@ impl Store {
     /// 操作パネルからの変更を当てて保存する。読めない値なら何も変えずにエラー
     pub fn update_settings(&self, patch: SettingsPatch) -> Result<Settings, String> {
         let mut persistence = self.persistence.lock().unwrap();
+        self.save_stop(&mut persistence)
+            .map_err(|e| e.to_string())?;
         let current = self.saved();
-        let next = current.apply(patch)?;
+        let mut next = current.apply(patch)?;
         if next == current {
             return Ok(next);
+        }
+        // ロック待ちやディスク不足で録音を止められなくならないよう、停止だけは保存より先に通知する。
+        let stopping = current.transcription_enabled && !next.transcription_enabled;
+        if stopping {
+            self.settings
+                .send_modify(|s| s.transcription_enabled = false);
+        }
+        let mut rejected = None;
+        match persistence.save(&self.data_dir, &next) {
+            Ok(true) => {
+                if let Some(backups) = &self.backups {
+                    backups.request();
+                }
+            }
+            Ok(false) => (),
+            Err(error) if stopping => {
+                tracing::warn!("could not save microphone stop: {error}");
+                persistence.pending_stop = true;
+                if let Err(e) = storage::remember_stop(&self.data_dir) {
+                    tracing::warn!("could not record microphone stop: {e}");
+                }
+                // 同時に頼まれた他の変更は失敗として返す。マイクを再開して巻き戻さない。
+                let stopped = self.saved();
+                if next != stopped {
+                    next = stopped;
+                    rejected = Some(error.to_string());
+                }
+            }
+            Err(e) => return Err(e.to_string()),
         }
         // 字幕を止めるか、作り方を選び直したら、次は選んだ作り方で始める（まだ断られるなら、また Chrome で続ける）
         if next.engines != current.engines || !next.transcription_enabled {
             *self.fallback.lock().unwrap() = None;
-        }
-        if persistence.unsaved.is_none() {
-            settings::save(&self.data_dir, &next).map_err(|e| e.to_string())?;
         }
         let display = display(&next);
         let display_changed = display != self::display(&current);
@@ -345,7 +489,7 @@ impl Store {
                 revision: persistence.revision,
             });
         }
-        Ok(next)
+        rejected.map_or(Ok(next), Err)
     }
 
     /// 進んだ番号だけを先に取り出さないよう、設定と同じロックの中で読む。
@@ -407,8 +551,8 @@ impl Store {
         }
     }
 
-    /// 保存されたかをほかの操作パネルでも取り直す。資格情報の中身は流さない。
-    pub(crate) fn credentials_changed(&self) {
+    /// 保存やバックアップの状態を操作パネルでも取り直す。資格情報の中身は流さない。
+    pub(crate) fn refresh_panel(&self) {
         let _ = self.tx.send(ServerMsg::SettingsChanged);
     }
 
@@ -976,6 +1120,13 @@ mod tests {
         };
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(Ok(settings), dir.path().to_owned());
+        for failure in [
+            TranscriptionError::BetaRecovery,
+            TranscriptionError::BetaStorage,
+            TranscriptionError::BetaBusy,
+        ] {
+            assert!(!store.fall_back(&failure, true));
+        }
         assert!(!store.fall_back(&TranscriptionError::BetaLimit, false));
         assert_eq!(store.fallback(), None);
         // 自分のキーがあれば、Chrome を使っていなくても、同じ作り方のまま続ける

@@ -91,7 +91,7 @@ pub fn refusal(access: &Access, status: StatusCode) -> Option<TranscriptionError
 /// （[`STOPPED`]）と、混んでいるときは、ここでは止めない
 pub fn code_refusal(status: StatusCode, reason: Option<&str>) -> Option<TranscriptionError> {
     match (status, reason) {
-        (StatusCode::UNAUTHORIZED, _) => Some(TranscriptionError::BetaRefused),
+        (StatusCode::UNAUTHORIZED, _) => Some(TranscriptionError::BetaRecovery),
         (StatusCode::FORBIDDEN, Some(LIMIT)) => Some(TranscriptionError::BetaLimit),
         (StatusCode::FORBIDDEN, Some(OUTDATED)) => Some(TranscriptionError::BetaOutdated),
         (StatusCode::FORBIDDEN, Some("revoked")) => Some(TranscriptionError::BetaRefused),
@@ -143,6 +143,12 @@ pub async fn code_status(api: &str, code: &str) -> CodeStatus {
 pub enum BetaRefusal {
     /// OS に保存したセッションを読めない、または書き込めない
     Storage,
+    /// 同じ利用者に戻るための認証情報がない、または認められなかった
+    Recovery,
+    /// この利用者は停止中
+    Revoked,
+    /// サインインの回数制限。新規登録の上限とは別
+    Busy,
     /// ベータの提供が終わった（開発者がキーを入れていない）
     Closed,
     /// 同じ所から、今日はもう何度ももらっている
@@ -162,48 +168,44 @@ pub fn is_session(held: &str) -> bool {
 /// サインインの答えの、セッションのトークンが入るヘッダー（Better Auth の bearer プラグイン）
 const AUTH_TOKEN: &str = "set-auth-token";
 
-/// 認証の口（`/auth`。版の外）に頼んで、セッションのトークンを受け取る。断られたら、その番号と理由
-async fn signed_in(
-    request: reqwest::RequestBuilder,
-) -> Result<String, (Option<StatusCode>, BetaRefusal)> {
+/// 本人確認をする手段。初回の明示的な登録だけが、新しい利用者を作れる。
+pub(crate) enum SignIn<'a> {
+    Legacy(&'a str),
+    Device(&'a str),
+    Register(&'a str),
+}
+
+pub(crate) async fn sign_in(api: &str, proof: SignIn<'_>) -> Result<String, BetaRefusal> {
+    let (path, secret) = match proof {
+        SignIn::Legacy(code) => ("/sign-in/code", code),
+        SignIn::Device(key) => ("/sign-in/device", key),
+        SignIn::Register(key) => ("/register-device", key),
+    };
     let unreachable = |detail: String| BetaRefusal::Unreachable { detail };
-    let res = request
+    let res = crate::http()
+        .post(format!("{}/auth{path}", Server::root(api)))
+        .bearer_auth(secret)
         .header(reqwest::header::USER_AGENT, app())
         .timeout(TIMEOUT)
         .send()
         .await
-        .map_err(|e| (None, unreachable(format!("{e:#}"))))?;
+        .map_err(|e| unreachable(e.without_url().to_string()))?;
     let status = res.status();
     let token = res.headers().get(AUTH_TOKEN).and_then(|v| v.to_str().ok());
-    if let Some(token) = token.filter(|_| status.is_success()) {
+    if let Some(token) = token.filter(|token| status.is_success() && is_session(token)) {
         return Ok(token.to_owned());
     }
     let body = res.text().await.unwrap_or_default();
-    let refused = match refusal_reason(&body).as_deref() {
-        Some("closed") => BetaRefusal::Closed,
-        Some("tooMany") => BetaRefusal::TooMany,
-        Some("full") => BetaRefusal::Full,
+    Err(match (status, refusal_reason(&body).as_deref()) {
+        (StatusCode::UNAUTHORIZED, _) => BetaRefusal::Recovery,
+        (StatusCode::FORBIDDEN, Some("revoked")) => BetaRefusal::Revoked,
+        (_, Some("closed")) => BetaRefusal::Closed,
+        (_, Some("tooMany")) => BetaRefusal::TooMany,
+        (_, Some("full")) => BetaRefusal::Full,
+        (StatusCode::TOO_MANY_REQUESTS, _) => BetaRefusal::Busy,
         _ if status.is_success() => unreachable(format!("{status}: no {AUTH_TOKEN}")),
         _ => unreachable(status.to_string()),
-    };
-    Err((Some(status), refused))
-}
-
-/// 匿名でサインインして、セッションのトークンを受け取る（DESIGN.md 17.5）。ベータのモードを初めて選んだときと、
-/// セッションが切れたときに頼む。`held` が 0.14 までのベータのコードなら、それを示して、コードの人としてサインインする
-/// （引き継ぎ。今日使った額も続く）。サーバーがそのコードを知らなければ、新しい人として入る
-pub async fn sign_in(api: &str, held: Option<&str>) -> Result<String, BetaRefusal> {
-    let auth = |path: &str| crate::http().post(format!("{}/auth{path}", Server::root(api)));
-    if let Some(code) = held.filter(|held| !is_session(held)) {
-        match signed_in(auth("/sign-in/code").bearer_auth(code)).await {
-            Err((Some(StatusCode::UNAUTHORIZED), _)) => {}
-            // つながらないときは、新しい人を作らない（コードは、まだ使えるかもしれない）
-            answered => return answered.map_err(|(_, refused)| refused),
-        }
-    }
-    signed_in(auth("/sign-in/anonymous"))
-        .await
-        .map_err(|(_, refused)| refused)
+    })
 }
 
 /// サーバーが、ある仕事に今使っているモデル。`id` はサーバーの付けた名前、`label` は画面に出す言い方
@@ -280,7 +282,14 @@ mod tests {
         let held = std::env::var("BETA_TEST_CODE").ok();
         let code = match held.as_deref().filter(|held| is_session(held)) {
             Some(token) => token.to_owned(),
-            None => sign_in(&api, held.as_deref()).await.unwrap(),
+            None => {
+                let device = crate::secrets::beta::device_key().unwrap();
+                let request = held
+                    .as_deref()
+                    .map(SignIn::Legacy)
+                    .unwrap_or(SignIn::Register(&device));
+                sign_in(&api, request).await.unwrap()
+            }
         };
         assert!(is_session(&code));
         checked(code_status(&api, &code).await).unwrap();
@@ -357,7 +366,8 @@ mod tests {
         };
         let router = axum::Router::new()
             .route("/auth/sign-in/code", post(hand_over))
-            .route("/auth/sign-in/anonymous", post(sign_in));
+            .route("/auth/sign-in/device", post(hand_over))
+            .route("/auth/register-device", post(sign_in));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         // 設定の `apiBase` と同じく、`/v1` まで
         let api = format!("http://{}/v1", listener.local_addr().unwrap());
@@ -368,17 +378,18 @@ mod tests {
     #[tokio::test]
     async fn signs_in_anonymously_and_hands_an_old_code_over() {
         let api = auth_server("K7M2-9QXT-4HNB", (StatusCode::OK, "")).await;
-        // 何も持っていない人と、切れたセッションを持っている人は、新しい人として入る
-        assert_eq!(sign_in(&api, None).await.unwrap(), "new.signed");
         assert_eq!(
-            sign_in(&api, Some("old.signed")).await.unwrap(),
+            sign_in(&api, SignIn::Register("new")).await.unwrap(),
             "new.signed"
         );
-        // 0.14 までのコードは、コードの人として入る。サーバーが知らないコードなら、新しい人として入る
-        let handed = sign_in(&api, Some("K7M2-9QXT-4HNB")).await.unwrap();
+        let handed = sign_in(&api, SignIn::Legacy("K7M2-9QXT-4HNB"))
+            .await
+            .unwrap();
         assert_eq!(handed, "handed.signed");
-        let unknown = sign_in(&api, Some("0000-0000-0000")).await.unwrap();
-        assert_eq!(unknown, "new.signed");
+        // 別の利用者として登録し直さない。
+        for proof in [SignIn::Legacy("0000-0000-0000"), SignIn::Device("lost")] {
+            assert_eq!(sign_in(&api, proof).await, Err(BetaRefusal::Recovery));
+        }
         assert!(is_session(&handed) && !is_session("K7M2-9QXT-4HNB"));
     }
 
@@ -386,7 +397,7 @@ mod tests {
     async fn tells_why_it_could_not_sign_in() {
         let refused = |status, body| async move {
             let api = auth_server("", (status, body)).await;
-            sign_in(&api, None).await.unwrap_err()
+            sign_in(&api, SignIn::Register("first")).await.unwrap_err()
         };
         let busy = StatusCode::TOO_MANY_REQUESTS;
         let closed = refused(StatusCode::SERVICE_UNAVAILABLE, r#"{"error":"closed"}"#).await;
@@ -400,7 +411,7 @@ mod tests {
         let down = refused(StatusCode::BAD_GATEWAY, "").await;
         assert!(matches!(down, BetaRefusal::Unreachable { .. }));
         // 引き継ぎの口につながらないときは、新しい人を作らない（コードは、まだ使えるかもしれない）
-        let nowhere = sign_in("http://127.0.0.1:1/v1", Some("K7M2-9QXT-4HNB")).await;
+        let nowhere = sign_in("http://127.0.0.1:1/v1", SignIn::Legacy("K7M2-9QXT-4HNB")).await;
         assert!(matches!(nowhere, Err(BetaRefusal::Unreachable { .. })));
     }
 
@@ -412,7 +423,7 @@ mod tests {
         assert_eq!(refused("revoked"), Some(E::BetaRefused));
         assert_eq!(
             code_refusal(StatusCode::UNAUTHORIZED, None),
-            Some(E::BetaRefused)
+            Some(E::BetaRecovery)
         );
         // 古い口をやめたあとの、この版への答え
         assert_eq!(refused(OUTDATED), Some(E::BetaOutdated));

@@ -4,15 +4,17 @@
 //! 今週・今月・ぜんぶの合計は、見せるときに回ごとの数を足して出す（期間ごとの数は持たない）。
 
 use std::collections::BTreeMap;
-use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 use ts_rs::TS;
 
+#[cfg(test)]
 use crate::db;
+use crate::db::snapshot::Backups;
 use crate::now_ms;
 use crate::types::{Segment, Token};
 
@@ -20,8 +22,6 @@ use crate::types::{Segment, Token};
 const COUNTED: &[&str] = &["hero:", "item:", "ability:"];
 /// 画面に出す回の数（DB には全部残す）
 pub const RECENT: u32 = 50;
-/// 0.14 までの保存先。あれば 1 回だけ読んで `data.db` に移す（[`Tally::open`]）
-const OLD_FILE: &str = "stats.db";
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -115,12 +115,14 @@ pub struct StatsView {
 
 pub struct Tally {
     db: Mutex<Db>,
+    backups: Option<Arc<Backups>>,
     /// 画面に出す最新の値
     view: watch::Sender<StatsView>,
 }
 
 struct Db {
     conn: Connection,
+    last_backup: Instant,
     /// 字幕を出している
     running: bool,
     /// 数えている回。止めたあとに仕上がった字幕も、この回に数える
@@ -129,36 +131,18 @@ struct Db {
     started_at: Option<u64>,
 }
 
-/// 0.14 までの統計があれば移す。移したファイルは、名前を変えて残す
-fn move_old(conn: &mut Connection, old: &Path) {
-    if !old.exists() {
-        return;
-    }
-    match db::import_stats(conn, old) {
-        Ok(()) => {
-            if let Err(e) = std::fs::rename(old, old.with_extension("db.migrated")) {
-                tracing::warn!("cannot rename {}: {e}", old.display());
-            }
-        }
-        Err(e) => tracing::warn!("cannot move {}: {e:#}", old.display()),
-    }
-}
-
 impl Tally {
-    /// `data.db` を開けなければ、メモリの中だけで数える（壊れていても止めない）
-    pub fn open(data_dir: &Path) -> Self {
-        let conn = match db::open(data_dir) {
-            Ok(mut conn) => {
-                move_old(&mut conn, &data_dir.join(OLD_FILE));
-                conn
-            }
-            Err(e) => {
-                tracing::warn!("cannot open the database: {e:#}; stats are not saved");
-                db::in_memory()
-            }
-        };
+    #[cfg(test)]
+    fn open(data_dir: &std::path::Path) -> Self {
+        let mut conn = db::open(data_dir).unwrap();
+        db::move_stats(&mut conn, data_dir).unwrap();
+        Self::from_connection(conn, None)
+    }
+
+    pub(crate) fn from_connection(conn: Connection, backups: Option<Arc<Backups>>) -> Self {
         let db = Db {
             conn,
+            last_backup: Instant::now(),
             running: false,
             current: None,
             started_at: None,
@@ -166,6 +150,7 @@ impl Tally {
         let view = db.view().unwrap_or_default();
         Self {
             db: Mutex::new(db),
+            backups,
             view: watch::Sender::new(view),
         }
     }
@@ -190,6 +175,11 @@ impl Tally {
                 )
             {
                 tracing::warn!("cannot end the stats session: {e:#}");
+            }
+            if db.current.is_some()
+                && let Some(backups) = &self.backups
+            {
+                backups.request();
             }
         }
         self.publish(&db);
@@ -217,20 +207,32 @@ impl Tally {
         let mut db = self.db.lock().unwrap();
         if let Err(e) = db.add(seg.spoken_at, &seg.lang, names, characters, words) {
             tracing::warn!("cannot count the subtitle: {e:#}");
+        } else if let Some(backups) = &self.backups {
+            if !db.running || db.last_backup.elapsed() >= Duration::from_mins(5) {
+                db.last_backup = Instant::now();
+                backups.request();
+            } else {
+                backups.mark_changed();
+            }
         }
         self.publish(&db);
     }
 
     /// 回を消す（`None` ならすべて）。名前と字幕ごとの行も一緒に消える。
     /// 字幕を出している回を消したら、続きは新しい回として数える
-    pub fn forget(&self, session: Option<&str>) -> rusqlite::Result<()> {
+    pub fn forget(&self, session: Option<&str>) -> anyhow::Result<()> {
         let mut db = self.db.lock().unwrap();
-        match session {
+        let delete = || match session {
             Some(id) => db
                 .conn
-                .execute("DELETE FROM sessions WHERE id = ?1", params![id])?,
-            None => db.conn.execute("DELETE FROM sessions", [])?,
+                .execute("DELETE FROM sessions WHERE id = ?1", params![id]),
+            None => db.conn.execute("DELETE FROM sessions", []),
         };
+        if let Some(backups) = &self.backups {
+            backups.forget(&db.conn, delete)?;
+        } else {
+            delete()?;
+        }
         if (db.current.as_deref()).is_some_and(|current| session.is_none_or(|id| id == current)) {
             db.current = None;
             db.started_at = db.running.then(now_ms);
@@ -673,23 +675,12 @@ mod tests {
     #[test]
     fn the_stats_of_0_14_are_moved_into_the_database_once() {
         let dir = tempfile::tempdir().unwrap();
-        let old = dir.path().join(OLD_FILE);
+        let old = dir.path().join("stats.db");
         let conn = Connection::open(&old).unwrap();
+        conn.execute_batch(include_str!("db/test-0.14.sql"))
+            .unwrap();
         conn.execute_batch(
-            "CREATE TABLE sessions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT, started_at INTEGER NOT NULL,
-                ended_at INTEGER NOT NULL, utterances INTEGER NOT NULL DEFAULT 0,
-                characters INTEGER NOT NULL DEFAULT 0, words INTEGER NOT NULL DEFAULT 0
-            );
-            CREATE TABLE session_names (
-                session_id INTEGER NOT NULL, ref TEXT NOT NULL, count INTEGER NOT NULL,
-                PRIMARY KEY (session_id, ref)
-            );
-            CREATE TABLE utterances (
-                session_id INTEGER NOT NULL, started_at INTEGER NOT NULL, lang TEXT NOT NULL,
-                characters INTEGER NOT NULL, words INTEGER NOT NULL
-            );
-            INSERT INTO sessions VALUES (1, 1000, 5000, 2, 20, 6), (7, 9000, 9500, 1, 4, 1);
+            "INSERT INTO sessions VALUES (1, 1000, 5000, 2, 20, 6), (7, 9000, 9500, 1, 4, 1);
             INSERT INTO session_names VALUES (1, 'hero:13', 3), (7, 'item:9', 1);
             INSERT INTO utterances VALUES (1, 1000, 'ja', 12, 4), (1, 3000, 'ja', 8, 2),
                 (7, 9000, 'en', 4, 1);",

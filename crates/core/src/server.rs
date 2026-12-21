@@ -154,6 +154,7 @@ async fn view(store: &Store) -> SettingsView {
         reads_window: cfg!(windows),
         update: store.update(),
         unsaved,
+        storage_notices: store.storage_notices(),
     }
 }
 
@@ -169,11 +170,12 @@ async fn update_app(store: Arc<Store>, (): ()) -> Result<(), Failure> {
 
 async fn update_settings(store: Arc<Store>, patch: SettingsPatch) -> Result<SettingsView, Failure> {
     let people = patch.people.is_some();
-    store
-        .update_settings(patch)
+    let writer = store.clone();
+    blocking(move || writer.update_settings(patch))
+        .await
         .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
     // 人を消したり、アイコンを差し替えたりしたら、使わなくなった画像を消す
-    if people {
+    if people && store.can_save() {
         people::prune_icons(store.data_dir(), &store.saved().people).await;
     }
     Ok(view(&store).await)
@@ -194,7 +196,7 @@ async fn set_key(store: Arc<Store>, input: KeyInput) -> Result<SettingsView, Fai
         .await
         .map_err(internal)?;
     store.restart();
-    store.credentials_changed();
+    store.refresh_panel();
     Ok(view(&store).await)
 }
 
@@ -209,7 +211,7 @@ async fn set_obs_password(store: Arc<Store>, password: String) -> Result<Setting
         .await
         .map_err(internal)?;
     store.obs_password_changed();
-    store.credentials_changed();
+    store.refresh_panel();
     Ok(view(&store).await)
 }
 
@@ -236,8 +238,7 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
 /// サインインしない。0.14 までのコードを持っていれば、引き継ぐ。サインインできなければ、その理由
 async fn join_beta(store: Arc<Store>, (): ()) -> Result<Result<CodeStatus, BetaRefusal>, Failure> {
     let api = store.settings().api_base;
-    let session = crate::runtime::session(&store, &api, None).await;
-    Ok(session.map_err(internal)?.map(|(_, status)| status))
+    Ok(crate::runtime::enable_beta(&store, &api).await)
 }
 
 /// サーバーが仕事ごとに今使っているモデル。つながらなければ 502（操作パネルは、モデルの名前と数字を出さない）
@@ -801,10 +802,18 @@ mod tests {
             "words": [{"id": "w03", "names": {"en": "Alley", "ja": "路地"}}]
         });
         std::fs::write(data.join("settings.json"), old.to_string()).unwrap();
-        let migrated = crate::settings::load(data, || false).unwrap();
+        let store = Store::open(data.to_owned());
         assert!(data.join("settings.json.migrated").exists());
-        assert_eq!(migrated.ui_language, crate::locale::UiLanguage::System);
-        let store = Store::new(Ok(migrated), data.to_owned());
+        assert_eq!(store.saved().ui_language, crate::locale::UiLanguage::System);
+        assert!(store.storage_notices().is_none());
+        drop(store);
+        // 移行直後の控えだけで、更新の案内と辞書も含め復元できることを画面で確かめる。
+        std::fs::write(data.join(crate::db::FILE), "damaged fixture").unwrap();
+        let store = Store::open(data.to_owned());
+        assert_eq!(
+            store.storage_notices(),
+            Some(vec![crate::types::StorageNotice::Restored])
+        );
         // マイクと Web Speech API はテストページが代行する。翻訳の往復と辞書の適用は本物を使う。
         let mut glossary = crate::types::Glossary {
             client_version: 1,

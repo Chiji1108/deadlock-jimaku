@@ -1,153 +1,231 @@
-//! 無料ベータのサインイン（DESIGN.md 17.5）。登録・引き継ぎ・保存はアプリ内で 1 件ずつ行う。
+//! 無料ベータの登録と復帰（DESIGN.md 17.5）。鍵の保存とサインインはアプリ内で 1 件ずつ行う。
+//! 初めての登録を許すのは操作パネルでの同意だけ。字幕開始や期限切れは同じ利用者への復帰だけを試す。
 
-use crate::relay::{self, BetaRefusal, CodeStatus};
-use crate::secrets;
-use crate::store::Store;
+use crate::{
+    access::Server,
+    relay::{self, BetaRefusal, CodeStatus, SignIn},
+    secrets::beta::{self, Entry, Keyring, Proof, Recovery, Vault},
+    store::Store,
+};
 
 #[derive(Default)]
 pub(crate) struct BetaSession {
-    /// 字幕処理が送信したあと、別の呼び出しですでにサインインし直しているかもしれない。
-    latest: Option<String>,
-    /// 発行後に保存だけ失敗した場合。同じ資格情報での再試行では、もう一人登録せずに保存し直す。
+    // 応答のあと、OS への保存だけ失敗した場合は同じセッションを保存し直す。
     pending: Option<Pending>,
+    /// 配信中、同じ接続先・同じセッションで設定だけを変えたときは状態を再度問い合わせない。
+    active: Option<Server>,
+    last_interruption: Option<std::time::Instant>,
+}
+
+impl BetaSession {
+    pub(super) fn checked(&self, server: &Server) -> bool {
+        self.active.as_ref() == Some(server)
+    }
+
+    fn remember(&mut self, api: &str, token: &str, status: &CodeStatus) {
+        self.active = (*status == CodeStatus::Active).then(|| Server::new(api, token.to_owned()));
+    }
 }
 
 struct Pending {
     replaces: Option<String>,
+    bound: Recovery,
     token: String,
 }
 
-type SessionResult = anyhow::Result<Result<(String, CodeStatus), BetaRefusal>>;
-
-/// `sent` は実行中の字幕処理が送ったもの。操作パネルからはその都度、資格情報ストアを確認する。
-pub(crate) async fn session(store: &Store, api: &str, sent: Option<&str>) -> SessionResult {
-    with_storage(store, api, sent, secrets::beta, secrets::set_beta).await
+#[derive(Clone, Copy)]
+enum Intent<'a> {
+    Enable,
+    Resume(Option<&'a str>),
 }
 
-async fn with_storage(
+type SessionResult = Result<(String, CodeStatus), BetaRefusal>;
+
+pub(crate) async fn enable(store: &Store, api: &str) -> Result<CodeStatus, BetaRefusal> {
+    authenticate(store, api, Intent::Enable, Keyring)
+        .await
+        .map(|(_, status)| status)
+}
+
+pub(super) async fn resume(store: &Store, api: &str, sent: Option<&str>) -> SessionResult {
+    authenticate(store, api, Intent::Resume(sent), Keyring).await
+}
+
+/// 配信中の 401 は失効したセッションかもしれない。同じ人の別のセッションを得られたときだけ
+/// 字幕処理を作り直す。短時間に繰り返す場合や状態確認と食い違う場合は再起動を繰り返さない。
+pub(super) async fn interrupted(
     store: &Store,
     api: &str,
-    sent: Option<&str>,
-    read: impl FnOnce() -> anyhow::Result<Option<String>> + Send + 'static,
-    save: impl FnOnce(&str) -> anyhow::Result<()> + Send + 'static,
-) -> SessionResult {
-    let mut state = store.beta_session.lock().await;
-    let held = match sent {
-        Some(sent) => Some(state.latest.clone().unwrap_or_else(|| sent.to_owned())),
-        None => match tokio::task::spawn_blocking(read).await? {
-            Ok(held) => held,
-            Err(_) => return Ok(Err(BetaRefusal::Storage)),
-        },
+    storage: impl Vault,
+) -> Result<(), BetaRefusal> {
+    let rejected = {
+        let mut state = store.beta_session.lock().await;
+        let Some(active) = &state.active else {
+            return Err(BetaRefusal::Recovery);
+        };
+        let previous = active.code().to_owned();
+        if *active != Server::new(api, previous.clone()) {
+            return Err(BetaRefusal::Recovery);
+        }
+        if state
+            .last_interruption
+            .is_some_and(|last| last.elapsed() < std::time::Duration::from_secs(60))
+        {
+            return Err(BetaRefusal::Busy);
+        }
+        state.last_interruption = Some(std::time::Instant::now());
+        previous
     };
-    if let Some(token) = held.as_ref().filter(|value| relay::is_session(value)) {
+    let (token, status) =
+        authenticate(store, api, Intent::Resume(Some(&rejected)), storage).await?;
+    if token == rejected {
+        return Err(match status {
+            CodeStatus::Revoked => BetaRefusal::Revoked,
+            _ => BetaRefusal::Recovery,
+        });
+    }
+    // 同時に操作パネルから復帰済みの場合も、古いセッションを使っていた処理を張り直す。
+    store.restart();
+    Ok(())
+}
+
+/// OS のエラーには資格情報の内容が含まれ得る。ログにも操作パネルにも中身を返さない。
+async fn vault<T: Send + 'static>(
+    f: impl FnOnce() -> anyhow::Result<T> + Send + 'static,
+) -> Result<T, BetaRefusal> {
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(|_| BetaRefusal::Storage)?
+        .map_err(|_| BetaRefusal::Storage)
+}
+
+fn put_verified(storage: &impl Vault, slot: Entry, value: &str) -> anyhow::Result<()> {
+    storage.put(slot, value)?;
+    anyhow::ensure!(
+        storage.get(slot)?.as_deref() == Some(value),
+        "credential was not saved"
+    );
+    Ok(())
+}
+
+async fn authenticate(
+    store: &Store,
+    api: &str,
+    intent: Intent<'_>,
+    storage: impl Vault,
+) -> SessionResult {
+    // spawn_blocking の書き込みは操作のキャンセル後も続く。書き込む側にロックを渡し、
+    // 書き終える前に別の登録や再認証が古い値を読まないようにする。
+    let mut state = store.beta_session.clone().lock_owned().await;
+    state.active = None;
+    let root = Server::root(api);
+    // 操作パネルが先にサインインしていれば新しいセッションを優先する。
+    // 認証情報を送る前に、登録したサーバーと現在の利用者に対応しているか確かめる。
+    let reader = storage.clone();
+    let (held, saved) = vault(move || {
+        let session = reader.get(Entry::Session)?;
+        let record = reader
+            .get(Entry::Recovery)?
+            .map(|value| Recovery::read(&value))
+            .transpose()?;
+        Ok((session, record))
+    })
+    .await?;
+    let current = held.as_deref().or(match intent {
+        Intent::Resume(sent) => sent,
+        Intent::Enable => None,
+    });
+    if let Some(record) = &saved
+        && (record.root != root || current.is_some_and(|value| !record.matches(value)))
+    {
+        return Err(BetaRefusal::Recovery);
+    }
+    if let Some(token) = current.filter(|t| relay::is_session(t)) {
         let status = relay::code_status(api, token).await;
         if status != CodeStatus::Unknown {
-            return Ok(Ok((token.clone(), status)));
+            // 保存直後の読み戻しだけ失敗していた場合も、次の確認で状態を更新する。
+            if state
+                .pending
+                .as_ref()
+                .is_some_and(|pending| pending.token == token)
+            {
+                state.pending = None;
+                store.restart();
+                store.refresh_panel();
+            }
+            state.remember(api, token, &status);
+            return Ok((token.to_owned(), status));
         }
     }
-    let token = match state.pending.take().filter(|entry| entry.replaces == held) {
-        Some(entry) => entry.token,
-        None => match relay::sign_in(api, held.as_deref()).await {
-            Ok(token) => token,
-            Err(refused) => return Ok(Err(refused)),
+    let recovery = match saved {
+        Some(record) => record,
+        None => match current {
+            Some(code) if !relay::is_session(code) => {
+                Recovery::new(root, Proof::Legacy(code.to_owned()))
+            }
+            None if matches!(intent, Intent::Enable) => {
+                let key = beta::device_key().map_err(|_| BetaRefusal::Storage)?;
+                let record = Recovery::new(root, Proof::Registering(key));
+                // 先に鍵を保存し読み直す。応答を受け取る前にアプリが終了しても再利用できる。
+                let writer = storage.clone();
+                let (guard, saved) = vault(move || {
+                    put_verified(&writer, Entry::Recovery, &serde_json::to_string(&record)?)?;
+                    Ok((state, record))
+                })
+                .await?;
+                state = guard;
+                saved
+            }
+            _ => return Err(BetaRefusal::Recovery),
         },
     };
-    let saved = token.clone();
+
+    let pending = state
+        .pending
+        .take()
+        .filter(|p| p.replaces == held && p.bound == recovery);
+    let token = match pending {
+        Some(pending) => pending.token,
+        None => {
+            let proof = match &recovery.proof {
+                Proof::Legacy(code) => SignIn::Legacy(code),
+                Proof::Registering(key) if matches!(intent, Intent::Enable) && held.is_none() => {
+                    SignIn::Register(key)
+                }
+                Proof::Device(key) | Proof::Registering(key) => SignIn::Device(key),
+            };
+            relay::sign_in(api, proof).await?
+        }
+    };
+    let status = relay::code_status(api, &token).await;
+    match status {
+        CodeStatus::Revoked => return Err(BetaRefusal::Revoked),
+        CodeStatus::Unreachable { detail } => return Err(BetaRefusal::Unreachable { detail }),
+        CodeStatus::Unknown | CodeStatus::None => return Err(BetaRefusal::Recovery),
+        CodeStatus::Active | CodeStatus::Limit | CodeStatus::Outdated => {}
+    }
+
+    // 元のコードを上書きする前に、同じ人として復帰できることを保証する。
+    let mut bound = recovery;
+    bound.bind(&token, held.as_deref());
     state.pending = Some(Pending {
         replaces: held,
+        bound: bound.clone(),
         token: token.clone(),
     });
-    if tokio::task::spawn_blocking(move || save(&saved))
-        .await?
-        .is_err()
-    {
-        return Ok(Err(BetaRefusal::Storage));
-    }
-    state.pending = None;
-    state.latest = Some(token.clone());
+    let new = token.clone();
+    let mut state = vault(move || {
+        put_verified(&storage, Entry::Recovery, &serde_json::to_string(&bound)?)?;
+        put_verified(&storage, Entry::Session, &new)?;
+        state.pending = None;
+        Ok(state)
+    })
+    .await?;
+    state.remember(api, &token, &status);
     store.restart();
-    store.credentials_changed();
-    let status = relay::code_status(api, &token).await;
-    Ok(Ok((token, status)))
+    store.refresh_panel();
+    Ok((token, status))
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::settings::Settings;
-    use axum::routing::{get, post};
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    async fn service() -> (String, Arc<AtomicUsize>) {
-        let count = Arc::new(AtomicUsize::new(0));
-        let attempts = count.clone();
-        let router = axum::Router::new()
-            .route(
-                "/auth/sign-in/anonymous",
-                post(move || async move {
-                    attempts.fetch_add(1, Ordering::SeqCst);
-                    [("set-auth-token", "fixture.signed")]
-                }),
-            )
-            .route(
-                "/v2/status",
-                get(|| async { axum::Json(serde_json::json!({})) }),
-            );
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let api = format!("http://{}/v1", listener.local_addr().unwrap());
-        tokio::spawn(async move { axum::serve(listener, router).await });
-        (api, count)
-    }
-
-    #[tokio::test]
-    async fn unreadable_credentials_never_register_a_new_user() {
-        let (api, count) = service().await;
-        let dir = tempfile::tempdir().unwrap();
-        let store = Store::new(Ok(Settings::default()), dir.path().to_owned());
-        let res = with_storage(
-            &store,
-            &api,
-            None,
-            || anyhow::bail!("locked"),
-            |_| panic!("must not write"),
-        )
-        .await
-        .unwrap();
-        assert_eq!(res, Err(BetaRefusal::Storage));
-        assert_eq!(count.load(Ordering::SeqCst), 0);
-    }
-
-    #[tokio::test]
-    async fn retrying_a_failed_write_does_not_sign_up_twice() {
-        let (api, count) = service().await;
-        let dir = tempfile::tempdir().unwrap();
-        let store = Store::new(Ok(Settings::default()), dir.path().to_owned());
-        let mut changes = store.subscribe();
-        let first = with_storage(&store, &api, None, || Ok(None), |_| anyhow::bail!("locked"))
-            .await
-            .unwrap();
-        assert_eq!(first, Err(BetaRefusal::Storage));
-        assert!(changes.try_recv().is_err());
-        let retried = with_storage(
-            &store,
-            &api,
-            None,
-            || Ok(None),
-            |token| {
-                assert_eq!(token, "fixture.signed");
-                Ok(())
-            },
-        )
-        .await
-        .unwrap()
-        .unwrap();
-        assert_eq!(retried.1, CodeStatus::Active);
-        assert_eq!(count.load(Ordering::SeqCst), 1);
-        assert!(matches!(
-            changes.try_recv(),
-            Ok(crate::types::ServerMsg::SettingsChanged)
-        ));
-        assert!(store.beta_session.lock().await.pending.is_none());
-    }
-}
+mod tests;

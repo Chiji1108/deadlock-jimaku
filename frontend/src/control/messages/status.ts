@@ -1,4 +1,5 @@
 import type { Locale } from "../../generated/Locale";
+import type { StorageNotice } from "../../generated/StorageNotice";
 
 const ja = {
   stopped: "止まっています",
@@ -28,7 +29,43 @@ const ja = {
   loadingGame: "ゲームのデータを読み込んでいます。少し待ってから、もう一度押してください",
   ownKeys: "自分の API キーで続けています",
   chrome: "Chrome の作り方で続けています",
-  unsaved: "設定を保存できません",
+  retryStop: "停止状態を保存",
+  storage: {
+    stopPending: {
+      title: "マイクは停止しました。停止状態を保存できません",
+      detail:
+        "次の起動時にマイクが再開する可能性があります。ディスクの空き容量と書き込み権限を確認し、終了前にもう一度保存してください。",
+    },
+    recovered: {
+      title: "設定と統計を復旧しました",
+      detail:
+        "破損したファイルと、この端末に残っていた変更記録から復旧しました。マイクは停止しています。設定を確認してから字幕を開始してください。",
+    },
+    restored: {
+      title: "この端末のバックアップから復元しました",
+      detail:
+        "直近の変更や統計が含まれていない場合があります。マイクと字幕の設定を確認してから字幕を開始してください。",
+    },
+    reset: {
+      title: "以前のデータを読み込めませんでした",
+      detail:
+        "破損したファイルを退避し、新しいデータベースで起動しました。以前の設定と統計が表示されない場合があります。",
+    },
+    settingsReset: {
+      title: "以前の設定を読み込めませんでした",
+      detail: "元の設定ファイルは残してあります。マイクと字幕の設定を確認してください。",
+    },
+    statisticsPending: {
+      title: "以前の統計の引き継ぎを保留しています",
+      detail: "元の統計は残してあります。次の起動時にもう一度試します。",
+    },
+    backupUnavailable: {
+      title: "バックアップを更新できません",
+      detail:
+        "通常の保存は続きます。ディスクの空き容量とデータフォルダーの書き込み権限を確認してください。",
+    },
+  } satisfies Record<StorageNotice, { title: string; detail: string }>,
+  unsaved: "この端末に設定と統計を保存できません",
   unsavedHelp: (error: string) => `設定を読めないため、変更は保存されません（${error}）`,
   required: (keys: string) => `このモードには ${keys}が要ります`,
   useChrome: "無料の Chrome モードで始める",
@@ -39,6 +76,9 @@ const ja = {
   missingKey: (key: string) => `${key}が設定されていません`,
   dailyLimit: (reset: string) =>
     `ベータ期間中の無料の提供の、今日の上限に達しました。${reset}。ほかのモードなら、今すぐ使えます`,
+  betaRecovery: "この端末の情報では以前の無料ベータに戻れません。新しい利用者は作成していません",
+  betaStorage: "無料ベータの利用情報を読み書きできません。OS の資格情報ストアを確認してください",
+  betaBusy: "無料ベータへの再接続が集中しています。少し待ってからもう一度お試しください",
   betaOff: "この PC では無料ベータを利用できません。別のモードをお試しください",
   betaUpdate:
     "この版のアプリでは、ベータ期間中の無料の提供を使えなくなりました。アプリを更新してください",
@@ -94,7 +134,43 @@ const en: typeof ja = {
   loadingGame: "Game data is still loading. Try again in a moment.",
   ownKeys: "Using your API keys",
   chrome: "Continuing in Chrome mode",
-  unsaved: "Can’t save settings",
+  retryStop: "Retry save",
+  storage: {
+    stopPending: {
+      title: "Your microphone is off, but Jimaku couldn’t save that change",
+      detail:
+        "Your mic may turn on the next time you open Jimaku. Check disk space and write access, then retry before quitting.",
+    },
+    recovered: {
+      title: "Recovered your settings and stats",
+      detail:
+        "Jimaku used the changes recorded on this device to repair the database. Your microphone is off. Check your settings before starting captions.",
+    },
+    restored: {
+      title: "Restored a local backup",
+      detail:
+        "Recent changes and stats may be missing. Check your microphone and caption settings before starting captions.",
+    },
+    reset: {
+      title: "Couldn’t load your previous data",
+      detail:
+        "The damaged files were set aside. The app opened a new database, so some settings and stats may be missing.",
+    },
+    settingsReset: {
+      title: "Couldn’t import your previous settings",
+      detail: "The original file was kept. Check your microphone and caption settings.",
+    },
+    statisticsPending: {
+      title: "Your previous stats haven’t been imported yet",
+      detail: "The original stats are safe. The app will try again the next time it starts.",
+    },
+    backupUnavailable: {
+      title: "Can’t update the local backup",
+      detail:
+        "Regular saves continue. Check available disk space and write access to the app’s data folder.",
+    },
+  },
+  unsaved: "Can’t save settings or stats on this device",
   unsavedHelp: (error) => `The app couldn’t read your settings. Changes won’t be saved (${error}).`,
   required: (keys) => `This mode requires ${keys}`,
   useChrome: "Start in free Chrome mode",
@@ -105,6 +181,10 @@ const en: typeof ja = {
   missingKey: (key) => `Missing ${key}`,
   dailyLimit: (reset) =>
     `You’ve reached today’s free beta limit. ${reset}. You can switch modes now`,
+  betaRecovery:
+    "Jimaku couldn’t restore your free beta access on this device. No new account was created",
+  betaStorage: "Jimaku can’t read or save your beta access. Check your system credential manager",
+  betaBusy: "Too many attempts to reconnect to the beta. Please wait a moment before trying again",
   betaOff: "Free beta access is unavailable on this computer. Try another mode",
   betaUpdate: "Update the app to keep using the free beta service",
   invalidKey: (provider) => `Check your ${provider} API key`,

@@ -10,6 +10,7 @@ import { setSessionCookie } from "better-auth/cookies";
 import { anonymous, bearer } from "better-auth/plugins";
 import { admit, ANONYMOUS_NAME, anonymousEmail, betaLimits } from "./beta";
 import { open, userByCode, type Db, type User } from "./db";
+import { deviceUser } from "./device";
 import type { Env } from "./relay";
 import { account, session, user, verification } from "./schema";
 import { newId } from "./secrets";
@@ -17,37 +18,42 @@ import { newId } from "./secrets";
 /** 認証の口の場所。版（`/v1`、`/v2`）の外に置く（サインインの形は Better Auth が決めるので、仕事の口の版とは別に変わる） */
 export const AUTH_PATH = "/auth";
 
-/**
- * セッションの期限（秒）。1 年。匿名の人は、切れるともう同じ人としては戻れない（サインインし直す手がかりがない）ので、
- * 長くする。使うたびに延びる（1 日に 1 度、`updateAge` の既定）ので、1 年使わなかった PC だけが切れる
- */
+/** 使用中は 1 日に 1 度期限が延びる。失効後の復帰にはセッションと別の認証情報が必要。 */
 const SESSION_SECONDS = 60 * 60 * 24 * 365;
 
 /** `Authorization: Bearer` の中身。認証の方式の名前は、大文字と小文字を区別しない（0.10 までのアプリは Qwen の途中の字幕だけ小文字で送る） */
 const bearerOf = (headers: Headers | undefined) => headers?.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
 
-/**
- * コードからの引き継ぎ（`POST /auth/sign-in/code`）。0.15 からのアプリが、手元のベータのコードを `Authorization: Bearer` で示して、
- * そのコードの人としてサインインする。使った額も上限も止めた印も、その人の行にあるので、そのまま引き継がれる。
- * コードは残す（答えが届かなくても、やり直せる。0.14 に戻しても使える）。新しい人は増えないので、受ける数には数えない
- */
-const codeSignIn = (db: Db, rate: RateLimit) =>
-  ({
-    id: "code-sign-in",
+/** 利用者の特定とセッション発行を分ける。どの手段でも費用と上限を付け替えず同じ user.id を使う。 */
+const anonymousSignIn = (db: Db, env: Env) => {
+  const endpoint = <P extends "/sign-in/code" | "/sign-in/device" | "/register-device">(path: P) =>
+    createAuthEndpoint(path, { method: "POST" }, async (ctx) => {
+      const headers = ctx.request?.headers ?? ctx.headers;
+      const proof = bearerOf(headers);
+      if (!proof) throw new APIError("UNAUTHORIZED");
+      const registerFrom = path === "/register-device" ? (headers?.get("CF-Connecting-IP") ?? "") : undefined;
+      const known = path === "/sign-in/code" ? await userByCode(db, proof) : await deviceUser(db, env, proof, registerFrom);
+      if (typeof known === "string") return Response.json({ error: known }, { status: known === "closed" ? 503 : 429 });
+      if (!known) throw new APIError("UNAUTHORIZED");
+      // セッションを発行するたびに 1 行増える。旧コードからの復帰も同じ利用者ごとの回数で限る。
+      if (!(await env.CODE_RATE.limit({ key: known.id })).success) throw new APIError("TOO_MANY_REQUESTS");
+      const found = await ctx.context.internalAdapter.findUserById(known.id);
+      if (!found || !("isAnonymous" in found) || found.isAnonymous !== true) throw new APIError("UNAUTHORIZED");
+      if (known.revoked || ("revoked" in found && found.revoked)) return Response.json({ error: "revoked" }, { status: 403 });
+      const created = await ctx.context.internalAdapter.createSession(found.id);
+      await setSessionCookie(ctx, { session: created, user: found });
+      // bearer プラグインが set-auth-token を返す。署名のないセッションは本文に入れない。
+      return ctx.json({ ok: true });
+    });
+  return {
+    id: "jimaku-anonymous",
     endpoints: {
-      signInCode: createAuthEndpoint("/sign-in/code", { method: "POST" }, async (ctx) => {
-        const code = bearerOf(ctx.request?.headers ?? ctx.headers);
-        const known = code ? await userByCode(db, code) : null;
-        const found = known ? await ctx.context.internalAdapter.findUserById(known.id) : null;
-        if (!found) throw new APIError("UNAUTHORIZED");
-        // 引き継ぐたびにセッションが 1 つ増えるので、仕事の口と同じ数え方で限る（人ごとの 1 分あたりの回数）
-        if (!(await rate.limit({ key: found.id })).success) throw new APIError("TOO_MANY_REQUESTS");
-        const created = await ctx.context.internalAdapter.createSession(found.id);
-        await setSessionCookie(ctx, { session: created, user: found });
-        return ctx.json({ token: created.token });
-      }),
+      signInCode: endpoint("/sign-in/code"),
+      signInDevice: endpoint("/sign-in/device"),
+      registerDevice: endpoint("/register-device"),
     },
-  }) satisfies BetterAuthPlugin;
+  } satisfies BetterAuthPlugin;
+};
 
 /** 匿名サインインの口（Better Auth の中での名前） */
 const ANONYMOUS_SIGN_IN = "/sign-in/anonymous";
@@ -60,6 +66,8 @@ function build(env: Env, baseURL: string) {
     secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "sqlite", schema: { user, session, account, verification } }),
     session: { expiresIn: SESSION_SECONDS },
+    // 外部連携を追加するときも、メールの一致で別の利用者に付け替えない。
+    account: { accountLinking: { enabled: false } },
     user: {
       // 費用の上限を数える列（schema.ts）。外からは書けない。seenDay と appVersion は、Better Auth を通さずに読み書きする
       additionalFields: {
@@ -99,10 +107,10 @@ function build(env: Env, baseURL: string) {
     // 名前と画像は使わない（匿名の人が好きな文字を保存できる口になる）
     disabledPaths: ["/update-user"],
     plugins: [
-      anonymous({ generateName: () => ANONYMOUS_NAME, generateRandomEmail: () => anonymousEmail(newId()) }),
+      anonymous({ disableDeleteAnonymousUser: true, generateName: () => ANONYMOUS_NAME, generateRandomEmail: () => anonymousEmail(newId()) }),
       // 署名のないトークンは受けない（署名の付かないベータのコードを、セッションとして探しに行かない）
       bearer({ requireSignature: true }),
-      codeSignIn(db, env.CODE_RATE),
+      anonymousSignIn(db, env),
     ],
   });
 }

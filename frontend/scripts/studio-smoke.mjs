@@ -201,7 +201,10 @@ async function checkLockedStorage(context) {
   assert.deepEqual(await keyPage.boundingBox(), label);
   assert.equal(await page.locator("main input[type=password]").count(), 0);
   await nav.getByText("Caption mode", { exact: true }).click();
-  await page.getByText("Recommended", { exact: true }).first().click();
+  await page
+    .getByRole("group")
+    .getByRole("button", { name: /^Recommended/ })
+    .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText(/GNOME Keyring/).waitFor();
   assert.equal(await dialog.getByRole("button", { name: "Enable" }).count(), 0);
@@ -213,6 +216,75 @@ async function checkLockedStorage(context) {
   await page.keyboard.press("Escape");
   await nav.getByText("API keys & costs").click();
   await page.getByText("Your current mode doesn’t use API keys.").waitFor();
+
+  // A migrated beta profile with both OS entries missing needs explicit consent.
+  view.keys.beta = { state: "missing" };
+  view.settings.engines = {
+    live: "chrome",
+    transcription: "server",
+    terms: "server",
+    translation: "server",
+    furigana: "server",
+  };
+  await page.reload();
+  await nav.getByText("Caption mode", { exact: true }).click();
+  await page
+    .getByRole("group")
+    .getByRole("button", { name: /^Recommended/ })
+    .click();
+  await dialog
+    .getByRole("alert")
+    .filter({ hasText: /may create a new anonymous account/ })
+    .waitFor();
+  await dialog.getByRole("button", { name: "Enable", exact: true }).click();
+  await dialog
+    .getByRole("alert")
+    .filter({ hasText: /allow Jimaku to read and save beta access/ })
+    .waitFor();
+  await dialog.getByRole("button", { name: "Try again", exact: true }).waitFor();
+  assert.equal(signups, 1);
+  assert.ok(await dialog.isVisible());
+  await page.keyboard.press("Escape");
+
+  // Recovery from the local transaction log keeps changes newer than the backup.
+  // Distinguish the two outcomes without making a request to enable the beta.
+  view.storageNotices = ["recovered"];
+  for (const [locale, title, close] of [
+    ["en", "Recovered your settings and stats", "Dismiss"],
+    ["ja", "設定と統計を復旧しました", "閉じる"],
+  ]) {
+    view.locale = locale;
+    view.settings.uiLanguage = locale;
+    await page.reload();
+    const message = page.getByText(title, { exact: true });
+    await message.waitFor();
+    const notice = page.getByRole("alert").filter({ has: message });
+    await notice.getByRole("button", { name: close }).click();
+    await message.waitFor({ state: "detached" });
+  }
+  let retries = 0;
+  await page.route("**/api/rpc/updateSettings", (route) => {
+    assert.deepEqual(route.request().postDataJSON(), {});
+    retries++;
+    view.storageNotices = [];
+    return route.fulfill({ json: view });
+  });
+  for (const [locale, retry] of [
+    ["en", "Retry save"],
+    ["ja", "停止状態を保存"],
+  ]) {
+    view.storageNotices = ["stopPending"];
+    view.locale = locale;
+    view.settings.uiLanguage = locale;
+    await page.reload();
+    const button = page.getByRole("button", { name: retry, exact: true });
+    await button.waitFor();
+    await button.click();
+    await button.waitFor({ state: "detached" });
+    assert.equal(view.settings.transcriptionEnabled, false);
+  }
+  assert.equal(retries, 2);
+  assert.equal(signups, 1);
   await page.close();
 }
 
@@ -447,6 +519,20 @@ try {
   await dialog.waitFor({ state: "hidden" });
   assert.notEqual((await rpc("settings")).settings.notesSeen, old.notesSeen);
 
+  // 移行した DB の復旧を両方の言語で知らせる。案内を閉じても、辞書とマイク設定は残る。
+  const restored = page.getByText("Restored a local backup", { exact: true });
+  await restored.waitFor();
+  await page.getByLabel("Interface language", { exact: true }).selectOption("ja");
+  await page.getByText("この端末のバックアップから復元しました", { exact: true }).waitFor();
+  await page.getByLabel("画面の言語", { exact: true }).selectOption("en");
+  const notice = page.getByRole("alert").filter({ has: restored });
+  await notice.getByRole("button", { name: "Dismiss" }).click();
+  await restored.waitFor({ state: "detached" });
+  const recovered = (await rpc("settings")).settings;
+  assert.deepEqual(recovered.words, old.words);
+  assert.equal(recovered.micLanguage, old.micLanguage);
+  assert.equal(recovered.transcriptionEnabled, false);
+
   // キーボードからナビゲーションを飛ばして今の画面に移動できる。
   await page.getByRole("button", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");
@@ -584,7 +670,7 @@ try {
   await checkRank(context, old.rankStyle);
   assert.deepEqual(errors, []);
   console.log(
-    `Upgrade, first OBS setup, language controls, ${languages.length} previews, glossary, OBS source, draft, narrow layout and rank sizing passed.`,
+    `Upgrade, database recovery, first OBS setup, language controls, ${languages.length} previews, glossary, OBS source, draft, narrow layout and rank sizing passed.`,
   );
 } finally {
   await browser.close();

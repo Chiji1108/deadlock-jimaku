@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use overlays_core::settings::SettingsPatch;
-use overlays_core::{port, runtime, secrets, server, settings, store::Store};
+use overlays_core::{port, runtime, secrets, server, store::Store};
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
@@ -46,8 +46,12 @@ fn main() {
                 Some(dir) => dir,
                 None => app.path().app_data_dir()?,
             };
-            let settings = settings::load(&data_dir, secrets::has_beta);
-            let store = Store::new(settings, data_dir);
+            // 別のプロセスが動いていれば、DB の移行や認証を始める前に止まる
+            let listener = tauri::async_runtime::block_on(TcpListener::bind(SocketAddr::from((
+                Ipv4Addr::LOCALHOST,
+                port(),
+            ))))?;
+            let store = Store::open(data_dir);
             let idle = store.clone();
             app.manage(store.clone());
             #[cfg(not(target_os = "linux"))]
@@ -58,11 +62,6 @@ fn main() {
                 store.clone(),
                 runtime::Options { input_file: None },
             ));
-            // ウィンドウを開く前に bind して、ポートが使えないことを起動時に検出する
-            let listener = tauri::async_runtime::block_on(TcpListener::bind(SocketAddr::from((
-                Ipv4Addr::LOCALHOST,
-                port(),
-            ))))?;
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = server::serve(listener, store).await {
                     tracing::error!("server stopped: {e}");
@@ -97,7 +96,9 @@ fn main() {
             // 終了しても Chrome を残さない（残ると、次の起動で同じプロファイルを開けない）。
             // PC の中の文字起こしと LLM のプロセスも残さない
             tauri::RunEvent::Exit => {
-                _app.state::<Arc<Store>>().close_chrome();
+                let store = _app.state::<Arc<Store>>();
+                store.close_chrome();
+                store.flush_backup();
                 overlays_core::local::stop();
                 overlays_core::llama::stop();
                 overlays_core::whisper::stop();

@@ -46,6 +46,14 @@ In Recommended mode, the PC handles interim terms. On final captions the server 
 
 **Local** downloads models and processes your audio and captions on your computer. Some other modes use your own paid API keys. Check the selected mode before starting.
 
+## Updating from 0.14
+
+Update on the same computer and OS user profile to keep your settings, names, glossary and stats. Your free beta usage and daily limit stay with the same anonymous account. There’s no registration form or login step.
+
+Jimaku saves settings, names, glossary entries and stats in `data.db`. It keeps a local copy in `data.db.backup`. If the database is damaged, Jimaku tries to recover it from local changes or the backup and leaves the mic off. If you see **Retry save** after stopping captions, check disk space and write permissions, then retry before quitting.
+
+API keys and free beta credentials stay in your system credential manager. Copying the database to another computer won’t move your free beta access. If you lose all of your beta credentials, Jimaku can’t recover your previous account. See the [upgrade and recovery test results in Japanese](experiments/results/storage-015.md).
+
 ## Development
 
 With [mise](https://mise.jdx.dev/) installed, run
@@ -56,7 +64,7 @@ mise exec -- pnpm install --frozen-lockfile
 mise run dev
 ```
 
-The [architecture notes](DESIGN.md) and [release procedure](README.md#リリースの作り方) are in Japanese. Run `mise exec -- pnpm --dir web build` before `mise run check` so the font tests see the current site. Run `mise run studio-smoke` with Google Chrome installed for a temporary, offline migration and overlay test. The [English speech evaluation](experiments/results/english-015.md) includes commands to reproduce the term checks and rate-limit scenarios without credentials.
+The [architecture notes](DESIGN.md) and [release procedure](README.md#リリースの作り方) are in Japanese. Run `mise exec -- pnpm --dir web build` before `mise run check` so the font tests see the current site. Run `mise run studio-smoke` with Google Chrome installed for a temporary, offline migration and overlay test. Run `mise run account-smoke` to test anonymous access and recovery with a temporary local Worker and database. See the [upgrade tests and storage measurements](experiments/results/storage-015.md) (Japanese). The [English speech evaluation](experiments/results/english-015.md) includes commands to reproduce the term checks and rate-limit scenarios without credentials.
 
 See [LICENSE.md](LICENSE.md) and [third-party notices](notices/third-party.txt).
 

@@ -492,6 +492,12 @@ pub enum TranscriptionError {
     BetaLimit,
     /// ベータのコードが使えない（止められた、なくなった）
     BetaRefused,
+    /// 同じ利用者として復帰できない
+    BetaRecovery,
+    /// 端末の資格情報を読み書きできない
+    BetaStorage,
+    /// 復帰を短時間に繰り返した
+    BetaBusy,
     /// この版のアプリでは、もうベータの中継を使えない（更新が要る）
     BetaOutdated,
     /// API キーを断られた
@@ -518,6 +524,13 @@ impl std::fmt::Display for TranscriptionError {
 impl std::error::Error for TranscriptionError {}
 
 impl TranscriptionError {
+    pub(crate) fn can_continue_with_own_keys(&self) -> bool {
+        matches!(
+            self,
+            Self::BetaLimit | Self::BetaRefused | Self::BetaOutdated
+        )
+    }
+
     pub fn from_error(e: &anyhow::Error) -> Self {
         if let Some(error) = e.downcast_ref::<Self>() {
             return error.clone();
@@ -710,6 +723,20 @@ pub struct PurchaseCardsView {
     pub show_rate: bool,
 }
 
+/// いつもどおり使えるときは表示しない、ローカルの保存・引き継ぎのお知らせ。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum StorageNotice {
+    Recovered,
+    Restored,
+    Reset,
+    SettingsReset,
+    StatisticsPending,
+    StopPending,
+    BackupUnavailable,
+}
+
 /// 操作パネルに返す設定。API キーはどこから読んだかだけ（キーそのものは返さない）
 #[derive(Clone, Debug, Serialize, TS)]
 #[ts(export)]
@@ -741,6 +768,9 @@ pub struct SettingsView {
     /// 設定ファイルを読めない理由（OS のエラー）。そのときは変更をこの起動の間だけ当て、保存しない
     #[ts(optional)]
     pub unsaved: Option<String>,
+    #[ts(optional)]
+    #[serde(rename = "storageNotices", skip_serializing_if = "Option::is_none")]
+    pub storage_notices: Option<Vec<StorageNotice>>,
 }
 
 #[cfg(test)]

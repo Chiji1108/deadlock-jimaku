@@ -373,6 +373,31 @@ test("ベータのコードをもらえなければ、モードを変えない",
   expect(fresh.betaOffer).toEqual(BETA);
 });
 
+test("登録後の保存失敗と再試行は、ダイアログ内で完結する", async () => {
+  const fresh = freshPanel();
+  fresh.view = { settings: { engines: CHROME }, keys: betaKeys("missing") } as never;
+  const update = vi.spyOn(fresh, "update").mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const join = vi
+    .spyOn(api, "joinBeta")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue({ Ok: { state: "active" } });
+  await fresh.chooseMode(BETA);
+  expect(await fresh.acceptBeta()).toBe(false);
+  expect(fresh.betaProblem).toBe("offline");
+  expect(update).not.toHaveBeenCalled();
+  fresh.dismissBeta();
+  expect(fresh.betaProblem).toBeUndefined();
+  await fresh.chooseMode(BETA);
+  expect(await fresh.acceptBeta()).toBe(false);
+  expect(fresh.betaProblem).toBeTruthy();
+  expect(fresh.betaOffer).toEqual(BETA);
+  expect(await fresh.acceptBeta()).toBe(true);
+  expect(fresh.betaOffer).toBeUndefined();
+  expect(fresh.betaProblem).toBeUndefined();
+  expect(join).toHaveBeenCalledTimes(3);
+  expect(update).toHaveBeenCalledTimes(2);
+});
+
 test("翻訳だけをサーバーに頼むときも、同意してからコードをもらう（会社のキーでは代わりにならない）", async () => {
   const fresh = freshPanel();
   const server = { ...CHROME, translation: "server" } as const;
@@ -515,4 +540,34 @@ test("保存に失敗しても、次の変更は送る", async () => {
   ]);
   expect([first, second]).toEqual([false, true]);
   expect(next.settings?.wordsOff).toEqual(["b"]);
+});
+
+test("以前の利用情報を復元できなければ無料ベータを勝手に有効にしない", async () => {
+  const fresh = freshPanel();
+  fresh.view = { settings: { engines: CHROME }, keys: betaKeys("missing") } as never;
+  const update = vi.spyOn(fresh, "update").mockResolvedValue(true);
+  const join = vi.spyOn(api, "joinBeta");
+  for (const state of ["revoked", "unknown", "limit", "outdated", "none"] as const) {
+    join.mockResolvedValueOnce({ Ok: { state } });
+    await fresh.chooseMode(BETA);
+    expect(await fresh.acceptBeta()).toBe(false);
+    expect(fresh.betaOffer).toEqual(BETA);
+  }
+  for (const error of ["recovery", "busy", "revoked"] as const) {
+    join.mockResolvedValueOnce({ Err: { error } });
+    expect(await fresh.acceptBeta()).toBe(false);
+  }
+  expect(update).not.toHaveBeenCalled();
+});
+
+test("資格情報がロック中の確認操作は新規の利用に同意した扱いにしない", async () => {
+  const fresh = freshPanel();
+  fresh.view = { settings: { engines: CHROME }, keys: betaKeys("unreadable") } as never;
+  const refresh = vi.spyOn(fresh, "refreshSettings").mockResolvedValue(undefined);
+  const join = vi.spyOn(api, "joinBeta");
+  await fresh.chooseMode(BETA);
+  expect(await fresh.acceptBeta()).toBe(false);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(join).not.toHaveBeenCalled();
+  expect(fresh.betaOffer).toEqual(BETA);
 });

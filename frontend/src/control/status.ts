@@ -33,6 +33,12 @@ export function transcriptionErrorText(e: TranscriptionError): string {
       return copy.status.missingKey(copy.engines.keyNames([e.provider]));
     case "betaLimit":
       return copy.status.dailyLimit(copy.status.resetTime);
+    case "betaRecovery":
+      return copy.status.betaRecovery;
+    case "betaStorage":
+      return copy.status.betaStorage;
+    case "betaBusy":
+      return copy.status.betaBusy;
     case "betaRefused":
       return copy.status.betaOff;
     case "betaOutdated":
@@ -74,7 +80,13 @@ const unknown = (e: never) => copy.status.unknown(JSON.stringify(e));
 export function betaRefusalText(e: BetaRefusal): string {
   switch (e.error) {
     case "storage":
-      return copy.beta.storage;
+      return copy.beta.permission;
+    case "recovery":
+      return copy.status.betaRecovery;
+    case "revoked":
+      return copy.status.betaOff;
+    case "busy":
+      return copy.status.betaBusy;
     case "closed":
       return copy.status.closed;
     case "tooMany":
@@ -90,6 +102,10 @@ export function betaRefusalText(e: BetaRefusal): string {
 
 /** ベータのコードで断られて、Chrome の作り方で続けていることを知らせる文 */
 export function fallbackText(e: TranscriptionError, ownKeys: boolean): string {
+  // 端末の資格情報を復元できないときは、再起動だけで戻るとは案内しない。
+  if (e.code === "betaRecovery" || e.code === "betaStorage" || e.code === "betaBusy") {
+    return transcriptionErrorText(e);
+  }
   // 古い版は、始め直しても戻らない（更新が要る）
   if (e.code === "betaOutdated") {
     const how = ownKeys ? copy.status.withKeys : copy.status.withChrome;

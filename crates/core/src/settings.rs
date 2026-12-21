@@ -2038,12 +2038,13 @@ fn keep_readable(value: &mut Value, path: &mut Vec<String>) -> bool {
     serde_json::from_value::<Settings>(only).is_ok_and(|settings| settings.valid())
 }
 
-/// ファイルがなければ既定値。壊れていたら脇に退けて既定値から始める。
-/// 読めない（ほかのアプリが掴んでいるなど）ときは Err: 既定値で上書き保存しないため
-/// 手で書き換えて読めなくなった項目があっても、ほかの設定まで失わないよう、その項目だけ既定値にする。
-/// JSON として読めなければ Err
+#[cfg(test)]
 fn parse(bytes: &[u8], has_code: &dyn Fn() -> bool) -> serde_json::Result<Settings> {
-    let mut json: Value = serde_json::from_slice(bytes)?;
+    parse_value(serde_json::from_slice(bytes)?, has_code)
+}
+
+/// 手で書き換えて読めなくなった項目があっても、ほかの設定まで失わないよう、その項目だけ既定値にする。
+fn parse_value(mut json: Value, has_code: &dyn Fn() -> bool) -> serde_json::Result<Settings> {
     from_modes(&mut json);
     from_chrome_beta(&mut json);
     from_relay(&mut json, has_code);
@@ -2175,76 +2176,15 @@ fn release() -> &'static str {
 }
 
 /// 今の設定ファイルの形の番号（`Settings::format`）
-const FORMAT: u32 = 4;
+pub(crate) const FORMAT: u32 = 4;
 
-/// `has_code` は、ベータのコードを持っているか（古い設定を読み替えるときだけ聞く。`from_relay`）
+pub(crate) mod storage;
+
+/// アプリは `Store::open` で統計と設定を一緒に開く。設定だけを使うツール向け。
 pub fn load(data_dir: &Path, has_code: impl Fn() -> bool) -> std::io::Result<Settings> {
-    match saved(data_dir, &has_code) {
-        Ok(Some(settings)) => return Ok(settings),
-        Ok(None) => {}
-        // ファイルが壊れていれば退けて、既定値から始める（統計も一緒に失う）
-        Err(e) if e.downcast_ref().is_some_and(db::corrupt) => {
-            let file = data_dir.join(db::FILE);
-            let aside = file.with_extension("db.broken");
-            tracing::warn!(
-                "the database is broken ({e:#}); moved to {}",
-                aside.display()
-            );
-            std::fs::rename(&file, aside)?;
-            // 書きかけの分（WAL）を残すと、新しいファイルに当たってしまう
-            for rest in ["db-wal", "db-shm"] {
-                let _ = std::fs::remove_file(file.with_extension(rest));
-            }
-        }
-        // 権限などで開けないときは、既定値で動いて保存しない（`Store::new`）
-        Err(e) => return Err(std::io::Error::other(e)),
-    }
-    // 0.14 までの設定ファイルがあれば移す。移したファイルは、名前を変えて残す
-    let file = data_dir.join(FILE);
-    let moved = file.exists();
-    let settings = from_file(&file, &has_code)?;
-    if moved {
-        save(data_dir, &settings).map_err(std::io::Error::other)?;
-        // 壊れていたファイルは、`from_file` がもう退けている。残っても、次からはデータベースを読むので困らない
-        if file.exists()
-            && let Err(e) = std::fs::rename(&file, file.with_extension("json.migrated"))
-        {
-            tracing::warn!("cannot rename {}: {e}", file.display());
-        }
-    }
-    Ok(settings)
-}
-
-/// `data.db` に保存してある設定。まだ何も保存していなければ None。
-/// 読めない項目は、その項目だけ既定値になる（`parse`。行をまとめた JSON は、いつも JSON として読める）
-fn saved(data_dir: &Path, has_code: &dyn Fn() -> bool) -> anyhow::Result<Option<Settings>> {
-    let conn = db::open(data_dir)?;
-    let Some(doc) = db::read(&conn)? else {
-        return Ok(None);
-    };
-    let settings = parse(&serde_json::to_vec(&doc)?, has_code)?;
-    Ok(Some(settings.sanitized()))
-}
-
-/// 0.14 までの設定ファイルを読む。なければ、新しく使い始める人の設定
-fn from_file(path: &Path, has_code: &dyn Fn() -> bool) -> std::io::Result<Settings> {
-    let bytes = match std::fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            // 新しく入れた人には、更新の内容を見せない（はじめかたがある）
-            return Ok(Settings::fresh(UiLanguage::System.resolve()));
-        }
-        Err(e) => return Err(e),
-    };
-    match parse(&bytes, has_code) {
-        Ok(settings) => Ok(settings.sanitized()),
-        Err(e) => {
-            let aside = path.with_extension("json.broken");
-            tracing::warn!("settings are broken ({e}); moved to {}", aside.display());
-            std::fs::rename(path, aside)?;
-            Ok(Settings::default())
-        }
-    }
+    storage::open(data_dir, has_code)
+        .map(|local| local.settings)
+        .map_err(std::io::Error::other)
 }
 
 pub fn save(data_dir: &Path, settings: &Settings) -> anyhow::Result<()> {
@@ -2256,7 +2196,7 @@ pub fn save(data_dir: &Path, settings: &Settings) -> anyhow::Result<()> {
 /// 保存する中身。既定値から変えた項目だけを保存する（VS Code の `settings.json` と同じ）。全部を書くと、最初に保存した版の
 /// 既定値が固まり、あとで既定値を直しても、使っている人に届かない。自分で選んだ値と、既定値のままの値も区別できない。
 /// 読むほうは、ない項目を既定値で埋める（どの構造体も `#[serde(default)]`）
-fn document(settings: &Settings) -> serde_json::Result<serde_json::Map<String, Value>> {
+pub(crate) fn document(settings: &Settings) -> serde_json::Result<serde_json::Map<String, Value>> {
     let defaults = serde_json::to_value(Settings::default())?;
     let mut doc = match changed(&serde_json::to_value(settings)?, &defaults) {
         Some(Value::Object(doc)) => doc,
@@ -2314,7 +2254,7 @@ mod tests {
 
     /// 0.14 までの設定ファイルとして読む
     fn load(path: &Path) -> std::io::Result<Settings> {
-        super::from_file(path, &|| true)
+        storage::from_file(path, &|| true, &mut vec![])
     }
 
     /// 保存する中身を、0.14 までの設定ファイルの形で書く（読み直して、同じ設定に戻るかを見る）

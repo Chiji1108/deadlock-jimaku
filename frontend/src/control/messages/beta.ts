@@ -4,6 +4,14 @@ const ja = {
   title: "無料ベータを有効にしますか？",
   storage: "無料ベータの利用情報をこの PC で読み書きできません。Chrome モードはそのまま使えます。",
   enable: "有効にする",
+  missingTitle: "以前の無料ベータの利用情報が見つかりません",
+  missing:
+    "このまま有効にすると新しい利用者として登録される場合があります。以前の利用を引き継ぐには、先に OS の資格情報を復元してください。",
+  failed: "字幕モードを変更できませんでした",
+  permission:
+    "OS の資格情報ストアのロックを解除し、Deadlock字幕に読み書きを許可してから、もう一度お試しください。",
+  saveMode: "無料ベータは利用できます。設定を保存できることを確認して、もう一度お試しください。",
+  retry: "もう一度試す",
   otherKeys: (keys: string) =>
     `ベータ期間中は、Deadlock字幕のサーバーに頼む分を無料で使えます。この作り方には、ほかに${keys}が要ります。`,
   free: "ベータ期間中は、無料で使えます。API キーは要りません。",
@@ -22,6 +30,14 @@ const en: typeof ja = {
   storage:
     "Jimaku can’t access the free beta sign-in on this computer. You can still use Chrome mode.",
   enable: "Enable",
+  missingTitle: "Previous beta access not found on this device",
+  missing:
+    "Enabling now may create a new anonymous account. To keep your previous access, restore your system credentials first.",
+  failed: "Couldn’t change caption mode",
+  permission:
+    "Unlock your system credential manager and allow Jimaku to read and save beta access. Then try again.",
+  saveMode: "Beta access is ready. Check that Jimaku can save settings, then try again.",
+  retry: "Try again",
   otherKeys: (keys) =>
     `Processing on the Deadlock Jimaku server is free during the beta. This mode also needs ${keys}.`,
   free: "There’s no charge during the beta. You don’t need an API key.",
