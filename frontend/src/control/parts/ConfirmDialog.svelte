@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button";
   import * as Dialog from "$lib/components/ui/dialog";
@@ -37,7 +39,7 @@
 </script>
 
 <Dialog.Root {open} onOpenChange={(next) => !busy && (open = next)}>
-  <Dialog.Content class="sm:max-w-md">
+  <Dialog.Content class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
     <Dialog.Header>
       <Dialog.Title>{title}</Dialog.Title>
     </Dialog.Header>
@@ -45,7 +47,7 @@
     <Dialog.Footer>
       <Dialog.Close>
         {#snippet child({ props })}
-          <Button variant="outline" disabled={busy} {...props}>閉じる</Button>
+          <Button variant="outline" disabled={busy} {...props}>{copy.common.close}</Button>
         {/snippet}
       </Dialog.Close>
       <Button

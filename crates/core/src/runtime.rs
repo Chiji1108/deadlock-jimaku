@@ -15,7 +15,7 @@ use crate::llama::Llama;
 use crate::local::{self, Gpu, Speech};
 use crate::people::Person;
 use crate::reazon::Reazon;
-use crate::relay::{BetaRefusal, CodeStatus};
+use crate::relay::BetaRefusal;
 use crate::secrets::{Keys, Provider};
 use crate::settings::{Engines, FinalSource, Models, Region, Segmentation, Settings, TextSource};
 use crate::store::{Fallback, Store};
@@ -23,6 +23,9 @@ use crate::types::{LangCode, TranscriptionError};
 use crate::vocabulary::Word;
 use crate::whisper::{self, Whisper};
 use crate::{assets, audio, chrome, rank, relay, secrets, subtitles};
+
+mod session;
+pub(crate) use session::{BetaSession, session};
 
 pub struct Options {
     /// 開発・検証用: マイクの代わりに WAV ファイルを流す（設定の開始・停止に関係なく流す）。
@@ -174,7 +177,16 @@ pub async fn run(store: Arc<Store>, options: Options) {
             _ => keys,
         };
         let accesses = keys.accesses(&settings.engines, &settings.api_base);
-        let access = accesses.get(Provider::OpenAi);
+        // 漢字の読みと日本語の別名はマイクが日本語のときだけ生成する。
+        // 別の工程に必要な個人キーを、日本語を使わない配信で消費しない。
+        let (access, aliases) = if settings.mic_language == "ja" {
+            (
+                accesses.get(Provider::OpenAi),
+                settings.engines.decides_terms(),
+            )
+        } else {
+            (None, false)
+        };
 
         assets_slot
             .update(
@@ -182,7 +194,7 @@ pub async fn run(store: Arc<Store>, options: Options) {
                     languages: languages.clone(),
                     access: access.clone(),
                     refreshes: store.glossary_refreshes(),
-                    aliases: settings.engines.decides_terms(),
+                    aliases,
                     people: settings.people.clone(),
                     words: (settings.words.clone(), settings.words_off.clone()),
                 },
@@ -191,7 +203,7 @@ pub async fn run(store: Arc<Store>, options: Options) {
                         store.clone(),
                         store.data_dir().join("assets"),
                         access.clone(),
-                        settings.engines.decides_terms(),
+                        aliases,
                     )))
                 },
             )
@@ -449,42 +461,6 @@ async fn local_llm(
     Ok(Some(Arc::new(llama)))
 }
 
-/// サーバーに自分を示すセッションのトークンと、その状態（DESIGN.md 17.5）。使えるセッションを持っていれば、それ。
-/// なければ（まだない、切れた、0.14 までのコードのまま）、匿名でサインインして資格情報ストアに保存し、字幕の処理を
-/// 作り直させる（新しいトークンで送るように）。サインインできなければ、その理由。外のエラーは、保存の失敗。
-/// `sent` は、字幕の処理が今送っているもの。なければ（操作パネルから）、資格情報ストアにあるものを見る
-pub(crate) async fn session(
-    store: &Store,
-    api: &str,
-    sent: Option<&str>,
-) -> anyhow::Result<Result<(String, CodeStatus), BetaRefusal>> {
-    // 続けて頼まれても、サインインは 1 回（持っているかを見てから保存するまでを、1 つずつ通す）。中身は、動いている間に
-    // 最後に受け取ったトークン。待っている間に別の呼び出しがサインインし直していたら、字幕の処理が送っているものは
-    // もう古いので、受け取ったほうを見る（古いほうで、もう 1 人新しい人を作らない）
-    static SIGNED_IN: tokio::sync::Mutex<Option<String>> = tokio::sync::Mutex::const_new(None);
-    let mut signed_in = SIGNED_IN.lock().await;
-    let held = match sent {
-        Some(sent) => Some(signed_in.clone().unwrap_or_else(|| sent.to_owned())),
-        None => tokio::task::spawn_blocking(secrets::beta).await?,
-    };
-    if let Some(token) = held.clone().filter(|held| relay::is_session(held)) {
-        let status = relay::code_status(api, &token).await;
-        if status != CodeStatus::Unknown {
-            return Ok(Ok((token, status)));
-        }
-    }
-    let token = match relay::sign_in(api, held.as_deref()).await {
-        Ok(token) => token,
-        Err(refused) => return Ok(Err(refused)),
-    };
-    let saved = token.clone();
-    tokio::task::spawn_blocking(move || secrets::set_beta(&saved)).await??;
-    *signed_in = Some(token.clone());
-    store.restart();
-    let status = relay::code_status(api, &token).await;
-    Ok(Ok((token, status)))
-}
-
 /// サーバーに頼む工程があるなら、`check` の API の根元で、セッションがまだ使えるかを確かめる。切れていたら
 /// （と、0.14 までのコードのままなら）、裏でサインインし直す（`session`）。
 /// 断られたら、字幕を止めずに続ける（`fall_back`）か、理由を出して、false。その仕事を今頼めるかは見ない
@@ -526,8 +502,7 @@ async fn code_accepted(
     false
 }
 
-/// ベータのコードで断られたら、字幕を止めずに続ける（`Store::fall_back`）。サーバーに頼んでいた工程を自分のキーで
-/// 頼むのに要る会社（`Engines::with_own_keys`）すべてに自分のキーがあれば、同じ作り方のまま自分のキーで。なければ Chrome の作り方で
+/// 途中の字幕を Chrome で作っていれば Chrome で続ける。ほかのモードだけ必要な自分のキーを確認する。
 async fn fall_back(store: &Store, refused: &TranscriptionError) -> bool {
     // ほかの理由では続けないので、鍵を読みに行かない
     let beta = matches!(
@@ -539,10 +514,14 @@ async fn fall_back(store: &Store, refused: &TranscriptionError) -> bool {
     if !beta {
         return false;
     }
+    let saved = store.saved();
+    if saved.plan().uses_chrome() {
+        return store.fall_back(refused, false);
+    }
     let keys = tokio::task::spawn_blocking(secrets::load)
         .await
         .unwrap_or_default();
-    let own = store.saved().engines.with_own_keys();
+    let own = saved.engines_for_language().with_own_keys();
     let own_keys = own.providers().iter().all(|p| keys.own.contains_key(p));
     store.fall_back(refused, own_keys)
 }

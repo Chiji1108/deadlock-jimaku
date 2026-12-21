@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { badge, clock, labels, percent, timing } from "./purchase-stats";
+import languages from "../../../crates/core/src/languages.json";
+import { LABEL_LANGUAGES, badge, clock, labels, percent, timing } from "./purchase-stats";
 
 test("小さい割合は小数 1 桁まで出す", () => {
   expect(percent(0.004)).toBe("0.4%");
@@ -23,7 +24,14 @@ test("めったに買われないものと、ほとんどの試合で買われ�
 
 test("ラベルの用意のない言語は英語で出す", () => {
   expect(labels("ja").share).toBe("購入率");
-  expect(labels("ko").share).toBe("Pick rate");
+  expect(labels("ko").share).toBe("구매율");
+  expect(labels("xx").share).toBe("Pick rate");
+  expect(new Set(LABEL_LANGUAGES)).toEqual(new Set(languages.map((lang) => lang.code)));
+  expect(percent(0.034, "de")).toMatch(/^3,4\s%$/);
+  for (const { code } of languages) {
+    expect(Object.values(labels(code)).every(Boolean)).toBe(true);
+    expect(percent(0.126, code)).toBeTruthy();
+  }
 });
 
 test("平均よりかなり前か後に買ったときだけ、早い・遅いと出す", () => {

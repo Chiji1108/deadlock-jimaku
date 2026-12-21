@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">
+  <!-- Background of the setup preview only. The OBS source stays transparent. -->
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#233847"/>
+      <stop offset=".52" stop-color="#647c7b"/>
+      <stop offset="1" stop-color="#d8aa6a"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#ffde94" stop-opacity=".65"/>
+      <stop offset=".5" stop-color="#ffc982" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#fedea0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#0c1620" stop-opacity="0"/>
+      <stop offset="1" stop-color="#09111b" stop-opacity=".95"/>
+    </linearGradient>
+    <pattern id="windows" width="38" height="45" patternUnits="userSpaceOnUse">
+      <path fill="#daaa6b" d="M5 3h7v13H5zM16 3h7v13h-7zM5 24h7v13H5z"/>
+      <path fill="#607171" d="M16 24h7v13h-7z"/>
+    </pattern>
+    <g id="tower">
+      <path d="M0 240V64h7V44h10V25h8L28 0l4 25h8v19h10v20h7v176Z"/>
+      <path opacity=".4" fill="url(#windows)" d="M10 83h36v156H10z"/>
+      <path stroke="#e5b975" opacity=".7" stroke-width="3" d="M21 48v20m7-25v25m7-20v20"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1000v400H0z"/>
+  <ellipse cx="676" cy="135" rx="370" ry="260" fill="url(#haze)"/>
+  <circle cx="676" cy="128" r="52" fill="#ffe1a1"/>
+  <path d="M390 123q95-7 166 0h185c-78 5-122 10-270 9zm167 22q82-2 133 0 43-9 119 1h85l-134 5z" fill="#8c9d92" opacity=".52"/>
+  <g fill="#4a6061">
+    <path d="M0 267V160h230v80h22v-36h47v22h19v-81h21v-9h19v11h17v99h39v-71h64v91h35v-40h30v25h19v-92h24v-13h20v15h17v49h145v-62h91v118Z"/>
+    <use href="#tower" transform="translate(513 77) scale(.75)"/>
+    <use href="#tower" transform="translate(718 69) scale(.74)"/>
+  </g>
+  <g fill="#2a4048">
+    <path d="M0 400V123h115V97h48v19h40v116h43v30h66v-58h45v-16h13v14h21v90h86v-66h19v-55h8v56h32v34h55v-42h79v31h55v-36h58V122h188v278Z"/>
+    <use href="#tower" transform="translate(225 56) scale(1.08)"/>
+    <use href="#tower" transform="translate(407 112) scale(.87)"/>
+    <use href="#tower" transform="translate(794 16) scale(1.28)"/>
+    <path fill="url(#windows)" d="M314 216h64v110h-64zM792 138h73v166h-73zM140 140h56v90h-56z" opacity=".6"/>
+  </g>
+  <g stroke="#172732" stroke-width="4" fill="none">
+    <path d="M-10 16Q385 205 861 12M-20 20Q380 266 905 6M856 53q60 54 159 53"/>
+    <path stroke-width="3" d="m180 220 400 70 440-103m-10-10-425 102-422-75"/>
+  </g>
+  <g fill="#152731">
+    <path d="M0 400V80h31V52h45v24h31v115h53v-13h13v15h58v119h76v-35h68v123M685 400V286h52v-48h76v36h25v-97h51V74l85-25v85h26v266Z"/>
+    <path d="M152 186v-70h49v70h-5v-19h-39v19Zm-2-73 27-18 28 18Zm21-58h-7V-5h7z"/>
+    <path d="M636 310v-98h-12v-9h12v-20h7v20h33v9h-33v98Z"/>
+    <path d="M594 240v-64h60v64zm-8-66 37-20 37 20z"/>
+    <path fill="url(#windows)" d="M24 115h59v228H24zM112 219h93v130h-93zM906 121h62v214h-62zM754 255h48v80h-48z" opacity=".52"/>
+  </g>
+  <path fill="url(#shade)" d="M0 132h1000v268H0z"/>
+</svg>

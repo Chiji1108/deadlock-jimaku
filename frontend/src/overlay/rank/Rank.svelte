@@ -78,6 +78,25 @@
       : undefined,
   );
 
+  // 世界各地のランク名と地域名は基準幅より長いことがある。読み込んだフォントで実測して、
+  // カード全体が収まらない場合だけ縮める。scale は観測中の寸法に影響しない。
+  function fitRank(card: HTMLElement) {
+    const stage = card.parentElement;
+    if (!stage) return;
+    const sizes = new ResizeObserver(() => {
+      if (!stage.clientWidth || !stage.clientHeight) return;
+      const factor = Math.min(
+        1,
+        stage.clientWidth / card.offsetWidth,
+        stage.clientHeight / card.offsetHeight,
+      );
+      card.style.scale = String(factor);
+    });
+    sizes.observe(card);
+    sizes.observe(stage);
+    return { destroy: () => sizes.disconnect() };
+  }
+
   onMount(() => {
     // 表示の言語が届くのを待たずに、英語の名前とアイコンを取り始める
     loadSample("en");
@@ -111,7 +130,12 @@
   {#if shown && content}
     <!-- バッジが変わったら作り直してアニメーションさせる -->
     {#key shown.badge}
-      <div class="card" in:scale={{ start: 0.8, duration: 400 }}>
+      <div
+        class="card"
+        use:fitRank
+        style:transform-origin={anchor.replace("-", " ")}
+        in:scale={{ start: 0.8, duration: 400 }}
+      >
         <RankBadge
           rank={shown}
           lang={(rank ? lang : sampleLang) ?? "en"}
@@ -131,7 +155,7 @@
     background: transparent;
     overflow: hidden;
   }
-  /* 中身が箱より大きくても、選んだ位置に寄せる（はみ出した分が切れる） */
+  /* 基準より長い言葉があっても、ソース上の選んだ位置を基準に縮める */
   .stage {
     position: fixed;
     inset: 0;
@@ -140,5 +164,7 @@
   }
   .card {
     display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
   }
 </style>

@@ -3,6 +3,21 @@ import type { Settings } from "../generated/Settings";
 import type { SubtitleDisplay } from "../generated/SubtitleDisplay";
 import type { Token } from "../generated/Token";
 
+/** 翻訳先を外したとき、表示中の発話にだけ直前の段の並びを残す。 */
+type Layout = { targets: string[]; position: number };
+export type Caption = Segment & { fixedRows?: Layout };
+
+export function keepCaptionRows(
+  segments: Map<string, Caption>,
+  layout: Layout,
+  nextTargets: string[],
+) {
+  if (layout.targets.every((code) => nextTargets.includes(code))) return;
+  for (const [id, segment] of segments) {
+    if (!segment.fixedRows) segments.set(id, { ...segment, fixedRows: layout });
+  }
+}
+
 /** 翻訳だけを出すか。翻訳先がなければ、話した言葉を出す */
 export const translationOnly = (s: Settings) =>
   !s.subtitleDisplay.showSource && s.translateTo.length > 0;
@@ -62,10 +77,10 @@ type Timing = Pick<SubtitleDisplay, "maxLines" | "minReadSeconds" | "maxWaitSeco
  * `maxLines` が 0 なら制限なし
  */
 export function visibleLines(
-  live: Segment[],
+  live: Caption[],
   now: number,
   { maxLines, minReadSeconds, maxWaitSeconds }: Timing,
-): Segment[] {
+): Caption[] {
   if (maxLines === 0) return live;
   const lines = [...live];
   while (lines.length > maxLines) {

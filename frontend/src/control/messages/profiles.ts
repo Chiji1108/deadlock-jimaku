@@ -1,0 +1,103 @@
+import type { Locale } from "../../generated/Locale";
+
+const ja = {
+  remove: (word: string) => `${word} を消す`,
+  addLanguage: "別の言語での表記を追加",
+  nameField: (label: string, language: string) => `${label}（${language}）`,
+  fallback: (name: string) => `空なら「${name}」`,
+  editIcon: "アイコンを変える",
+  channelUrl: "Twitch か YouTube のチャンネルの URL",
+  back: "戻る",
+  getIcon: "アイコンを取る",
+  chooseImage: "画像のファイルを選ぶ",
+  channel: "Twitch・YouTube のチャンネルから",
+  steam: "Steam のアイコンを使う",
+  removeIcon: "アイコンを外す",
+  missingName: "名前を 1 つは入れてください",
+  iconFailed: "アイコンを取れませんでした",
+  exported: "書き出しました",
+  exportFailed: "書き出せませんでした",
+  imported: (count: number) => `読み込みました（${count} 人増えました）`,
+  importFailed: "読み込めませんでした",
+  delete: "この人を消す",
+  name: "名前",
+  aliases: "呼ばれ方",
+  aliasesHelp:
+    "あだ名など。ひらがなとカタカナの違いは自動で拾います。漢字の名前は、かなも足してください",
+  enter: "Enter で追加",
+  pronouns: "一人称",
+  pronounsHelp:
+    "字幕の「私」「俺」などにも、自分のアイコンが付きます（翻訳は変わりません）。「自分」は相手を指すこともあるので、入れないのがおすすめです",
+  empty: "名前を入れると、字幕での見え方がここに出ます",
+  preview: "見本の字幕です。名前",
+  and: "と一人称",
+  highlighted:
+    "に、アイコンと色が付きます。翻訳では、名前はその言語の名前になり、一人称はそのままです",
+  title: "プロフィール",
+  count: (count: number, max: number) => `${count} 人（上限 ${max} 人）`,
+  help: "自分と、よく名前を呼ぶ人（一緒に遊ぶ人やリスナーさん）を入れておくと、文字起こしが名前を書き間違えにくくなります。字幕では、ヒーローの名前と同じように強調され、翻訳ではその言語の名前になります",
+  privacy:
+    "名前とアイコンは、この PC にだけ保存します。名前は、用語と同じように、文字起こしや翻訳のサービスに送られることがあります（Chrome・Chrome+・ローカルのモードでは送りません）。アイコンは送りません",
+  exportHelp:
+    "書き出すと、アイコンごと 1 つのファイルになり、一緒に配信する人に渡せます。読み込むと、一覧に足されます",
+  exportAction: "書き出す",
+  importAction: "読み込む",
+  myName: "自分の名前",
+  addMe: "自分を追加",
+  me: "自分",
+  comma: "、",
+  newName: "足す人の名前",
+  add: "追加",
+};
+
+const en: typeof ja = {
+  remove: (word) => `Remove ${word}`,
+  addLanguage: "Add another language",
+  nameField: (label, language) => `${label} (${language})`,
+  fallback: (name) => `Defaults to “${name}”`,
+  editIcon: "Change icon",
+  channelUrl: "Twitch or YouTube channel URL",
+  back: "Back",
+  getIcon: "Get icon",
+  chooseImage: "Choose image file",
+  channel: "Use Twitch or YouTube",
+  steam: "Use Steam avatar",
+  removeIcon: "Remove icon",
+  missingName: "Enter at least one name.",
+  iconFailed: "Couldn’t get the icon.",
+  exported: "Profiles exported",
+  exportFailed: "Couldn’t export profiles.",
+  imported: (count) => `Imported profiles. New entries added: ${count}.`,
+  importFailed: "Couldn’t import profiles.",
+  delete: "Delete profile",
+  name: "Name",
+  aliases: "Nicknames",
+  aliasesHelp:
+    "Include the names you say on stream. For Japanese names written in kanji, add a kana reading too.",
+  enter: "Press Enter to add",
+  pronouns: "First-person pronouns",
+  pronounsHelp:
+    "Mark words such as “I” and “me” with your icon. Translations keep the pronoun. Avoid words that can refer to other people.",
+  empty: "Enter a name to preview your captions.",
+  preview: "In this sample, names ",
+  and: " and first-person pronouns ",
+  highlighted:
+    " get an icon and color. Translations use the name you provided for each language and keep pronouns as pronouns.",
+  title: "Profiles",
+  count: (count, max) => `${count} of ${max} profiles`,
+  help: "Add yourself, teammates or regular viewers. This helps speech recognition spell their names, highlights them like hero names and uses the right name in each translation.",
+  privacy:
+    "Profiles are stored on this computer. Speech recognition and translation services may receive names as glossary hints, except in Chrome, Chrome+ and Local modes. Icons stay on this computer.",
+  exportHelp:
+    "Export names and icons together to share with other streamers. Importing adds profiles to your list.",
+  exportAction: "Export",
+  importAction: "Import",
+  myName: "Your name",
+  addMe: "Add myself",
+  me: "You",
+  comma: ", ",
+  newName: "New profile name",
+  add: "Add",
+};
+
+export const profiles = { ja, en } satisfies Record<Locale, typeof ja>;

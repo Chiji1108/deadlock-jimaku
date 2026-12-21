@@ -1,8 +1,5 @@
 import type { FontEntry } from "../generated/FontEntry";
 
-/** 空文字列のフォントの名前。lang.css のまま */
-export const STANDARD = "標準";
-
 /** Google Fonts のフォントの見本のファイル名 */
 export const fontSampleName = (family: string) =>
   `${family.toLowerCase().replaceAll(" ", "-")}.svg`;

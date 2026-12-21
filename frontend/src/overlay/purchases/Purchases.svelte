@@ -47,7 +47,7 @@
         stats:
           view?.showRate && rate
             ? [
-                { value: percent(rate.share), tag: badge(rate.share), label: text.share },
+                { value: percent(rate.share, lang), tag: badge(rate.share), label: text.share },
                 {
                   value: clock(rate.boughtAtSeconds),
                   // 買った時刻が読めたときだけ、平均と比べる
@@ -175,7 +175,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    width: 340px;
+    width: 360px;
     box-sizing: border-box;
     padding: 10px 14px 10px 10px;
     border-left: 4px solid var(--slot);
@@ -219,7 +219,7 @@
   .stats {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 14px;
     margin: 0;
   }
   .stats div {
@@ -248,7 +248,7 @@
   }
   /* その数字が目立つときの一言。数字のすぐ横に置く（何についての一言かが分かる） */
   .tag {
-    padding: 1px 6px;
+    padding: 1px 5px;
     border-radius: 4px;
     font-size: 11px;
     line-height: 1.4;

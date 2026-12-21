@@ -16,6 +16,7 @@ pub mod lang;
 pub mod llama;
 pub mod llm;
 pub mod local;
+pub mod locale;
 pub mod markup;
 pub mod monthly;
 pub mod mt;
@@ -97,11 +98,23 @@ pub fn keyring_service() -> String {
 pub fn http() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .connect_timeout(Duration::from_secs(10))
-            .timeout(Duration::from_secs(60))
+        build_client(|| {
+            reqwest::Client::builder()
+                .connect_timeout(Duration::from_secs(10))
+                .timeout(Duration::from_secs(60))
+        })
+    })
+}
+
+/// 最小構成の Linux などで OS の証明書を読めなくても、辞書のキャッシュとローカル HTTP は使える。
+/// 既定の検証器を作れないときは、信頼するルートを空にして外部 HTTPS の証明書をすべて拒否する。
+fn build_client(builder: impl Fn() -> reqwest::ClientBuilder) -> reqwest::Client {
+    builder().build().unwrap_or_else(|_| {
+        tracing::warn!("could not initialize the system certificate store. HTTPS is unavailable");
+        builder()
+            .tls_certs_only([])
             .build()
-            .expect("valid client config")
+            .expect("static HTTP client configuration")
     })
 }
 

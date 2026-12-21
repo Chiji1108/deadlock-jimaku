@@ -1,4 +1,5 @@
-/** Deadlock字幕のサイト */
-export const SITE = "https://jimaku.deadlock.jp";
-/** 配信の概要欄などに載せてもらう 1 行 */
-export const CREDIT = `Deadlock字幕 ${SITE}`;
+import type { Locale } from "../generated/Locale";
+
+/** アプリと同じ言語で案内を開く。 */
+export const site = (locale: Locale) =>
+  locale === "en" ? "https://jimaku.deadlock.jp/en" : "https://jimaku.deadlock.jp";

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 文字の見た目の帯に並べるボタン。押すと、そばに枠が開いて、その項目を変えられる
   // （ダイアログにしないので、右のプレビューを見ながら変えられる）。標準から変えてあれば、印を付ける
   import type { Component, Snippet } from "svelte";
@@ -24,6 +26,7 @@
     hint?: string;
     children: Snippet;
   } = $props();
+  const accessible = $derived(name === label ? name : `${name} · ${label}`);
 </script>
 
 <Popover.Root>
@@ -33,7 +36,7 @@
         variant="outline"
         size="sm"
         class="max-w-48"
-        aria-label={changed ? `${name}（変更中）` : name}
+        aria-label={changed ? copy.style.modified(accessible) : accessible}
         title={hint}
         {...props}
       >

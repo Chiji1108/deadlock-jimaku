@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
+  import LanguageSelect from "../parts/LanguageSelect.svelte";
   import Help from "../parts/Help.svelte";
   import CircleAlertIcon from "@lucide/svelte/icons/circle-alert";
   import * as Alert from "$lib/components/ui/alert";
   import * as Card from "$lib/components/ui/card";
   import * as Field from "$lib/components/ui/field";
-  import * as Select from "$lib/components/ui/select";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
   import AddToObs from "../parts/AddToObs.svelte";
   import OverlayPage from "../parts/OverlayPage.svelte";
@@ -15,11 +17,9 @@
   import { overlayUrl, panel } from "../panel.svelte";
 
   const HOLDS = [4, 6, 8, 12];
-  const FOLLOW = "";
 
   const s = $derived(panel.settings!);
   const c = $derived(s.itemCards);
-  const language = $derived(c.language ?? FOLLOW);
 </script>
 
 <OverlayPage>
@@ -27,44 +27,35 @@
     <div class="mx-auto w-full max-w-xs">
       <OverlayPreview
         src="/overlay/items.html?preview"
-        title="アイテム説明オーバーレイのプレビュー"
+        title={copy.items.preview}
         size={ITEMS_SIZE}
       />
     </div>
     <AddToObs
       url={overlayUrl("items")}
-      name="アイテム説明"
+      name={copy.items.title}
       size={ITEMS_SIZE}
-      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変えてください"
+      hint={copy.items.resize}
     />
   {/snippet}
 
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"
-        >アイテム説明オーバーレイ<Help
-          >字幕でアイテム名が出たら、そのアイテムの説明をゲーム内と同じカードで出します</Help
-        ></Card.Title
+        >{copy.items.overlay}<Help>{copy.items.help}</Help></Card.Title
       >
     </Card.Header>
     <Card.Content class="flex flex-col gap-6">
       {#if !s.deadlockMode}
         <Alert.Root>
           <CircleAlertIcon />
-          <Alert.Title
-            >デッドロックモードがオフなので、アイテム説明は出ません（ホームか「用語」のタブで変えられます）</Alert.Title
-          >
+          <Alert.Title>{copy.items.disabled}</Alert.Title>
         </Alert.Root>
       {/if}
       <Field.Group>
         <Field.Field>
           <div class="flex items-center justify-between">
-            <Field.Label
-              >出しておく時間<Help
-                >続けて話したアイテムは順番に 1
-                枚ずつ出します。出しているアイテムをもう一度話すと、最初から数え直します</Help
-              ></Field.Label
-            >
+            <Field.Label>{copy.items.hold}<Help>{copy.items.holdHint}</Help></Field.Label>
             <ItemHoldDialog />
           </div>
           <ToggleGroup.Root
@@ -75,43 +66,28 @@
             onValueChange={(v) => v && panel.update({ itemCards: { holdSeconds: Number(v) } })}
           >
             {#each HOLDS as n (n)}
-              <ToggleGroup.Item value={String(n)} class="flex-1">{n} 秒</ToggleGroup.Item>
+              <ToggleGroup.Item value={String(n)} class="flex-1"
+                >{copy.items.seconds(n)}</ToggleGroup.Item
+              >
             {/each}
           </ToggleGroup.Root>
           {#if !HOLDS.includes(c.holdSeconds)}
-            <Field.Description>数値で指定しています（{c.holdSeconds} 秒）</Field.Description>
+            <Field.Description>{copy.items.custom(c.holdSeconds)}</Field.Description>
           {/if}
         </Field.Field>
         <Field.Field>
-          <Field.Label
-            >説明の言語<Help>カードが対応していない言語は英語で出します</Help></Field.Label
-          >
-          <Select.Root
-            type="single"
-            value={language}
-            onValueChange={(v) => panel.update({ itemCards: { language: v } })}
-          >
-            <Select.Trigger class="w-full">
-              {language === FOLLOW
-                ? `話す言語に合わせる（${panel.label(s.micLanguage)}）`
-                : panel.label(language)}
-            </Select.Trigger>
-            <Select.Content>
-              <Select.Item value={FOLLOW}>
-                話す言語に合わせる（{panel.label(s.micLanguage)}）
-              </Select.Item>
-              {#each panel.languages as code (code)}
-                <Select.Item value={code}>{panel.label(code)}</Select.Item>
-              {/each}
-            </Select.Content>
-          </Select.Root>
+          <Field.Label>{copy.items.language}<Help>{copy.items.notSupported}</Help></Field.Label>
+          <LanguageSelect
+            label={copy.items.language}
+            value={c.language}
+            follow={copy.items.match(panel.label(s.micLanguage))}
+            onchange={(language) => panel.update({ itemCards: { language } })}
+          />
         </Field.Field>
         <Field.Field>
-          <Field.Label
-            >カードの位置<Help>OBS のソースの箱の中で、カードを寄せる位置です</Help></Field.Label
-          >
+          <Field.Label>{copy.items.position}<Help>{copy.items.positionHint}</Help></Field.Label>
           <AnchorPicker
-            label="カードの位置"
+            label={copy.items.position}
             value={c.anchor}
             onchange={(anchor) => panel.update({ itemCards: { anchor } })}
           />

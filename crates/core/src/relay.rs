@@ -141,6 +141,8 @@ pub async fn code_status(api: &str, code: &str) -> CodeStatus {
 #[serde(tag = "error", rename_all = "camelCase")]
 #[ts(export)]
 pub enum BetaRefusal {
+    /// OS に保存したセッションを読めない、または書き込めない
+    Storage,
     /// ベータの提供が終わった（開発者がキーを入れていない）
     Closed,
     /// 同じ所から、今日はもう何度ももらっている

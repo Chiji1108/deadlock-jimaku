@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleLocalizations</key>
+  <array><string>en</string><string>ja</string></array>
   <key>NSMicrophoneUsageDescription</key>
-  <string>マイクの声を字幕にするために使います。</string>
+  <string>Deadlock Jimaku uses your microphone to create live captions.</string>
 </dict>
 </plist>

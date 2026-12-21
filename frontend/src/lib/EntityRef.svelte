@@ -51,7 +51,9 @@
      基本用語（`term`）も、普通の言葉が多いので色を付けない */
   .entity {
     color: var(--entity-color, inherit);
-    white-space: nowrap;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .hero {
     color: var(--hero-color, #ff7ab6);
@@ -68,6 +70,13 @@
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: 50%;
+  }
+  /* 暗いヒーローのシルエットも、暗い場面の上で読めるようにする。 */
+  .hero .icon {
+    background: var(--hero-icon-bg, rgb(255 238 216 / 88%));
+    border-radius: 50%;
+    aspect-ratio: 1;
+    object-fit: contain;
   }
   .weapon {
     color: var(--weapon-color, #ffb35c);

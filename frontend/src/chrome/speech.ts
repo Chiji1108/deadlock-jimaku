@@ -1,3 +1,5 @@
+import { helper } from "./helper-messages";
+import { ui } from "../lib/locale.svelte";
 // Chrome の音声認識と翻訳（Web Speech API と Translator API）。音声は Google に送られ、翻訳は端末の中で動く
 
 import { namedAlike } from "../lib/mic-names";
@@ -22,7 +24,7 @@ interface Recognizer {
   onstart: () => void;
   onaudiostart: () => void;
   onresult: (event: ResultEvent) => void;
-  onerror: (event: { error: string }) => void;
+  addEventListener(type: "error", listener: (event: { error: string }) => void): void;
   onend: () => void;
   start(track?: MediaStreamTrack): void;
   stop(): void;
@@ -37,6 +39,7 @@ interface Pair {
 }
 export interface Translator {
   translate(text: string): Promise<string>;
+  destroy?(): void;
 }
 interface Monitor {
   addEventListener(type: "downloadprogress", on: (event: { loaded: number }) => void): void;
@@ -110,15 +113,26 @@ const pairs = (lang: string, targets: string[]) =>
 
 /** 使えるか。downloadable はダウンロードすれば使える（クリックの中で `prepare` する）。
  * `targets` は訳せる言語だけに絞る（訳せない言語があっても、ほかの言語で字幕は出せる） */
-export async function availability(lang: string, targets: string[]) {
+export async function availability(
+  lang: string,
+  targets: string[],
+): Promise<{ state: Availability; targets: string[] }> {
+  if (!recognition()) return { state: "unavailable", targets: [] };
   const api = translatorApi();
-  if (!recognition() || !api) {
-    return { state: "unavailable" as Availability, targets: [] as string[] };
-  }
-  const translation = await Promise.all(pairs(lang, targets).map((pair) => api.availability(pair)));
+  if (!api || targets.length === 0) return { state: "available", targets: [] };
+  const translation = await Promise.all(
+    pairs(lang, targets).map(async (pair) => {
+      // 1 つの言語で例外になっても、音声認識やほかの言語の翻訳を止めない。
+      try {
+        return await api.availability(pair);
+      } catch {
+        return "unavailable";
+      }
+    }),
+  );
   const ready = translation.every((a) => a === "available" || a === "unavailable");
   return {
-    state: (ready ? "available" : "downloadable") as Availability,
+    state: ready ? "available" : "downloadable",
     targets: targets.filter((_, i) => translation[i] !== "unavailable"),
   };
 }
@@ -148,7 +162,9 @@ export async function prepare(
 ): Promise<Map<string, Translator>> {
   const created = new Map<string, Translator>();
   for (const pair of pairs(lang, targets)) {
-    created.set(pair.targetLanguage, await create(pair, onProgress));
+    // 対応確認のあと、モデルを取得できなかった言語だけを省く。
+    const translator = await create(pair, onProgress).catch(() => undefined);
+    if (translator) created.set(pair.targetLanguage, translator);
   }
   return created;
 }
@@ -170,15 +186,15 @@ export interface MicTrouble {
 const micReason = ({ name, problem }: MicTrouble) => {
   switch (problem.type) {
     case "missing":
-      return `Chrome に『${name}』が見つかりません`;
+      return helper[ui.locale].missing(name);
     case "unopenable":
-      return `『${name}』を開けません（${problem.error}）`;
+      return helper[ui.locale].cannotOpen(name, problem.error);
     case "silent":
-      return `『${name}』の音が認識に届きません`;
+      return helper[ui.locale].noAudio(name);
     case "ended":
-      return `『${name}』が切れました`;
+      return helper[ui.locale].lost(name);
     case "oldChrome":
-      return `この Chrome（${problem.version}）は『${name}』を認識に渡せません。Chrome ${TRACK_CHROME} 以降にしてください`;
+      return helper[ui.locale].version(problem.version, name, TRACK_CHROME);
   }
 };
 
@@ -186,8 +202,8 @@ const micReason = ({ name, problem }: MicTrouble) => {
 export function micNotice(trouble: MicTrouble, using?: string) {
   const reason = micReason(trouble);
   return using
-    ? `${reason}。『${using}』を使っています`
-    : `${reason}。Chrome の既定のマイクを使っています。OS の既定のマイクを『${trouble.name}』にすると揃います`;
+    ? helper[ui.locale].using(reason, using)
+    : helper[ui.locale].usingDefault(reason, trouble.name);
 }
 
 const realMics = (inputs: MediaDeviceInfo[]) =>
@@ -307,13 +323,13 @@ export async function openMicrophone(
   log: (line: string) => void = () => {},
   chosen?: MicChoice,
 ): Promise<Microphone> {
-  let closeStream = () => {};
+  let closeStream: (() => void) | undefined;
   let released = false;
   let opened: string | undefined;
   const label = () => opened;
   const close = () => {
-    closeStream();
-    closeStream = () => {};
+    closeStream?.();
+    closeStream = undefined;
   };
   const useDefault = async () => {
     close();
@@ -338,20 +354,26 @@ export async function openMicrophone(
   if (!name) return fallBack();
   const version = Number(chromeBrand()?.version);
   if (version < TRACK_CHROME) {
-    log(`Chrome ${version} には start(track) がありません`);
+    log(helper[ui.locale].noTrack(version));
     return fallBack({ name, problem: { type: "oldChrome", version } });
   }
   const inputs = await readableInputs();
-  log(`Chrome のマイク: ${inputs.map((d) => d.label || "（名前なし）").join(" / ")}`);
-  const choices = realMics(inputs).map(({ deviceId, label }) => ({ deviceId, label }));
+  log(
+    helper[ui.locale].chromeMics(
+      inputs.map((d) => d.label || helper[ui.locale].unnamed).join(" / "),
+    ),
+  );
+  const choices = realMics(inputs).map((device) => ({
+    deviceId: device.deviceId,
+    label: device.label,
+  }));
   if (chosen?.deviceId === DEFAULT_MIC.deviceId) return fallBack(undefined, choices, chosen);
   const remembered =
     choices.find((d) => d.deviceId === chosen?.deviceId) ??
     choices.find((d) => d.label === chosen?.label);
   const mics = findMics(inputs, name).filter((d) => d.deviceId !== remembered?.deviceId);
   const candidates: MicChoice[] = remembered ? [remembered, ...mics] : mics;
-  if (!remembered && mics.length > 1)
-    log(`『${name}』が ${mics.length} 個あるので、先頭から試します`);
+  if (!remembered && mics.length > 1) log(helper[ui.locale].duplicate(name, mics.length));
   let trouble: MicTrouble | undefined =
     chosen && !remembered ? { name: chosen.label, problem: { type: "missing" } } : undefined;
   for (const device of candidates) {
@@ -360,12 +382,12 @@ export async function openMicrophone(
       stream = await openAudio({ deviceId: { exact: device.deviceId } });
     } catch (e) {
       const error = (e as Error).name;
-      log(`『${device.label}』の getUserMedia のエラー: ${error}`);
+      log(helper[ui.locale].mediaError(device.label, error));
       trouble = { name: device.label, problem: { type: "unopenable", error } };
       continue;
     }
     opened = stream.getAudioTracks()[0]?.label;
-    log(`開きました: ${opened}`);
+    log(helper[ui.locale].opened(opened ?? helper[ui.locale].unnamed));
     const sound = watchSound(stream);
     closeStream = () => {
       sound.close();
@@ -383,7 +405,7 @@ export async function openMicrophone(
       release,
     };
   }
-  if (!candidates.length) log(`『${name}』に当たるマイクがありません`);
+  if (!candidates.length) log(helper[ui.locale].noMatch(name));
   return fallBack(trouble ?? { name, problem: { type: "missing" } }, choices, remembered);
 }
 
@@ -462,7 +484,7 @@ export function listen(lang: string, listener: Listener) {
   };
 
   const useDefaultMic = (problem: MicProblem) => {
-    note(`既定のマイクに戻します: ${JSON.stringify(problem)}`);
+    note(helper[ui.locale].defaultAgain(JSON.stringify(problem)));
     track = undefined;
     onDefaultMic?.(problem);
   };
@@ -472,7 +494,7 @@ export function listen(lang: string, listener: Listener) {
     const heard = heardSound?.() ?? true;
     if (!track || trackWorks || heardResult || failed || !heard) return;
     silentTracks++;
-    note(`音が来ているのに結果がありません（${silentTracks} 回目）`);
+    note(helper[ui.locale].noResult(silentTracks));
     if (silentTracks >= SILENT_TRACK_LIMIT) useDefaultMic({ type: "silent" });
   };
 
@@ -519,7 +541,7 @@ export function listen(lang: string, listener: Listener) {
     recognizer.onstart = () => {
       if (recognizer !== current) return;
       alive();
-      if (track) note("start(track): 認識が動き始めました");
+      if (track) note(helper[ui.locale].trackStarted);
     };
     recognizer.onaudiostart = recognizer.onstart;
     recognizer.onresult = ({ resultIndex, results }) => {
@@ -527,7 +549,7 @@ export function listen(lang: string, listener: Listener) {
       alive();
       heardResult = true;
       trackWorks ||= !!track;
-      if (track) note("start(track): 結果が届きました");
+      if (track) note(helper[ui.locale].trackResult);
       recovered();
       if (stopped) return;
       clearTimeout(silence);
@@ -566,10 +588,10 @@ export function listen(lang: string, listener: Listener) {
         onText("", true);
       }
     };
-    recognizer.onerror = ({ error }) => {
+    recognizer.addEventListener("error", ({ error }) => {
       if (recognizer !== current || stopped) return;
       alive();
-      if (track) note(`start(track): 認識のエラー ${error}`);
+      if (track) note(helper[ui.locale].trackError(error));
       if (FATAL.has(error)) {
         stopped = true;
         onFatal(error);
@@ -577,7 +599,7 @@ export function listen(lang: string, listener: Listener) {
         failed = error;
         clearTimeout(stable);
       }
-    };
+    });
     recognizer.onend = () => {
       if (recognizer !== current) return;
       clearTimeout(stall);

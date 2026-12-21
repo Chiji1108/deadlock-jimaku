@@ -8,12 +8,14 @@ import type { PurchaseCardsPatch } from "./PurchaseCardsPatch";
 import type { RankContent } from "./RankContent";
 import type { RankLayout } from "./RankLayout";
 import type { SubtitleDisplayPatch } from "./SubtitleDisplayPatch";
+import type { TermRules } from "./TermRules";
+import type { UiLanguage } from "./UiLanguage";
 import type { Word } from "./Word";
 
 /**
  * 操作パネルから変える項目。省いた項目は変えない
  */
-export type SettingsPatch = { transcriptionEnabled?: boolean, 
+export type SettingsPatch = { uiLanguage?: UiLanguage, transcriptionEnabled?: boolean, 
 /**
  * 空文字列なら OS の既定の入力デバイス
  */
@@ -25,7 +27,7 @@ localGpu?: string,
 /**
  * 人の辞書の全体（差し替える）
  */
-people?: Array<Person>, words?: Array<Word>, wordsOff?: Array<string>, shareWords?: boolean, translateTo?: Array<string>, deadlockMode?: boolean, 
+people?: Array<Person>, words?: Array<Word>, wordsOff?: Array<string>, termRules?: TermRules, shareWords?: boolean, translateTo?: Array<string>, deadlockMode?: boolean, 
 /**
  * 今の仕組みで作れない組み合わせは直して保存する
  */

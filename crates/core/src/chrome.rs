@@ -26,7 +26,7 @@ use tokio::time::MissedTickBehavior;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::access::Accesses;
-use crate::annotate::Annotator;
+use crate::annotate::{Annotation, Annotator};
 use crate::decide::Asked;
 use crate::finish::{self, Finished, Finisher};
 use crate::llama::Llama;
@@ -60,9 +60,6 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(1);
 const FINAL_TRANSLATION_TIMEOUT: Duration = Duration::from_secs(10);
 /// Gemini Nano が用語の候補を確かめるのを待つ長さ。1 問 0.4 秒ほどで、問いは文に 1〜3 個（DESIGN.md 9.7）
 const DECIDE_TIMEOUT: Duration = Duration::from_secs(5);
-/// ページが落ちたときに操作パネルに出す案内
-pub(crate) const CRASHED: &str = "Chrome のページが落ちました。「Chrome を開き直す」で戻せます";
-
 /// 落とすと Chrome を閉じる
 pub struct Browser {
     child: Child,
@@ -80,15 +77,15 @@ impl Browser {
             .stderr(Stdio::null())
             .spawn()?;
         let watcher = tokio::spawn(async move {
-            let (detail, error) = match connect(&profile).await {
+            let (state, error) = match connect(&profile).await {
                 Ok((cdp, page)) => (
-                    "Chrome が閉じられました",
+                    LiveState::Closed,
                     drive(cdp, &page, &store).await.unwrap_err(),
                 ),
-                Err(e) => ("Chrome に接続できません", e),
+                Err(e) => (LiveState::Unreachable, e),
             };
             tracing::warn!("chrome: {error:#}");
-            report_failure(&store, detail);
+            report_failure(&store, state);
         });
         Ok(Self { child, watcher })
     }
@@ -123,12 +120,12 @@ impl Drop for Browser {
 }
 
 /// 字幕を止める前なら、操作パネルで開き直せるようにする
-fn report_failure(store: &Store, detail: &str) {
+fn report_failure(store: &Store, state: LiveState) {
     let settings = store.settings();
     if settings.transcription_enabled && settings.plan().uses_chrome() {
         store.set_chrome_window(Some(LiveStatus {
-            state: LiveState::Failed,
-            detail: Some(detail.into()),
+            state,
+            detail: None,
         }));
     }
 }
@@ -221,7 +218,7 @@ async fn drive(
                     Some("Target.targetDestroyed") => anyhow::bail!("the page was closed"),
                     Some("Target.targetCrashed") => {
                         tracing::warn!("chrome: the page crashed");
-                        report_failure(store, CRASHED);
+                        report_failure(store, LiveState::Crashed);
                     }
                     _ => {}
                 }
@@ -554,13 +551,14 @@ impl Subtitles {
         }
         let plan = self.store.settings().plan();
         let phase = if is_final { plan.finals } else { plan.partial };
-        // 確定の文だけ、数字と句読点を整える（途中の文は、話すたびに変わる）
-        let text = if is_final {
-            self.annotator.tidy(&text)
-        } else {
-            text
-        };
-        let (tokens, translate) = self.annotator.annotate(&text, &phase);
+        let text = self.annotator.prepare(text, is_final);
+        let Annotation {
+            tokens,
+            translate,
+            review,
+        } = self
+            .annotator
+            .annotate_with_context(&text, &phase, self.context.make_contiguous());
         let Some(seg) = self.live.get_mut(&id) else {
             return;
         };
@@ -582,6 +580,7 @@ impl Subtitles {
             text,
             context,
             tokens,
+            review,
         };
         self.finisher
             .spawn(heard, translate, phase, self.done_tx.clone());
@@ -764,8 +763,8 @@ mod tests {
         chrome.send(crashed("page")).await.unwrap();
         next_check(&mut chrome).await;
         let status = store.snapshot_chrome_status().unwrap();
-        assert_eq!(status.state, LiveState::Failed);
-        assert!(status.detail.unwrap().contains("Chrome を開き直す"));
+        assert_eq!(status.state, LiveState::Crashed);
+        assert!(status.detail.is_none());
         assert!(!client.is_finished());
 
         let (id, _) = store.connect_chrome();

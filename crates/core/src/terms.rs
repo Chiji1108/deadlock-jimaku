@@ -1,6 +1,12 @@
 //! LLM を使わない用語の判定（DESIGN.md 9.6）。形態素の区切りに沿って、書き方か読みが公式名と
 //! 同じところを探す。あいまいな一致はしない
 
+pub(crate) mod evidence;
+mod korean;
+pub(crate) mod review;
+pub mod rules;
+pub(crate) mod words;
+
 use std::collections::HashMap;
 
 use crate::reading::{Morpheme, align, is_kana, to_hiragana};
@@ -26,6 +32,9 @@ pub struct Found<'a> {
     pub start: usize,
     pub end: usize,
     pub term: &'a Term,
+    /// 同じ位置・同じ名前に当たる別の ID。最初はアイテムを優先する。
+    pub(crate) alternatives: &'a [String],
+    pub(crate) approximate: bool,
 }
 
 pub struct Terms {
@@ -71,6 +80,8 @@ impl Terms {
                 start: morphemes[i].start,
                 end: morphemes[end - 1].end,
                 term: &self.terms[term],
+                alternatives: &[],
+                approximate: false,
             });
             i = end;
         }

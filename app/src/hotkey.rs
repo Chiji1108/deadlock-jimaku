@@ -7,7 +7,6 @@ use overlays_core::store::Store;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-use tokio::sync::broadcast::error::RecvError;
 
 use crate::{notice, toggle_subtitles};
 
@@ -24,15 +23,12 @@ pub fn plugin() -> TauriPlugin<Wry> {
 
 /// 設定のキーを登録し、設定が変わったら登録し直す
 pub fn install(app: AppHandle, store: Arc<Store>) {
-    let mut messages = store.subscribe();
-    let mut key = store.settings().toggle_hotkey;
+    let mut settings = store.watch_settings();
+    let mut key = settings.borrow_and_update().toggle_hotkey.clone();
     register(&app, key.as_deref());
     tauri::async_runtime::spawn(async move {
-        loop {
-            if let Err(RecvError::Closed) = messages.recv().await {
-                return;
-            }
-            let next = store.settings().toggle_hotkey;
+        while settings.changed().await.is_ok() {
+            let next = settings.borrow_and_update().toggle_hotkey.clone();
             if next != key {
                 key = next;
                 register(&app, key.as_deref());
@@ -50,11 +46,8 @@ fn register(app: &AppHandle, key: Option<&str>) {
     let Some(key) = key else { return };
     if let Err(e) = shortcuts.register(key) {
         tracing::warn!("hotkey {key}: {e}");
-        notice::show(
-            app,
-            "ホットキーを登録できませんでした",
-            "ほかのアプリが使っているキーかもしれません。Deadlock字幕で、別のキーを選んでください",
-        );
+        let [title, body] = crate::strings::current(app).shortcut_error;
+        notice::show(app, title, body);
     }
 }
 

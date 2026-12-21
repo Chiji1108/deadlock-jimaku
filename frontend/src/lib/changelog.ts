@@ -1,7 +1,8 @@
 // 更新の内容（リポジトリの CHANGELOG.md）。書く場所は 1 つにして、サイトがそれを配り、アプリはサイトから読む。
 // アプリに入れないのは、版を重ねるほど増えていく文を、動くのに要らないのに抱えないため。あとから直せて、画像も置ける。
 // つながらないときは出せないので、「更新しました」は、次につながった起動で出る
-import { SITE } from "./site";
+import type { Locale } from "../generated/Locale";
+import { site } from "./site";
 
 /** 1 つの版の内容。`body` はマークダウン（箇条書き、画像、リンク） */
 export type Release = { version: string; body: string };
@@ -16,17 +17,17 @@ export function parse(markdown: string): Release[] {
   return releases.map(({ version, lines }) => ({ version, body: lines.join("\n").trim() }));
 }
 
-let loading: Promise<Release[]> | undefined;
+const loading: Partial<Record<Locale, Promise<Release[]>>> = {};
 
 /** サイトから読む。読めたら覚えておき、読めなかったら次に呼ばれたときに読み直す */
-export const load = () =>
-  (loading ??= fetch(`${SITE}/changelog.md`)
+export const load = (locale: Locale) =>
+  (loading[locale] ??= fetch(`${site(locale)}/changelog.md`)
     .then(async (res) => {
       if (!res.ok) throw new Error(res.statusText);
       return parse(await res.text());
     })
     .catch((e: unknown) => {
-      loading = undefined;
+      delete loading[locale];
       throw e;
     }));
 

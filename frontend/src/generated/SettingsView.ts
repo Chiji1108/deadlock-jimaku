@@ -2,6 +2,7 @@
 import type { Engines } from "./Engines";
 import type { Fallback } from "./Fallback";
 import type { KeyStatus } from "./KeyStatus";
+import type { Locale } from "./Locale";
 import type { Settings } from "./Settings";
 import type { TranscriptionError } from "./TranscriptionError";
 
@@ -12,7 +13,11 @@ export type SettingsView = {
 /**
  * アプリの版（操作パネルに出す）
  */
-version: string, settings: Settings, 
+version: string, revision: number, settings: Settings, 
+/**
+ * 自動のときも OS の言語を解決して返す
+ */
+locale: Locale, 
 /**
  * 今の字幕を作っている工程。ふだんは設定と同じ。ベータのコードで断られている間は Chrome のモード
  */

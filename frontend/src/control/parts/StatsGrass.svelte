@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { ui } from "../../lib/locale.svelte";
+  import { copy } from "../copy";
+
   // 統計の「日ごと」。52 週前の月曜から今日まで、1 日 1 マスで、喋った量の多い日ほど濃くする（GitHub の草のように）
   import type { StatsDay } from "../../generated/StatsDay";
   import { HEAT, heat } from "./stats";
@@ -11,15 +14,17 @@
   }: { days: StatsDay[]; since: number; now: number; byCharacter: boolean } = $props();
 
   const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  const format = new Intl.DateTimeFormat("ja-JP", {
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    weekday: "short",
-  });
+  const format = $derived(
+    new Intl.DateTimeFormat(ui.locale, {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      weekday: "short",
+    }),
+  );
 
   const amountOf = (d: StatsDay) => (byCharacter ? d.characters : d.words);
-  const unit = $derived(byCharacter ? "文字" : "語");
+  const unit = $derived(byCharacter ? copy.stats.chars : copy.stats.words);
 
   /** 週ごと（列）に、月曜から日曜までの 7 日。今日より後は null */
   const weeks = $derived.by(() => {
@@ -40,7 +45,7 @@
   /** 1 日のある週の上に、月の名前を出す（最初の週から出すと、次の月の名前と重なる） */
   const monthAt = (week: { date: Date }[]) => {
     const first = week.find((c) => c.date.getDate() === 1);
-    return first ? `${first.date.getMonth() + 1}月` : "";
+    return first ? first.date.toLocaleDateString(ui.locale, { month: "short" }) : "";
   };
 </script>
 
@@ -51,7 +56,7 @@
     style:grid-template-columns="auto repeat({weeks.length}, minmax(0, 1fr))"
   >
     <div></div>
-    {#each ["月", "", "水", "", "金", "", ""] as label, i (i)}
+    {#each [copy.stats.monday, "", copy.stats.wednesday, "", copy.stats.friday, "", ""] as label, i (i)}
       <div class="self-center pr-1 leading-none text-muted-foreground">{label}</div>
     {/each}
     {#each weeks as week, i (i)}
@@ -60,14 +65,14 @@
         {@const value = cell.day ? amountOf(cell.day) : 0}
         <div
           class="aspect-square rounded-[2px] {heat(value, max)}"
-          title="{format.format(cell.date)} {value.toLocaleString()} {unit}"
+          title="{format.format(cell.date)} {value.toLocaleString(ui.locale)} {unit}"
         ></div>
       {/each}
     {/each}
   </div>
   <div class="flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
-    少ない
+    {copy.stats.less}
     {#each HEAT as level (level)}<div class="size-[10px] rounded-[2px] {level}"></div>{/each}
-    多い
+    {copy.stats.more}
   </div>
 </div>

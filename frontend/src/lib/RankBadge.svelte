@@ -8,7 +8,7 @@
   import type { RankState } from "../generated/RankState";
   import type { RankStyle } from "../generated/RankStyle";
   import { fontVar } from "./overlay-fonts";
-  import { REGIONS } from "./regions";
+  import { regionName } from "./regions";
   import { fontCss, textVars } from "./text-style";
 
   let {
@@ -33,11 +33,11 @@
   const BLUR_EM = "calc(16px * var(--scale))";
   const font = $derived(fontCss(look));
 
-  /** リーダーボードの順位。ランク名と同じ言語にそろえる（日本語は「アジア 12位」、ほかは「#12 Asia」） */
+  /** リーダーボードの順位。選んだ言語にそろえる（日本語は「アジア 12位」、ほかは「#12 Asia」） */
   const placement = (l: LeaderboardRank) =>
-    shown === "ja"
-      ? `${REGIONS[l.region].ja} ${number(l.rank)}位`
-      : `#${number(l.rank)} ${REGIONS[l.region].en}`;
+    lang === "ja"
+      ? `${regionName(l.region, lang)} ${number(l.rank)}位`
+      : `#${number(l.rank)} ${regionName(l.region, lang)}`;
 
   /** ランク名を出す言語（選んだ言語の名前がなければ英語） */
   const shown = $derived(rank.names[lang] ? lang : "en");
@@ -49,7 +49,7 @@
     return [name, name && rank.subrank > 0 ? subrank : undefined].filter(Boolean).join(" ");
   });
   const ratio = $derived(rank.progress ? rank.progress.value / rank.progress.max : 0);
-  const number = (n: number) => n.toLocaleString("en-US");
+  const number = (n: number) => n.toLocaleString(lang);
 </script>
 
 <div
@@ -74,14 +74,14 @@
         <!-- 名前だけ -->
       {:else if rank.leaderboard}
         <!-- エターナスは上のティアがないので、リーダーボードの順位を出す -->
-        <p class="points" style={font}>{placement(rank.leaderboard)}</p>
+        <p class="points" {lang} style={font}>{placement(rank.leaderboard)}</p>
       {:else if rank.progress}
         <div class="bar">
           <div class="fill" style:width="{ratio * 100}%"></div>
         </div>
       {:else if rank.points !== undefined}
         <!-- 順位が取れないエターナスは、累積のポイントを出す。変わったら桁ごとに数字を動かす -->
-        <p class="points" style={font}>
+        <p class="points" {lang} style={font}>
           <TextMorph text={number(rank.points)} as="span" duration={600} />
           <span class="unit">RP</span>
         </p>

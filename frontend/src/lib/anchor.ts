@@ -1,16 +1,18 @@
+import type { anchor } from "./anchor-messages";
+
 import type { Anchor } from "../generated/Anchor";
 
 /** 3×3 の位置（左上から右下へ、操作パネルのボタンの並び順） */
-export const ANCHORS: { value: Anchor; label: string }[] = [
-  { value: "top-left", label: "左上" },
-  { value: "top", label: "上" },
-  { value: "top-right", label: "右上" },
-  { value: "left", label: "左" },
-  { value: "center", label: "中央" },
-  { value: "right", label: "右" },
-  { value: "bottom-left", label: "左下" },
-  { value: "bottom", label: "下" },
-  { value: "bottom-right", label: "右下" },
+export const anchors = (t: typeof anchor.ja): { value: Anchor; label: string }[] => [
+  { value: "top-left", label: t.topLeft },
+  { value: "top", label: t.top },
+  { value: "top-right", label: t.topRight },
+  { value: "left", label: t.left },
+  { value: "center", label: t.center },
+  { value: "right", label: t.right },
+  { value: "bottom-left", label: t.bottomLeft },
+  { value: "bottom", label: t.bottom },
+  { value: "bottom-right", label: t.bottomRight },
 ];
 
 /** CSS の place-items（縦・横） */

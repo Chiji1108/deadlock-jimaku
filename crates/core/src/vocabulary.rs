@@ -33,8 +33,6 @@ const STANDARD: &[(&str, &str, &str)] = &[
 pub const MAX_WORDS: usize = 100;
 /// 切れる標準の用語の数（標準の用語は数十個。サーバーが受ける数と同じ。DESIGN.md 8.7）
 const MAX_OFF: usize = 100;
-/// 1 つの言葉の書き方の数（言語の数。操作パネルは、話す言語・英語・翻訳先の 6 つまで入れる。サーバーが受ける数と同じ）
-const MAX_NAMES: usize = 8;
 /// 言葉の長さ（字）。1 字の言葉は、字幕の中で探さない（`decide.rs` の `index`）
 const NAME_CHARS: std::ops::RangeInclusive<usize> = 2..=40;
 
@@ -88,8 +86,12 @@ pub fn sanitized(words: Vec<Word>) -> Result<Vec<Word>, String> {
             .map(|(lang, name)| (lang.clone(), name.trim().to_owned()))
             .filter(|(_, name)| !name.is_empty())
             .collect();
-        if names.is_empty() || names.len() > MAX_NAMES {
-            return Err(format!("a term needs 1 to {MAX_NAMES} names"));
+        let limit = crate::lang::LANGUAGES.len();
+        if names.is_empty()
+            || names.len() > limit
+            || names.keys().any(|code| crate::lang::find(code).is_none())
+        {
+            return Err(format!("a term needs 1 to {limit} supported names"));
         }
         if let Some(name) =
             (names.values()).find(|name| !NAME_CHARS.contains(&name.chars().count()))
@@ -241,6 +243,21 @@ mod tests {
                 .iter()
                 .any(|term| term.reference == "term:farm" && term.off)
         );
+    }
+
+    #[test]
+    fn one_term_can_keep_names_for_all_game_languages() {
+        let mut entry = Word {
+            id: "a1".into(),
+            names: crate::lang::LANGUAGES
+                .iter()
+                .map(|l| (l.code.into(), format!("word {}", l.code)))
+                .collect(),
+        };
+        assert_eq!(sanitized(vec![entry.clone()]).unwrap(), vec![entry.clone()]);
+        entry.names.clear();
+        entry.names.insert("xx".into(), "Unknown".into());
+        assert!(sanitized(vec![entry]).is_err());
     }
 
     #[test]

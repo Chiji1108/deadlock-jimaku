@@ -3,6 +3,7 @@
 
 mod hotkey;
 mod notice;
+mod strings;
 #[cfg(not(target_os = "linux"))]
 mod tray;
 
@@ -114,7 +115,14 @@ fn open_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         "main",
         control_url().map_err(tauri::Error::InvalidUrl)?,
     )
-    .title("Deadlock字幕")
+    .title(strings::current(app).title)
+    // 言語を替えたら、開いているウィンドウのタイトルバーも操作パネルと揃える。
+    .on_document_title_changed(|window, _| {
+        let title = strings::current(window.app_handle()).title;
+        if let Err(e) = window.set_title(title) {
+            tracing::warn!("window title: {e}");
+        }
+    })
     // Windows ではファイルを落とす処理があるとページの中のドラッグが効かない。
     // 「OBS にドラッグして追加」を使うので切る（このアプリはファイルを受け取らない）
     .disable_drag_drop_handler()
@@ -147,8 +155,18 @@ fn toggle_subtitles(app: AppHandle, store: Arc<Store>, notify: bool) {
             ..Default::default()
         };
         match store.update_settings(patch) {
-            Ok(_) if notify && start => notice::show(&app, "字幕を始めました", ""),
-            Ok(_) if notify => notice::show(&app, "字幕を止めました", ""),
+            Ok(_) if notify => {
+                let labels = strings::current(&app);
+                notice::show(
+                    &app,
+                    if start {
+                        labels.started
+                    } else {
+                        labels.stopped
+                    },
+                    "",
+                );
+            }
             Ok(_) => {}
             Err(e) => tracing::warn!("toggle subtitles: {e}"),
         }
@@ -251,16 +269,14 @@ async fn confirmed(
     // 操作パネルの前に出す（親がないと、Windows ではウィンドウの裏に隠れる）
     let handle = app.clone();
     let window = tauri::async_runtime::spawn_blocking(move || front_window(&handle)).await??;
+    let labels = strings::current(app);
     let dialog = app
         .dialog()
-        .message(format!(
-            "新しい版（{}）があります。今の版は {} です。\n更新して再起動しますか？（字幕は一度止まります）",
-            update.version, update.current_version
-        ))
-        .title("Deadlock字幕の更新")
+        .message((labels.confirm)(&update.version, &update.current_version))
+        .title(labels.update_title)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            "更新する".into(),
-            "あとで".into(),
+            labels.update.into(),
+            labels.later.into(),
         ))
         .parent(&window);
     // 答えを待つ間、非同期のワーカーを塞がない
@@ -269,11 +285,10 @@ async fn confirmed(
 
 /// 更新できなかったことを知らせる（操作パネルの「更新する」を押した人は、結果を待っている）
 fn failed(app: &AppHandle, detail: &str) {
+    let labels = strings::current(app);
     app.dialog()
-        .message(format!(
-            "更新できませんでした。少し待って、もう一度試してください。\n{detail}"
-        ))
-        .title("Deadlock字幕の更新")
+        .message(format!("{}\n{detail}", labels.update_failed))
+        .title(labels.update_title)
         .show(|_| {});
 }
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import * as Field from "$lib/components/ui/field";
   import { Input } from "$lib/components/ui/input";
   import { panel } from "../panel.svelte";
@@ -14,15 +16,15 @@
 </script>
 
 <SettingsDialog
-  trigger="数値で指定"
-  title="文の区切り"
-  description="話し終えてから、何ミリ秒黙ったら 1 つの字幕として確定するか（{RANGE.min}〜{RANGE.max}）"
+  trigger={copy.audio.customTime}
+  title={copy.audio.pause}
+  description={copy.audio.pauseHelp(RANGE.min, RANGE.max)}
   {valid}
   onopen={() => (ms = opened = panel.settings!.segmentation.minSilenceMs)}
   onsave={async () => ms === opened || panel.update({ minSilenceMs: ms })}
 >
   <Field.Field orientation="horizontal">
-    <Field.Label for="pause" class="flex-1">黙っている長さ（ミリ秒）</Field.Label>
+    <Field.Label for="pause" class="flex-1">{copy.audio.silence}</Field.Label>
     <Input id="pause" type="number" class="w-28" min={RANGE.min} max={RANGE.max} bind:value={ms} />
   </Field.Field>
 </SettingsDialog>

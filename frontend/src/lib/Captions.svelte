@@ -2,15 +2,21 @@
   // 字幕の見た目。OBS のオーバーレイと LP の見本で同じものを使う。親の下の端に揃えて上へ積み重ねる
   // （`display.edge` が top なら、上の端に揃えて下へ積む）
   import { fade, fly } from "svelte/transition";
-  import type { Segment } from "../generated/Segment";
   import type { SubtitleDisplay } from "../generated/SubtitleDisplay";
   import type { SubtitleStyle } from "../generated/SubtitleStyle";
   import { clipped } from "./clipped";
+  import { fitToSource } from "./fit-captions";
   import GrowingText from "./GrowingText.svelte";
   import { fontVar } from "./overlay-fonts";
   import Rich from "./Rich.svelte";
   import { slide } from "./slide";
-  import { draftTerms, rowOrder, showsSource, translationsOf } from "./subtitle-lines";
+  import {
+    type Caption,
+    draftTerms,
+    rowOrder,
+    showsSource,
+    translationsOf,
+  } from "./subtitle-lines";
   import { fontCss, textVars } from "./text-style";
 
   let {
@@ -19,7 +25,7 @@
     look,
     targets,
   }: {
-    segments: Segment[];
+    segments: Caption[];
     display?: SubtitleDisplay;
     look?: SubtitleStyle;
     /** 翻訳の行の並び（操作パネルの「字幕に出す言葉」の順）。なければ届いた順 */
@@ -44,6 +50,8 @@
      変数を上書きする） -->
 <ol
   class="captions"
+  {@attach fitToSource}
+  style:--caption-origin={`${display?.align ?? "center"} ${edge}`}
   data-align={display?.align ?? "center"}
   data-edge={edge}
   data-wrap={nowrap ? "off" : undefined}
@@ -93,7 +101,7 @@
         {/if}
       {/snippet}
       <!-- 並びは DOM の順で決める（端の余白や動きの向きを、そのまま使えるように） -->
-      {#each rowOrder(Object.keys(translations), targets, display?.sourcePosition ?? 0) as lang (lang ?? "")}
+      {#each rowOrder(Object.keys(translations), s.fixedRows?.targets ?? targets, s.fixedRows?.position ?? display?.sourcePosition ?? 0) as lang (lang ?? "")}
         {#if lang === null}
           {@render source()}
         {:else}
@@ -160,6 +168,10 @@
     flex-direction: column;
     align-items: inherit;
     max-width: 100%;
+    transform-origin: var(--caption-origin);
+  }
+  .caption:global([data-overflow]) {
+    visibility: hidden;
   }
   /* 上の端に出す: 新しい字幕がいちばん上で、古い字幕は下へ下がる。1 つの字幕の中の並び（話した言葉、翻訳）は変えない */
   .captions[data-edge="top"] {

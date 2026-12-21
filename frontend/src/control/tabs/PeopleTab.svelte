@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   import PlusIcon from "@lucide/svelte/icons/plus";
   import DownloadIcon from "@lucide/svelte/icons/download";
@@ -50,7 +52,7 @@
     if (!person || !name) return [];
     const ref = `person:${person.id}`;
     const named = nameSample(s, ref, name);
-    const word = s.micLanguage === "ja" && person.firstPerson[0];
+    const word = person.firstPerson[0];
     return word ? [named, firstPersonSample(s, ref, word)] : [named];
   });
 
@@ -85,7 +87,7 @@
   function rename(person: Person, lang: string, name: string) {
     // 名前を全部消すと、その人は保存できない（消すなら「消す」を押す）
     if (!Object.keys(renamed(person.names, lang, name)).length) {
-      toast.error("名前を 1 つは入れてください");
+      toast.error(copy.profiles.missingName);
       return false;
     }
     // 保存する名前は、送る番が来たときの名前から作る（別の言語の名前を続けて直しても、前の直しを戻さない）
@@ -105,7 +107,7 @@
       const fetched = await get();
       await change(person.id, { icon: fetched.icon });
     } catch (e) {
-      toast.error("アイコンを取れませんでした", { description: String(e) });
+      toast.error(copy.profiles.iconFailed, { description: String(e) });
     } finally {
       fetching = undefined;
     }
@@ -114,9 +116,9 @@
   async function exportPeople() {
     try {
       const path = await api.exportPeople();
-      toast.success("書き出しました", { description: path });
+      toast.success(copy.profiles.exported, { description: path });
     } catch (e) {
-      toast.error("書き出せませんでした", { description: String(e) });
+      toast.error(copy.profiles.exportFailed, { description: String(e) });
     }
   }
 
@@ -128,9 +130,9 @@
     try {
       const before = people.length;
       panel.view = await api.importPeople(await file.text());
-      toast.success(`読み込みました（${panel.view.settings.people.length - before} 人増えました）`);
+      toast.success(copy.profiles.imported(panel.view.settings.people.length - before));
     } catch (e) {
-      toast.error("読み込めませんでした", { description: String(e) });
+      toast.error(copy.profiles.importFailed, { description: String(e) });
     }
   }
 </script>
@@ -155,7 +157,7 @@
       <Button
         variant="ghost"
         size="icon"
-        aria-label="この人を消す"
+        aria-label={copy.profiles.delete}
         onclick={() => save((all) => all.filter((p) => p.id !== person.id))}
       >
         <TrashIcon />
@@ -164,18 +166,16 @@
     <NameFields
       id={person.id}
       names={person.names}
-      noun="名前"
+      noun={copy.profiles.name}
       onrename={(lang, name) => rename(person, lang, name)}
     />
     <Field.Field>
       <Field.Label for="{person.id}-aliases"
-        >呼ばれ方<Help
-          >あだ名など。ひらがなとカタカナの違いは自動で拾います。漢字の名前は、かなも足してください</Help
-        ></Field.Label
+        >{copy.profiles.aliases}<Help>{copy.profiles.aliasesHelp}</Help></Field.Label
       >
       <ChipsInput
         id="{person.id}-aliases"
-        placeholder="Enter で追加"
+        placeholder={copy.profiles.enter}
         values={person.aliases}
         onchange={(next) => reword(person.id, "aliases", next)}
       />
@@ -183,13 +183,11 @@
     {#if person.me}
       <Field.Field>
         <Field.Label for="{person.id}-first-person"
-          >一人称<Help
-            >字幕の「私」「俺」などにも、自分のアイコンが付きます（翻訳は変わりません）。「自分」は相手を指すこともあるので、入れないのがおすすめです</Help
-          ></Field.Label
+          >{copy.profiles.pronouns}<Help>{copy.profiles.pronounsHelp}</Help></Field.Label
         >
         <ChipsInput
           id="{person.id}-first-person"
-          placeholder="Enter で追加"
+          placeholder={copy.profiles.enter}
           values={person.firstPerson}
           onchange={(next) => reword(person.id, "firstPerson", next)}
         />
@@ -201,38 +199,37 @@
 <!-- 見本を右に止めておき、名前を入れながら見え方を確かめられるようにする（オーバーレイのタブと同じ並び） -->
 <OverlayPage>
   {#snippet preview()}
-    <SampleCaptions segments={sample} empty="名前を入れると、字幕での見え方がここに出ます">
-      見本の字幕です。名前{#if sample.length > 1}と一人称{/if}に、アイコンと色が付きます。翻訳では、名前はその言語の名前になり、一人称はそのままです
+    <SampleCaptions segments={sample} empty={copy.profiles.empty}>
+      {copy.profiles.preview}{#if sample.length > 1}{copy.profiles.and}{/if}{copy.profiles
+        .highlighted}
     </SampleCaptions>
   {/snippet}
 
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex flex-wrap items-center gap-2">
-        プロフィール
+        {copy.profiles.title}
         <!-- 上限も出す（足せなくなってから気づくのを避ける） -->
         <Badge
           variant="secondary"
           class="tabular-nums"
-          aria-label="{people.length} 人（上限 {MAX_PEOPLE} 人）"
+          aria-label={copy.profiles.count(people.length, MAX_PEOPLE)}
           >{people.length} / {MAX_PEOPLE}</Badge
         >
         <Help>
           <p>
-            自分と、よく名前を呼ぶ人（一緒に遊ぶ人やリスナーさん）を入れておくと、文字起こしが名前を書き間違えにくくなります。字幕では、ヒーローの名前と同じように強調され、翻訳ではその言語の名前になります
+            {copy.profiles.help}
           </p>
           <p>
-            名前とアイコンは、この PC
-            にだけ保存します。名前は、用語と同じように、文字起こしや翻訳のサービスに送られることがあります（Chrome・Chrome+・ローカルのモードでは送りません）。アイコンは送りません
+            {copy.profiles.privacy}
           </p>
           <p>
-            書き出すと、アイコンごと 1
-            つのファイルになり、一緒に配信する人に渡せます。読み込むと、一覧に足されます
+            {copy.profiles.exportHelp}
           </p>
         </Help>
         <span class="ml-auto flex gap-2">
           <Button variant="outline" size="sm" disabled={!people.length} onclick={exportPeople}>
-            <DownloadIcon />書き出す
+            <DownloadIcon />{copy.profiles.exportAction}
           </Button>
           <Button
             variant="outline"
@@ -240,7 +237,7 @@
             onclick={(e) =>
               (e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click()}
           >
-            <UploadIcon />読み込む
+            <UploadIcon />{copy.profiles.importAction}
           </Button>
           <input
             type="file"
@@ -262,8 +259,10 @@
                 add(true);
               }}
             >
-              <Input class="flex-1" placeholder="自分の名前" bind:value={adding.me} />
-              <Button type="submit" disabled={!adding.me.trim()}><PlusIcon />自分を追加</Button>
+              <Input class="flex-1" placeholder={copy.profiles.myName} bind:value={adding.me} />
+              <Button type="submit" disabled={!adding.me.trim()}
+                ><PlusIcon />{copy.profiles.addMe}</Button
+              >
             </form>
           </li>
         {/if}
@@ -287,9 +286,9 @@
                 {/if}
               </span>
               <span class="truncate font-medium">{nameOf(person)}</span>
-              {#if person.me}<Badge variant="secondary">自分</Badge>{/if}
+              {#if person.me}<Badge variant="secondary">{copy.profiles.me}</Badge>{/if}
               <span class="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-                {person.aliases.filter(Boolean).join("、")}
+                {person.aliases.filter(Boolean).join(copy.profiles.comma)}
               </span>
               <ChevronDownIcon
                 class="size-4 shrink-0 text-muted-foreground transition-transform {opened
@@ -309,9 +308,9 @@
                 add(false);
               }}
             >
-              <Input class="flex-1" placeholder="足す人の名前" bind:value={adding.other} />
+              <Input class="flex-1" placeholder={copy.profiles.newName} bind:value={adding.other} />
               <Button type="submit" variant="outline" disabled={!adding.other.trim()}
-                ><PlusIcon />追加</Button
+                ><PlusIcon />{copy.profiles.add}</Button
               >
             </form>
           </li>

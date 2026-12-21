@@ -267,18 +267,14 @@ test("Grok と Terra なら、xAI と OpenAI の鍵が要る", () => {
 
 test("ベータのコードは、会社のキーの代わりにならない", () => {
   const fresh = freshPanel();
-  const keys = (qwen: string) => ({
-    openai: { state: "missing" },
-    beta: { state: "saved" },
-    xai: { state: "missing" },
-    qwen: { state: qwen },
-    openrouter: { state: "missing" },
-    typesafe: { state: "missing" },
-  });
   // 用語は Jev、翻訳は Qwen を名指し（自分のキーで使う）
   const engines = { ...CHROME, terms: "jev", translation: "qwenMtFlash" };
   const view = (qwen: string) =>
-    ({ settings: { engines }, running: engines, keys: keys(qwen) }) as unknown as SettingsView;
+    ({
+      settings: { engines },
+      running: engines,
+      keys: { ...betaKeys("saved"), qwen: { state: qwen } },
+    }) as unknown as SettingsView;
   fresh.view = view("missing");
   expect(fresh.missingKeys).toEqual(["qwen", "typesafe"]);
   expect(fresh.viaServer).toBe(false);
@@ -299,21 +295,22 @@ test("サーバーに頼むモードは、会社のキーが要らない", () =>
   }
 });
 
+/** `running` は、今の字幕を作っている工程（断られている間は、設定と違う） */
+const engineView = (engines: unknown, savedProviders: string[], running: unknown = engines) => {
+  const state = (name: string) => ({ state: savedProviders.includes(name) ? "saved" : "missing" });
+  const names = ["openai", "beta", "xai", "qwen", "openrouter", "typesafe"];
+  const keys = Object.fromEntries(names.map((name) => [name, state(name)]));
+  return { settings: { engines }, running, keys } as unknown as SettingsView;
+};
+
 test("起動してからの料金は、自分のキーで払う分があるときだけ出す", () => {
   const fresh = freshPanel();
-  /** `running` は、今の字幕を作っている工程（断られている間は、設定と違う） */
-  const view = (engines: unknown, saved: string[], running: unknown = engines) => {
-    const state = (name: string) => ({ state: saved.includes(name) ? "saved" : "missing" });
-    const names = ["openai", "beta", "xai", "qwen", "openrouter", "typesafe"];
-    const keys = Object.fromEntries(names.map((name) => [name, state(name)]));
-    return { settings: { engines }, running, keys } as unknown as SettingsView;
-  };
   // 無料のモードと、サーバーに頼むだけのモードは出さない。自分のキーを入れていても、使わない
-  fresh.view = view(CHROME, ["beta"]);
+  fresh.view = engineView(CHROME, ["beta"]);
   expect(fresh.pays).toBe(false);
-  fresh.view = view(BETA, ["beta"]);
+  fresh.view = engineView(BETA, ["beta"]);
   expect(fresh.pays).toBe(false);
-  fresh.view = view(BETA, ["beta", "qwen", "openrouter"]);
+  fresh.view = engineView(BETA, ["beta", "qwen", "openrouter"]);
   expect(fresh.pays).toBe(false);
   expect(fresh.viaServer).toBe(true);
   // コードで断られて、自分のキーで続けている間は、自分で払う。Chrome の作り方で続けている間は、払わない
@@ -324,16 +321,16 @@ test("起動してからの料金は、自分のキーで払う分があると�
     translation: "hyMt2",
     furigana: "decider",
   };
-  fresh.view = view(BETA, ["beta", "qwen", "openrouter"], own);
+  fresh.view = engineView(BETA, ["beta", "qwen", "openrouter"], own);
   expect(fresh.pays).toBe(true);
   expect(fresh.viaServer).toBe(false);
-  fresh.view = view(BETA, ["beta"], CHROME);
+  fresh.view = engineView(BETA, ["beta"], CHROME);
   expect(fresh.pays).toBe(false);
   expect(fresh.viaServer).toBe(false);
   // 会社を名指しした工程（Jev）は、自分のキー
-  fresh.view = view({ ...BETA, terms: "jev" }, ["beta", "typesafe"]);
+  fresh.view = engineView({ ...BETA, terms: "jev" }, ["beta", "typesafe"]);
   expect(fresh.pays).toBe(true);
-  fresh.view = view(BEST, ["beta", "openai"]);
+  fresh.view = engineView(BEST, ["beta", "openai"]);
   expect(fresh.pays).toBe(true);
 });
 

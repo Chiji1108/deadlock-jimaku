@@ -11,10 +11,10 @@ use std::time::Instant;
 use tokio::sync::{broadcast, mpsc};
 
 use crate::access::Accesses;
-use crate::annotate::mark_first_person;
+use crate::annotate::{Review, mark_first_person};
 use crate::chrome;
 use crate::decide::{Asker, Decider};
-use crate::enrich::{Enricher, Span, cover, source_tokens};
+use crate::enrich::{Constraints, Enricher, Span, cover, source_tokens};
 use crate::furigana;
 use crate::llama::Llama;
 use crate::mt::Translator;
@@ -25,6 +25,7 @@ use crate::settings::{
     EmphasisSource, Phase, RubySource, Settings, TermsEngine, TranslationEngine, TranslationSource,
 };
 use crate::store::{ChromeEvent, Store};
+use crate::types::TermAudit;
 use crate::types::{
     Enriched, Glossary, RubySegment, TermName, Token, TranscriptionError, Translatable,
     Translations,
@@ -32,6 +33,7 @@ use crate::types::{
 
 pub struct Finisher {
     store: Arc<Store>,
+    language: String,
     /// LLM に聞く工程があり、鍵があるときだけ
     enricher: Option<Enricher>,
     /// 用語を Decisions API で確かめるときだけ
@@ -70,6 +72,7 @@ pub struct Heard {
     /// 直前の確定字幕（古い順）。LLM の文脈
     pub context: Vec<String>,
     pub tokens: Vec<Token>,
+    pub(crate) review: Option<Review>,
 }
 
 impl Finisher {
@@ -143,6 +146,7 @@ impl Finisher {
             deadlock: settings.deadlock_mode,
         });
         Self {
+            language: lang.clone(),
             store,
             enricher,
             decider,
@@ -207,16 +211,23 @@ impl Finisher {
             text,
             context,
             tokens,
+            review,
         } = heard;
         let llm = self.enricher.as_ref();
         let llm_words = llm.filter(|_| {
             phase.translation == Some(TranslationSource::Llm)
                 || phase.emphasis == Some(EmphasisSource::Llm)
         });
-        // 辞書は文ごとに store から取る（後から届いたり、作り直されたりする）
-        let loaded = self.store.glossary();
+        // 判定したときの辞書を使う。まだ届いていなかったら取り直す。
+        let (loaded, proposals) = match review {
+            Some(review) => (Some(review.loaded), Some(review.proposals)),
+            None => (self.store.glossary(), None),
+        };
         let glossary = loaded.as_ref().map(|l| l.glossary.clone());
-        let local = spans_of(&tokens);
+        let settings = self.store.settings();
+        let me = people::first_person(&settings.people);
+        let local = spans_of(&tokens, me.as_ref());
+        let mut term_audit = phase.emphasis.map(|_| TermAudit::Local);
         let (ruby, words) = tokio::join!(
             async {
                 // 読みの辞書は、判定モデルに選ばせるときだけ取る（日本語でなければ、広げない）
@@ -244,10 +255,25 @@ impl Finisher {
             },
             async {
                 if let Some(e) = llm_words {
+                    let constraints = match phase.emphasis {
+                        Some(EmphasisSource::Terms) => Constraints::Dictionary(&local),
+                        Some(EmphasisSource::Llm) => {
+                            Constraints::from_review(proposals.as_deref().unwrap_or_default())
+                        }
+                        _ => Constraints::Free,
+                    };
                     let asked = e
-                        .terms_and_translations(&text, &context, glossary.as_deref(), on_draft)
+                        .complete(&text, &context, glossary.as_deref(), constraints, on_draft)
                         .await;
-                    return answer("terms and translation", asked);
+                    let result = answer("terms and translation", asked)?;
+                    if phase.emphasis == Some(EmphasisSource::Llm) {
+                        term_audit = Some(if result.is_some() {
+                            TermAudit::Translation
+                        } else {
+                            TermAudit::Fallback
+                        });
+                    }
+                    return Ok(result);
                 }
                 // 用語を決めてから訳す。確かめられなければ、PC の中で付けた用語のまま訳す
                 let decider = self
@@ -255,24 +281,49 @@ impl Finisher {
                     .as_ref()
                     .filter(|_| phase.emphasis == Some(EmphasisSource::Decisions));
                 let nano = phase.emphasis == Some(EmphasisSource::Chrome);
-                let decided = match (decider, &loaded) {
+                let judgment = match (decider, &loaded) {
                     (Some(d), Some(loaded)) => answer(
                         "terms",
-                        d.terms(crate::http(), &text, &context, loaded)
-                            .await
-                            .map(Some),
+                        d.terms_with_rules(
+                            crate::http(),
+                            &text,
+                            &context,
+                            loaded,
+                            &settings.term_rules,
+                            proposals,
+                        )
+                        .await
+                        .map(Some),
                     )?,
                     // 候補がなければ聞かない。ページが答えなければ、PC の中で付けた用語のまま
                     (None, Some(loaded)) if nano => {
-                        match self.asker.ask("", &text, &context, loaded) {
+                        match self.asker.ask_reviewed(
+                            "",
+                            &text,
+                            &context,
+                            loaded,
+                            &settings.term_rules,
+                            proposals,
+                        ) {
+                            Some(asked) if !asked.needs_answers() => Some(asked.resolve(|_| None)),
                             Some(asked) => chrome::decide(&self.store, &asked, &id)
                                 .await
-                                .map(|choices| asked.spans(|name| choices.get(name).cloned())),
-                            None => None,
+                                .map(|choices| asked.resolve(|name| choices.get(name).cloned())),
+                            None => Some(crate::decide::Judgment {
+                                spans: local.clone(),
+                                audit: TermAudit::Local,
+                            }),
                         }
                     }
                     _ => None,
                 };
+                if (decider.is_some() || nano) && loaded.is_some() {
+                    term_audit = Some(TermAudit::Fallback);
+                }
+                let decided = judgment.map(|j| {
+                    term_audit = Some(j.audit);
+                    j.spans
+                });
                 let translations = match phase.translation {
                     Some(TranslationSource::ChromeTranslator) => {
                         let events = chrome.or_else(|| {
@@ -312,13 +363,12 @@ impl Finisher {
         let source = source_tokens(&spans, &ruby);
         // 用語を強調するなら、自分を指す言葉（一人称）にもアイコンを付ける。用語と翻訳が決まったあとなので、
         // 翻訳では名前に置き換わらない
-        let me = people::first_person(&self.store.settings().people);
-        let furigana = (phase.emphasis.is_some()).then(Furigana::shared).flatten();
-        let source = match (furigana, me) {
-            (Some(furigana), Some(me)) => mark_first_person(furigana, &text, source, &me),
-            _ => source,
+        let source = match me.filter(|_| phase.emphasis.is_some()) {
+            Some(me) => mark_first_person(&self.language, &text, source, &me),
+            None => source,
         };
         Ok(Enriched {
+            term_audit,
             source,
             translations,
         })
@@ -365,21 +415,39 @@ fn answer<T>(
 }
 
 /// 用語の区切り。ふつうの文字はつなげる
-fn spans_of(tokens: &[Token]) -> Vec<Span> {
+fn spans_of(tokens: &[Token], me: Option<&people::FirstPerson>) -> Vec<Span> {
     let mut spans = Vec::new();
     for token in tokens {
-        match (token, spans.last_mut()) {
-            (Token::Text { text, .. }, Some(Span::Text(t))) => t.push_str(text),
-            (Token::Text { text, .. }, _) => spans.push(Span::Text(text.clone())),
-            (
-                Token::Entity {
-                    reference, spoken, ..
-                },
-                _,
-            ) => spans.push(Span::Entity {
-                reference: reference.clone(),
-                spoken: spoken.clone().unwrap_or_default(),
-            }),
+        // 一人称に付けた自分の印は表示用。翻訳に渡すと "I" が自分の名前に置き換わってしまう。
+        let text = match token {
+            Token::Text { text, .. } => text,
+            Token::Entity {
+                reference,
+                spoken: Some(word),
+                ..
+            } if me.is_some_and(|me| {
+                me.reference == *reference
+                    && me
+                        .words
+                        .iter()
+                        .any(|w| w.to_lowercase() == word.to_lowercase())
+            }) =>
+            {
+                word
+            }
+            Token::Entity {
+                reference, spoken, ..
+            } => {
+                spans.push(Span::Entity {
+                    reference: reference.clone(),
+                    spoken: spoken.clone().unwrap_or_default(),
+                });
+                continue;
+            }
+        };
+        match spans.last_mut() {
+            Some(Span::Text(t)) => t.push_str(text),
+            _ => spans.push(Span::Text(text.clone())),
         }
     }
     spans
@@ -434,6 +502,9 @@ fn ruby_of(tokens: &[Token]) -> Vec<RubySegment> {
 }
 
 #[cfg(test)]
+mod english_eval;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -468,7 +539,7 @@ mod tests {
     #[test]
     fn local_tokens_split_into_terms_and_furigana() {
         assert_eq!(
-            spans_of(&local()),
+            spans_of(&local(), None),
             [
                 Span::Entity {
                     reference: "item:1".into(),
@@ -491,7 +562,7 @@ mod tests {
 
     #[test]
     fn local_terms_and_furigana_come_back_together() {
-        let tokens = source_tokens(&spans_of(&local()), &ruby_of(&local()));
+        let tokens = source_tokens(&spans_of(&local(), None), &ruby_of(&local()));
         assert_eq!(tokens[0], local()[0]);
         assert_eq!(
             tokens[1..],
@@ -507,7 +578,7 @@ mod tests {
             seg("取", Some("と")),
             seg("る", None),
         ];
-        let tokens = source_tokens(&spans_of(&local()), &llm);
+        let tokens = source_tokens(&spans_of(&local(), None), &llm);
         assert!(
             matches!(&tokens[0], Token::Entity { ruby: Some(r), .. } if r[0] == seg("拡張", Some("かくちょう")))
         );
@@ -580,6 +651,7 @@ mod tests {
             text: "拡張マガジンを取る".into(),
             context: Vec::new(),
             tokens: local(),
+            review: None,
         };
         let enriched = finisher
             .finish(heard, translate, Some(events), &phase, |_| {})
@@ -723,6 +795,7 @@ mod tests {
             text: "拡マガを取る".into(),
             context: Vec::new(),
             tokens: vec![text("拡マガを取る", None)],
+            review: None,
         };
         let phase = settings.plan().finals;
         let finished = finisher.finish(heard, Translatable::default(), None, &phase, |_| {});
@@ -778,6 +851,7 @@ mod tests {
             text: "拡張マガジンを取る".into(),
             context: Vec::new(),
             tokens: local(),
+            review: None,
         };
         // ページが開いていないので、訳は付かない
         let enriched = finisher
@@ -788,3 +862,6 @@ mod tests {
         assert_eq!(enriched.source[0], local()[0]);
     }
 }
+
+#[cfg(test)]
+mod term_tests;

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 左寄せ・中央・右寄せの選択肢。字幕とランクで同じ言葉とアイコンにする
   import AlignCenterIcon from "@lucide/svelte/icons/text-align-center";
   import AlignEndIcon from "@lucide/svelte/icons/text-align-end";
@@ -8,11 +10,11 @@
 
   let { value, onchange }: { value: Align; onchange: (value: Align) => void } = $props();
 
-  const ALIGNS: { value: Align; label: string; icon: typeof AlignStartIcon }[] = [
-    { value: "left", label: "左寄せ", icon: AlignStartIcon },
-    { value: "center", label: "中央", icon: AlignCenterIcon },
-    { value: "right", label: "右寄せ", icon: AlignEndIcon },
-  ];
+  const ALIGNS: { value: Align; label: string; icon: typeof AlignStartIcon }[] = $derived([
+    { value: "left", label: copy.style.left, icon: AlignStartIcon },
+    { value: "center", label: copy.style.center, icon: AlignCenterIcon },
+    { value: "right", label: copy.style.right, icon: AlignEndIcon },
+  ]);
 </script>
 
 <ToggleGroup.Root

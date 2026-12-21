@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, mpsc};
 
 use crate::access::Accesses;
-use crate::annotate::Annotator;
+use crate::annotate::{Annotation, Annotator};
 use crate::audio::{self, History, SAMPLE_RATE};
 use crate::chrome;
 use crate::finish::{self, Finished, Finisher};
@@ -406,7 +406,12 @@ impl Pipeline {
             return;
         };
         let phase = self.store.settings().plan().partial;
-        let (tokens, translate) = self.annotator.annotate(&text, &phase);
+        let text = self.annotator.prepare(text, false);
+        let Annotation {
+            tokens, translate, ..
+        } = self
+            .annotator
+            .annotate_with_context(&text, &phase, self.context.make_contiguous());
         seg.text = text;
         seg.tokens = phase.marks().then_some(tokens);
         self.store.upsert_segment(seg.clone());
@@ -424,10 +429,18 @@ impl Pipeline {
                 seg.text.push_str(&delta.text);
             }
             let phase = self.store.settings().plan().partial;
-            seg.tokens = phase
-                .marks()
-                .then(|| self.annotator.annotate(&seg.text, &phase).0);
-            self.store.upsert_segment(seg.clone());
+            // 追記するのは音声認識の原文。例えば Beboop の直後に s が届いたら
+            // Beboops のままに戻せるよう、表示用のコピーにだけ補正をかける。
+            let mut draft = seg.clone();
+            if phase.marks() {
+                draft.text = self.annotator.prepare(draft.text, false);
+                draft.tokens = Some(
+                    self.annotator
+                        .annotate_with_context(&draft.text, &phase, self.context.make_contiguous())
+                        .tokens,
+                );
+            }
+            self.store.upsert_segment(draft);
         }
     }
 
@@ -463,7 +476,7 @@ impl Pipeline {
             self.discard(id);
             return;
         }
-        let text = self.annotator.tidy(&text);
+        let text = self.annotator.prepare(text, true);
         // 途中の字幕を出さないときはここで初めて表示する。読む時間と並びはこの時刻から数える
         if seg.text.is_empty() {
             seg.started_at = now_ms();
@@ -471,20 +484,28 @@ impl Pipeline {
         seg.stage = Stage::Final;
         seg.text = text.clone();
         // 文と読みを同時に入れ替えるので、途中の字幕のふりがなやアイコンが消える瞬間がない
-        seg.tokens = plan
-            .partial
-            .marks()
-            .then(|| self.annotator.annotate(&text, &plan.partial).0);
+        seg.tokens = plan.partial.marks().then(|| {
+            self.annotator
+                .annotate_with_context(&text, &plan.partial, self.context.make_contiguous())
+                .tokens
+        });
         self.store.upsert_segment(seg.clone());
 
         let context = push_context(&mut self.context, &text);
-        let (tokens, translate) = self.annotator.annotate(&text, &plan.finals);
+        let Annotation {
+            tokens,
+            translate,
+            review,
+        } = self
+            .annotator
+            .annotate_with_context(&text, &plan.finals, &context);
         self.pending += 1;
         let heard = finish::Heard {
             id: id.to_owned(),
             text,
             context,
             tokens,
+            review,
         };
         let done = self.cloud.finished_tx.clone();
         self.cloud
@@ -725,7 +746,7 @@ pub fn keywords(glossary: &Glossary, lang: &str) -> Vec<String> {
     ]
     .into_iter()
     .flat_map(|kind| glossary.entities.values().filter(move |e| e.kind == kind))
-    .filter_map(|e| e.names.get(lang));
+    .filter_map(|e| e.spoken_name(lang));
     let mut terms: Vec<String> = Vec::new();
     for term in names {
         if terms.len() == MAX_KEYWORDS {
@@ -744,7 +765,9 @@ pub fn heroes(glossary: &Glossary, lang: &str) -> Vec<String> {
         .entities
         .values()
         .filter(|e| matches!(e.kind, EntityKind::Hero | EntityKind::Person));
-    let mut names: Vec<String> = heroes.filter_map(|e| e.names.get(lang).cloned()).collect();
+    let mut names: Vec<String> = heroes
+        .filter_map(|e| e.spoken_name(lang).cloned())
+        .collect();
     names.sort();
     names.dedup();
     names
@@ -778,6 +801,7 @@ mod tests {
             ("ru".into(), text("черновик")),
         ]));
         let enriched = Enriched {
+            term_audit: None,
             source: text("強い"),
             translations: Translations::from([("en".into(), text("final"))]),
         };
@@ -1283,6 +1307,7 @@ mod tests {
             "item:1": { "kind": "item", "className": "i", "names": { "en": "Extended Magazine" } }
         }));
         assert_eq!(keywords(&g, "ja"), ["ヘイズ", "バレットダンス"]);
+        assert_eq!(keywords(&g, "ru"), ["Haze", "Extended Magazine"]);
     }
 
     #[test]

@@ -1,12 +1,14 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 買ったアイテムのオーバーレイの設定（DESIGN.md 18.5）。ゲームの画面を、この PC の Deadlock のウィンドウ（Windows）か、
   // OBS のソース（どの OS でも。2 PC 配信）から読む（18.8）
+  import LanguageSelect from "../parts/LanguageSelect.svelte";
   import Help from "../parts/Help.svelte";
   import PlayIcon from "@lucide/svelte/icons/play";
   import { Button } from "$lib/components/ui/button";
   import * as Card from "$lib/components/ui/card";
   import * as Field from "$lib/components/ui/field";
-  import * as Select from "$lib/components/ui/select";
   import { Switch } from "$lib/components/ui/switch";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
   import AddToObs from "../parts/AddToObs.svelte";
@@ -16,7 +18,6 @@
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import ScreenReading from "../parts/ScreenReading.svelte";
   import { PURCHASES_SIZE } from "../../lib/overlay-size";
-  import { LABEL_LANGUAGES } from "../../lib/purchase-stats";
   import { overlayUrl, panel } from "../panel.svelte";
 
   const HOLDS = [4, 6, 8, 12];
@@ -25,36 +26,28 @@
   const c = $derived(s.purchaseCards);
   /** このオーバーレイが OBS につながっている */
   const inObs = $derived(panel.obs.includes("purchases"));
-  // 選べる言語は、統計のラベルがあり（日本語と英語）、名前を取っているもの（話す言語・英語・翻訳先）
-  const languages = $derived(
-    LABEL_LANGUAGES.filter((code) => [s.micLanguage, "en", ...s.translateTo].includes(code)),
-  );
-  /** 選んでいなければ話す言語。それが選べなければ英語（サーバーと同じ決まり） */
-  const language = $derived(
-    [c.language, s.micLanguage].find((code) => code && languages.includes(code)) ?? "en",
-  );
 </script>
 
 <OverlayPage>
   {#snippet preview()}
     <OverlayPreview
       src="/overlay/purchases.html?preview"
-      title="買ったアイテムのオーバーレイのプレビュー"
+      title={copy.items.purchasePreview}
       size={PURCHASES_SIZE}
     />
     <AddToObs
       url={overlayUrl("purchases")}
-      name="買ったアイテム"
+      name={copy.items.purchases}
       size={PURCHASES_SIZE}
-      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さを同じ割合で変えてください"
+      hint={copy.items.resize}
     />
     <!-- ゲームで買わなくても、OBS での位置や大きさを確かめられるようにする（字幕の「テスト字幕を流す」と同じ） -->
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <Button variant="outline" size="sm" disabled={!inObs} onclick={panel.demoPurchase}>
-        <PlayIcon />テスト表示を出す
+        <PlayIcon />{copy.items.test}
       </Button>
       <p class="text-xs text-muted-foreground">
-        {inObs ? "OBS に、見本を 1 回出します" : "OBS に追加すると使えます"}
+        {inObs ? copy.items.testHint : copy.items.connect}
       </p>
     </div>
   {/snippet}
@@ -67,24 +60,17 @@
     <Card.Root>
       <Card.Header>
         <Card.Title class="flex items-center gap-1.5"
-          >買ったアイテムのオーバーレイ<Help
-            >ゲームの画面を PC
-            の中だけで見て、持ち物が増えたときに、買ったアイテムを出します。画像は保存も送信もしません。見るのは、このオーバーレイが
-            OBS
-            につながっている間だけです。ショップを開いている間は出さず、閉じたときに、増えた分をまとめて出します。売ったアイテムを買い直すと、もう一度出します（ショップを開いたまま売って買い直したときは、出しません）</Help
-          ></Card.Title
+          >{copy.items.purchaseOverlay}<Help>{copy.items.purchaseHint}</Help></Card.Title
         >
         <!-- スイッチは置かない。OBS に足すことが、画面を読んでよいという本人の選択（ほかのオーバーレイと同じく、足せば出る） -->
         <Card.Description>
-          OBS に追加すると、ゲームの画面を読んで、買ったアイテムを出します。ヒーローやアイテム、HUD
-          の見た目を変える MOD
-          を入れていると読めません。ゲームのアップデートで画面の見た目が変わったときも、読めなくなることがあります
+          {copy.items.detection}
         </Card.Description>
       </Card.Header>
       <Card.Content class="flex flex-col gap-6">
         <Field.Group>
           <Field.Field>
-            <Field.Label>出しておく時間</Field.Label>
+            <Field.Label>{copy.items.hold}</Field.Label>
             <ToggleGroup.Root
               type="single"
               variant="outline"
@@ -94,49 +80,37 @@
                 v && panel.update({ purchaseCards: { holdSeconds: Number(v) } })}
             >
               {#each HOLDS as n (n)}
-                <ToggleGroup.Item value={String(n)} class="flex-1">{n} 秒</ToggleGroup.Item>
+                <ToggleGroup.Item value={String(n)} class="flex-1"
+                  >{copy.items.seconds(n)}</ToggleGroup.Item
+                >
               {/each}
             </ToggleGroup.Root>
           </Field.Field>
           <Field.Field>
-            <Field.Label>位置<Help>OBS のソースの箱の中で、表示を寄せる位置です</Help></Field.Label>
+            <Field.Label>{copy.items.placement}<Help>{copy.items.alignHint}</Help></Field.Label>
             <AnchorPicker
-              label="買ったアイテムの位置"
+              label={copy.items.purchasesPosition}
               value={c.anchor}
               onchange={(anchor) => panel.update({ purchaseCards: { anchor } })}
             />
           </Field.Field>
           <Field.Field>
             <Field.Label
-              >表示言語<Help
-                >日本語と英語から選べます。「購入率」などの言葉を、この 2
-                つの言語で用意しているためです</Help
-              ></Field.Label
+              >{copy.items.displayLanguage}<Help>{copy.items.available}</Help></Field.Label
             >
-            <Select.Root
-              type="single"
-              value={language}
-              onValueChange={(v) => panel.update({ purchaseCards: { language: v } })}
-            >
-              <Select.Trigger class="w-full">{panel.label(language)}</Select.Trigger>
-              <Select.Content>
-                {#each languages as code (code)}
-                  <Select.Item value={code}>{panel.label(code)}</Select.Item>
-                {/each}
-              </Select.Content>
-            </Select.Root>
+            <LanguageSelect
+              label={copy.items.displayLanguage}
+              value={c.language}
+              follow={copy.items.match(panel.label(s.micLanguage))}
+              onchange={(language) => panel.update({ purchaseCards: { language } })}
+            />
           </Field.Field>
           <Field.Field orientation="horizontal">
             <Field.Content>
-              <Field.Label
-                >統計を添える<Help
-                  >自分のヒーローでそのアイテムが買われる割合（最近 30
-                  日の試合）と、買われる時刻の平均を出します。めったに買われないアイテムには「珍しい」、半分以上の試合で買われるアイテムには「定番」と付けます</Help
-                ></Field.Label
-              >
+              <Field.Label>{copy.items.stats}<Help>{copy.items.statsHelp}</Help></Field.Label>
             </Field.Content>
             <Switch
-              aria-label="統計を添える"
+              aria-label={copy.items.stats}
               checked={c.showRate}
               onCheckedChange={(showRate) => panel.update({ purchaseCards: { showRate } })}
             />

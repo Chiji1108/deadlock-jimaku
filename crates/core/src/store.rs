@@ -12,9 +12,7 @@ use tokio::sync::{Notify, broadcast, watch};
 use crate::assets::Loaded;
 use crate::chrome::{self, Browser};
 use crate::fonts::Library;
-use crate::settings::{
-    self, Engines, FinalSource, LiveSource, Settings, SettingsPatch, SubtitleDisplay,
-};
+use crate::settings::{self, Engines, FinalSource, Settings, SettingsPatch, SubtitleDisplay};
 use crate::stats::Tally;
 use crate::types::{
     ChromeCommand, ChromeMic, Decided, Downloading, Heard, ItemCardsView, LiveState, LiveStatus,
@@ -54,14 +52,22 @@ impl ChromeTab {
     }
 }
 
+/// 設定の読み書きを直列にし、操作パネルごとにどの変更まで受け取ったかを区別する。
+struct Persistence {
+    /// 読み込みに失敗したら元のファイルを既定値で上書きしない。
+    unsaved: Option<String>,
+    /// この起動中だけ使う番号。設定ファイルやアカウントには保存しない。
+    revision: u32,
+}
+
 pub struct Store {
     /// 変わったら `runtime` が処理を張り直す
     settings: watch::Sender<Settings>,
     /// 設定・辞書・キャッシュを置く場所
     data_dir: PathBuf,
-    /// 設定ファイルを読めなかった理由。そのときは変更をメモリにだけ当てて保存しない（既定値で上書きしない）。
-    /// 保存の読み込み〜書き込みをまとめて排他し、同時の変更が消えないようにする
-    unsaved: Mutex<Option<String>>,
+    persistence: Mutex<Persistence>,
+    /// このアプリの操作パネルと字幕処理が同時にサインインしないようにする。
+    pub(crate) beta_session: tokio::sync::Mutex<crate::runtime::BetaSession>,
     /// 字幕を始められなかった理由（操作パネルに出す）
     transcription_error: Mutex<Option<TranscriptionError>>,
     /// ベータのコードで断られた理由と、そのあとの続け方（DESIGN.md 17.2）。保存はしない
@@ -76,6 +82,7 @@ pub struct Store {
     downloading: Mutex<Option<Downloading>>,
     segments: Mutex<VecDeque<Segment>>,
     glossary: watch::Sender<Option<Loaded>>,
+    pub(crate) term_library: crate::terms::review::LibraryCache,
     /// 新しい版の辞書を作り直すよう頼んだ回数。変わると `runtime` が辞書の処理を張り直す
     glossary_refreshes: AtomicU64,
     rank: Mutex<Option<RankState>>,
@@ -144,7 +151,11 @@ impl Store {
         Arc::new(Self {
             settings: watch::Sender::new(settings),
             data_dir,
-            unsaved: Mutex::new(unsaved),
+            persistence: Mutex::new(Persistence {
+                unsaved,
+                revision: 0,
+            }),
+            beta_session: Default::default(),
             transcription_error: Mutex::new(None),
             fallback: Mutex::new(None),
             update: Mutex::new(None),
@@ -153,6 +164,7 @@ impl Store {
             downloading: Mutex::new(None),
             segments: Mutex::new(VecDeque::new()),
             glossary: watch::Sender::new(None),
+            term_library: Default::default(),
             glossary_refreshes: AtomicU64::new(0),
             rank: Mutex::new(None),
             tx: broadcast::channel(256).0,
@@ -176,13 +188,27 @@ impl Store {
     /// 今の字幕の作り方。ベータのコードで断られて Chrome で続けている間は、工程だけ Chrome のモードにしたもの。
     /// 自分のキーで続けている間は、サーバーに頼む工程だけ、自分のキーで頼むものにしたもの
     pub fn settings(&self) -> Settings {
+        self.settings_for_language(None)
+    }
+
+    /// 別言語の判定を試すときも、実行中のフォールバックと工程の制限を適用する。
+    pub(crate) fn settings_for_language(&self, language: Option<&str>) -> Settings {
         let mut settings = self.saved();
+        if let Some(language) = language {
+            settings.mic_language = language.to_owned();
+            settings.translate_to.retain(|code| code != language);
+        }
         settings.engines = match self.continues_with() {
             Some(Fallback::Chrome) => Engines::CHROME,
             Some(Fallback::OwnKeys) => settings.engines.with_own_keys(),
             None => settings.engines,
         };
+        settings.engines = settings.engines_for_language();
         settings
+    }
+
+    pub fn locale(&self) -> crate::locale::Locale {
+        self.settings.borrow().ui_language.resolve()
     }
 
     /// 保存してある設定（利用者が選んだもの）
@@ -203,8 +229,8 @@ impl Store {
     }
 
     /// ベータのコードで断られたら、字幕を止めずに続ける。配信の途中で字幕が消えるのがいちばん困るため。続けるなら true。
-    /// `own_keys`（ベータのコードで使っていた会社すべてに、自分のキーがある）なら、同じ作り方のまま自分のキーで続ける。
-    /// なければ、Chrome の作り方で続ける。ただし、途中の字幕を Chrome で作っていないときは続けない（開いていない
+    /// 途中の字幕に Chrome を使っていれば、無料の Chrome で続ける。ほかのモードでは、
+    /// 必要な自分のキーがないときは続けない（開いていない
     /// Chrome を開いて、選んでいない送り先に音声を送ることになる）
     pub fn fall_back(&self, refused: &TranscriptionError, own_keys: bool) -> bool {
         let beta = matches!(
@@ -213,11 +239,13 @@ impl Store {
                 | TranscriptionError::BetaRefused
                 | TranscriptionError::BetaOutdated
         );
-        let with = match own_keys {
-            true => Fallback::OwnKeys,
-            false => Fallback::Chrome,
+        let chrome = self.saved().plan().uses_chrome();
+        // Chrome で続けられるときは、別のモード用に保存してある個人のキーを自動で使わない。
+        let with = if own_keys && !chrome {
+            Fallback::OwnKeys
+        } else {
+            Fallback::Chrome
         };
-        let chrome = self.saved().engines.live == LiveSource::Chrome;
         // 自分のキーでも断られたのなら、もう続けようがない
         let again = self.continues_with() == Some(Fallback::OwnKeys);
         if !beta || again || (with == Fallback::Chrome && !chrome) {
@@ -275,7 +303,7 @@ impl Store {
 
     /// 操作パネルからの変更を当てて保存する。読めない値なら何も変えずにエラー
     pub fn update_settings(&self, patch: SettingsPatch) -> Result<Settings, String> {
-        let unsaved = self.unsaved.lock().unwrap();
+        let mut persistence = self.persistence.lock().unwrap();
         let current = self.saved();
         let next = current.apply(patch)?;
         if next == current {
@@ -285,7 +313,7 @@ impl Store {
         if next.engines != current.engines || !next.transcription_enabled {
             *self.fallback.lock().unwrap() = None;
         }
-        if unsaved.is_none() {
+        if persistence.unsaved.is_none() {
             settings::save(&self.data_dir, &next).map_err(|e| e.to_string())?;
         }
         let display = display(&next);
@@ -298,17 +326,32 @@ impl Store {
         if display_changed {
             let _ = self.tx.send(display);
         }
-        if next.obs_seen != current.obs_seen
+        if next.mic_language != current.mic_language
+            || next.translate_to != current.translate_to
+            || next.deadlock_mode != current.deadlock_mode
+        {
+            self.send_sample();
+        }
+        persistence.revision = persistence.revision.wrapping_add(1);
+        if next.ui_language != current.ui_language
+            || next.obs_seen != current.obs_seen
             || next.transcription_enabled != current.transcription_enabled
         {
             let _ = self.tx.send(ServerMsg::SettingsChanged);
+        } else {
+            // ドックとアプリの両方を開いていても、変更した側は RPC の応答で追いつく。
+            // 設定全体を WS に流さず、Chrome の音声認識にも余分な同期を求めない。
+            let _ = self.tx.send(ServerMsg::SettingsSaved {
+                revision: persistence.revision,
+            });
         }
         Ok(next)
     }
 
-    /// 設定を保存できない理由（操作パネルに出す）
-    pub fn unsaved(&self) -> Option<String> {
-        self.unsaved.lock().unwrap().clone()
+    /// 進んだ番号だけを先に取り出さないよう、設定と同じロックの中で読む。
+    pub(crate) fn panel_settings(&self) -> (Settings, u32, Option<String>) {
+        let state = self.persistence.lock().unwrap();
+        (self.saved(), state.revision, state.unsaved.clone())
     }
 
     pub fn set_transcription_error(&self, error: Option<TranscriptionError>) {
@@ -364,6 +407,11 @@ impl Store {
         }
     }
 
+    /// 保存されたかをほかの操作パネルでも取り直す。資格情報の中身は流さない。
+    pub(crate) fn credentials_changed(&self) {
+        let _ = self.tx.send(ServerMsg::SettingsChanged);
+    }
+
     /// 設定は変わらないが、処理を張り直す（API キーを変えたときなど）
     pub fn restart(&self) {
         self.settings.send_modify(|_| {});
@@ -417,7 +465,9 @@ impl Store {
         msgs.push(ServerMsg::ScreenStatus {
             status: self.screen_status.lock().unwrap().clone(),
         });
-        msgs.push(display(&self.settings()));
+        let settings = self.settings();
+        msgs.push(display(&settings));
+        msgs.push(self.sample(&settings));
         msgs.push(ServerMsg::Usage {
             usage: self.meter.watch().borrow().clone(),
         });
@@ -519,7 +569,7 @@ impl Store {
             replaced = tab.status.is_some();
             tab.mic = None;
             // 読み込み直されたので、落ちたという案内は要らない。ほかの案内は開き直すまで残す
-            let crashed = |window: &LiveStatus| window.detail.as_deref() == Some(chrome::CRASHED);
+            let crashed = |window: &LiveStatus| window.state == LiveState::Crashed;
             if tab.window.as_ref().is_some_and(crashed) {
                 tab.window = None;
             }
@@ -633,7 +683,7 @@ impl Store {
                 drop(browser);
                 self.set_chrome_window(Some(LiveStatus {
                     state: LiveState::Missing,
-                    detail: Some("Google Chrome が必要です".into()),
+                    detail: None,
                 }));
             }
         }
@@ -708,6 +758,20 @@ impl Store {
         let client_version = loaded.glossary.client_version;
         self.glossary.send_replace(Some(loaded));
         let _ = self.tx.send(ServerMsg::GlossaryUpdated { client_version });
+        self.send_sample();
+    }
+
+    /// 見本は履歴、統計、配信の字幕には入れない。辞書が準備中でも組み込みの文で表示できる。
+    fn sample(&self, settings: &Settings) -> ServerMsg {
+        let glossary = self.glossary.borrow();
+        ServerMsg::CaptionSample {
+            segment: crate::demo::preview(settings, glossary.as_ref().map(|l| l.glossary.as_ref())),
+        }
+    }
+
+    fn send_sample(&self) {
+        let settings = self.settings.borrow();
+        let _ = self.tx.send(self.sample(&settings));
     }
 
     pub fn set_standard_words(&self, words: Vec<crate::vocabulary::StandardWord>) {
@@ -866,10 +930,46 @@ mod tests {
     }
 
     #[test]
+    fn the_free_beta_never_charges_keys_saved_for_other_modes() {
+        let dir = tempfile::tempdir().unwrap();
+        for engines in [
+            Engines::BETA,
+            Engines {
+                furigana: crate::settings::RubySource::Dictionary,
+                ..Engines::BETA
+            },
+        ] {
+            let settings = Settings {
+                engines,
+                mic_language: "en".into(),
+                translate_to: vec![],
+                ..Settings::default()
+            };
+            let store = Store::new(Ok(settings), dir.path().to_owned());
+            assert_eq!(
+                store.settings().engines.terms,
+                crate::settings::TermsEngine::Server
+            );
+            assert_eq!(
+                store.settings().plan().partial.emphasis,
+                Some(crate::settings::EmphasisSource::Terms)
+            );
+            assert_eq!(
+                store.settings().plan().finals.emphasis,
+                Some(crate::settings::EmphasisSource::Decisions)
+            );
+            assert!(store.fall_back(&TranscriptionError::BetaLimit, true));
+            assert_eq!(store.continues_with(), Some(Fallback::Chrome));
+            assert_eq!(store.settings().engines, Engines::CHROME);
+            assert_eq!(store.saved().engines, engines);
+        }
+    }
+
+    #[test]
     fn a_refused_beta_code_stops_when_chrome_is_not_in_use() {
         let settings = Settings {
             engines: Engines {
-                live: LiveSource::QwenAudioStreaming,
+                live: crate::settings::LiveSource::QwenAudioStreaming,
                 ..Engines::BETA
             },
             ..Settings::default()
@@ -1051,20 +1151,16 @@ mod tests {
     async fn a_loaded_page_clears_only_the_crash_notice() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(Ok(Settings::default()), dir.path().to_owned());
-        let window = |detail: &str| {
+        let window = |state| {
             Some(LiveStatus {
-                state: LiveState::Failed,
-                detail: Some(detail.into()),
+                state,
+                detail: None,
             })
         };
-        store.set_chrome_window(window("Chrome が閉じられました"));
+        store.set_chrome_window(window(LiveState::Closed));
         store.connect_chrome();
-        assert_eq!(
-            store.snapshot_chrome_status(),
-            window("Chrome が閉じられました")
-        );
-
-        store.set_chrome_window(window(chrome::CRASHED));
+        assert_eq!(store.snapshot_chrome_status(), window(LiveState::Closed));
+        store.set_chrome_window(window(LiveState::Crashed));
         let mut rx = store.subscribe();
         store.connect_chrome();
         assert_eq!(store.snapshot_chrome_status(), None);
@@ -1135,6 +1231,24 @@ mod tests {
     }
 
     #[test]
+    fn changing_the_interface_notifies_the_chrome_window_without_changing_speech() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(Ok(Settings::default()), dir.path().to_owned());
+        let mut rx = store.subscribe();
+        let before = store.saved();
+        let change = || SettingsPatch {
+            ui_language: Some(crate::locale::UiLanguage::En),
+            ..Default::default()
+        };
+        let after = store.update_settings(change()).unwrap();
+        assert_eq!(before.mic_language, after.mic_language);
+        assert_eq!(before.translate_to, after.translate_to);
+        assert!(matches!(rx.try_recv(), Ok(ServerMsg::SettingsChanged)));
+        store.update_settings(change()).unwrap();
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
     fn first_obs_seen_is_announced_once_and_only_changes_are_saved() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(Ok(Settings::default()), dir.path().to_owned());
@@ -1150,6 +1264,67 @@ mod tests {
         store.update_settings(seen()).unwrap();
         assert!(rx.try_recv().is_err());
         assert!(!file.exists());
+    }
+
+    #[test]
+    fn other_panels_learn_about_an_edit_without_broadcasting_private_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(Ok(Settings::default()), dir.path().to_owned());
+        let mut rx = store.subscribe();
+        let edit = || SettingsPatch {
+            onboarding_closed: Some(true),
+            ..Default::default()
+        };
+        let first = store.update_settings(edit()).unwrap();
+        assert_eq!(store.panel_settings(), (first, 1, None));
+        assert_eq!(rx.try_recv(), Ok(ServerMsg::SettingsSaved { revision: 1 }));
+        store.update_settings(edit()).unwrap();
+        let mut rules = store.saved().term_rules;
+        rules.scope = crate::terms::rules::CheckScope::Local;
+        let second = store
+            .update_settings(SettingsPatch {
+                term_rules: Some(rules),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(store.panel_settings(), (second, 2, None));
+        let message = rx.try_recv().unwrap();
+        assert_eq!(
+            serde_json::to_value(message).unwrap(),
+            json!({"type":"settings.saved","revision":2})
+        );
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn previews_follow_languages_without_touching_the_broadcast_or_history() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(Ok(Settings::default()), dir.path().to_owned());
+        let mut rx = store.subscribe();
+        let initial = store
+            .current_state()
+            .into_iter()
+            .find(|m| m.topic() == crate::types::Topic::Preview);
+        assert!(matches!(initial, Some(ServerMsg::CaptionSample { .. })));
+        store
+            .update_settings(SettingsPatch {
+                mic_language: Some("ko".into()),
+                translate_to: Some(vec!["es".into(), "de".into()]),
+                ..Default::default()
+            })
+            .unwrap();
+        let mut samples = vec![];
+        while let Ok(msg) = rx.try_recv() {
+            assert_ne!(msg.topic(), crate::types::Topic::Subtitle);
+            if let ServerMsg::CaptionSample { segment } = msg {
+                samples.push(segment);
+            }
+        }
+        assert_eq!(samples.len(), 1);
+        assert_eq!(samples[0].lang, "ko");
+        let output = samples[0].enriched.as_ref().unwrap();
+        assert_eq!(output.translations.keys().collect::<Vec<_>>(), ["de", "es"]);
+        assert!(snapshot_segments(&store).is_empty());
     }
 
     #[test]

@@ -3,4 +3,4 @@
 /**
  * サインインできなかった理由
  */
-export type BetaRefusal = { "error": "closed" } | { "error": "tooMany" } | { "error": "full" } | { "error": "unreachable", detail: string, };
+export type BetaRefusal = { "error": "storage" } | { "error": "closed" } | { "error": "tooMany" } | { "error": "full" } | { "error": "unreachable", detail: string, };

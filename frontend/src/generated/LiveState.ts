@@ -3,4 +3,4 @@
 /**
  * 字幕の処理や Chrome のページの状態（DESIGN.md 9.6）
  */
-export type LiveState = "preparing" | "listening" | "blocked" | "missing" | "failed";
+export type LiveState = "preparing" | "listening" | "blocked" | "missing" | "closed" | "unreachable" | "crashed" | "failed";

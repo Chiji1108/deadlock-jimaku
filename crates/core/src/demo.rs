@@ -1,8 +1,10 @@
 //! ダミーの Segment を partial → final → enriched と流す（動作確認用）。
 //! 「おすすめ」のモードと同じく、話している途中からふりがな・用語・訳を付ける。
 
-use std::sync::Arc;
+use crate::settings::Settings;
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use tokio::time::sleep;
@@ -10,38 +12,60 @@ use tokio::time::sleep;
 use crate::markup::{parse, plain};
 use crate::now_ms;
 use crate::store::Store;
-use crate::types::{Enriched, Segment, Stage, Token, Translations};
+use crate::types::{Enriched, Glossary, Segment, Stage, Token, Translations};
 
-/// `[漢字|かんじ]` はルビ、`{hero:13|ヘイズ}` はエンティティ（`|` の後は発話された表現。
-/// 訳文では辞書がまだないときに出す名前）。訳文は設定の翻訳先にある言語だけを流す
-struct Line {
-    source: &'static str,
-    en: &'static str,
-    ru: &'static str,
+/// プレビューとテスト字幕は同じ文を使う。外部の翻訳サービスには送らない。
+const COUNT: usize = 3;
+static LINES: LazyLock<BTreeMap<&str, [&str; COUNT]>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("demo-lines.json")).expect("valid caption samples")
+});
+
+fn caption(settings: &Settings, index: usize, glossary: Option<&Glossary>) -> Enriched {
+    let line = |lang: &str| {
+        let mut tokens = parse(LINES.get(lang).unwrap_or(&LINES["en"])[index]);
+        for token in &mut tokens {
+            let Token::Entity {
+                reference,
+                spoken: Some(spoken),
+                ..
+            } = token
+            else {
+                continue;
+            };
+            if let Some(name) = glossary.and_then(|g| g.entities.get(reference)?.names.get(lang)) {
+                spoken.clone_from(name);
+            }
+            if !settings.deadlock_mode {
+                *token = Token::Text {
+                    text: std::mem::take(spoken),
+                    ruby: None,
+                };
+            }
+        }
+        tokens
+    };
+    Enriched {
+        term_audit: None,
+        source: line(&settings.mic_language),
+        translations: settings
+            .translate_to
+            .iter()
+            .map(|lang| (lang.clone(), line(lang)))
+            .collect(),
+    }
 }
 
-const LINES: &[Line] = &[
-    Line {
-        source: "さあ、[始|はじ]まりました。デッドロック[実況|じっきょう]です。",
-        en: "Here we go! This is a Deadlock stream.",
-        ru: "Итак, начинаем! Это стрим по Deadlock.",
-    },
-    Line {
-        source: "[私|わたし]の[一番|いちばん][好|す]きなキャラは{hero:13|ヘイズ}ですね。",
-        en: "My favorite character is {hero:13|Haze}.",
-        ru: "Мой любимый персонаж — {hero:13|Haze}.",
-    },
-    Line {
-        source: "{hero:13|ヘイズ}の{ability:731943444|バレットダンス}はめっちゃ[強|つよ]い。",
-        en: "{hero:13|Haze}'s {ability:731943444|Bullet Dance} is really strong.",
-        ru: "{ability:731943444|Bullet Dance} у {hero:13|Haze} очень сильный.",
-    },
-    Line {
-        source: "まずは{item:1548066885|拡張マガジン}を[買|か]おう。",
-        en: "Let's buy {item:1548066885|Extended Magazine} first.",
-        ru: "Сначала купим {item:1548066885|Extended Magazine}.",
-    },
-];
+/// 見本は操作パネルのプレビューにだけ返す。OBS へ送るのは明示的なテストのときだけ。
+pub fn preview(settings: &Settings, glossary: Option<&Glossary>) -> Segment {
+    let enriched = caption(settings, 0, glossary);
+    Segment {
+        id: "sample".into(),
+        stage: Stage::Enriched,
+        text: plain(&enriched.source),
+        enriched: Some(enriched),
+        ..new_segment(&settings.mic_language)
+    }
+}
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
@@ -51,15 +75,19 @@ pub fn spawn_once(store: Arc<Store>) {
         return;
     }
     tokio::spawn(async move {
-        run(&store).await;
+        play(&store, false).await;
         RUNNING.store(false, Ordering::SeqCst);
     });
 }
 
 pub async fn run(store: &Store) {
-    for (i, line) in LINES.iter().enumerate() {
-        play_line(store, line).await;
-        if i == 0 {
+    play(store, true).await;
+}
+
+async fn play(store: &Store, with_noise: bool) {
+    for i in 0..COUNT {
+        play_line(store, i).await;
+        if with_noise && i == 0 {
             play_noise(store).await;
         }
         sleep(Duration::from_millis(1500)).await;
@@ -69,16 +97,19 @@ pub async fn run(store: &Store) {
 /// 途中の訳が、話した文字より何文字ぶん遅れるか
 const DRAFT_LAG: usize = 4;
 
-async fn play_line(store: &Store, line: &Line) {
-    let source = parse(line.source);
+async fn play_line(store: &Store, index: usize) {
+    let settings = store.settings();
+    let Enriched {
+        source,
+        translations,
+        ..
+    } = caption(
+        &settings,
+        index,
+        store.glossary().as_ref().map(|l| l.glossary.as_ref()),
+    );
     let final_text = plain(&source);
-    let translations: Vec<(String, Vec<Token>)> = [("en", line.en), ("ru", line.ru)]
-        .into_iter()
-        .filter(|(lang, _)| store.settings().translate_to.iter().any(|t| t == lang))
-        .map(|(lang, text)| (lang.into(), parse(text)))
-        .collect();
-
-    let mut seg = new_segment();
+    let mut seg = new_segment(&settings.mic_language);
     let total = final_text.chars().count();
     for end in (2..=total).step_by(2).chain([total]) {
         seg.text = final_text.chars().take(end).collect();
@@ -106,8 +137,9 @@ async fn play_line(store: &Store, line: &Line) {
     seg.stage = Stage::Enriched;
     seg.draft = None;
     seg.enriched = Some(Enriched {
+        term_audit: None,
         source,
-        translations: translations.into_iter().collect(),
+        translations,
     });
     seg.settled_at = Some(now_ms());
     store.upsert_segment(seg);
@@ -160,22 +192,22 @@ fn revealed(tokens: &[Token], count: usize, words: bool) -> Vec<Token> {
 
 /// 咳や「えー」などの断片が discarded で消えることを確かめる
 async fn play_noise(store: &Store) {
-    let mut seg = new_segment();
-    seg.text = "えー".into();
+    let mut seg = new_segment(&store.settings().mic_language);
+    seg.text = if seg.lang == "ja" { "えー" } else { "…" }.into();
     store.upsert_segment(seg.clone());
     sleep(Duration::from_millis(1200)).await;
     seg.stage = Stage::Discarded;
     store.upsert_segment(seg);
 }
 
-fn new_segment() -> Segment {
+fn new_segment(lang: &str) -> Segment {
     let started_at = now_ms();
     Segment {
         id: format!("demo-{started_at}"),
         started_at,
         spoken_at: started_at,
         stage: Stage::Partial,
-        lang: "ja".into(),
+        lang: lang.into(),
         text: String::new(),
         enriched: None,
         tokens: None,
@@ -190,11 +222,61 @@ mod tests {
 
     #[test]
     fn every_line_parses() {
-        for line in LINES {
-            for markup in [line.source, line.en, line.ru] {
-                assert!(!parse(markup).is_empty());
+        assert_eq!(LINES.len(), crate::lang::LANGUAGES.len());
+        for language in crate::lang::LANGUAGES.iter() {
+            for markup in LINES[language.code] {
+                let text = plain(&parse(markup));
+                assert!(
+                    !text.is_empty() && !text.contains(['[', ']', '{', '}', '|']),
+                    "{markup}"
+                );
             }
         }
+    }
+
+    #[test]
+    fn samples_use_the_selected_languages_and_highlighting() {
+        let mut settings = Settings {
+            mic_language: "en".into(),
+            translate_to: vec!["ja".into(), "es".into()],
+            ..Default::default()
+        };
+        let seg = preview(&settings, None);
+        assert_eq!(seg.lang, "en");
+        assert_eq!(seg.text, "Haze is pushing the left lane.");
+        let line = seg.enriched.unwrap();
+        assert_eq!(line.translations.len(), 2);
+        assert_eq!(
+            plain(&line.translations["ja"]),
+            "ヘイズが左レーンを押してる。"
+        );
+        assert!(plain(&line.translations["es"]).contains("izquierda"));
+        assert!(matches!(&line.source[0], Token::Entity { .. }));
+        settings.deadlock_mode = false;
+        settings.translate_to.clear();
+        let line = caption(&settings, 2, None);
+        assert!(line.translations.is_empty());
+        assert!(
+            line.source
+                .iter()
+                .all(|token| matches!(token, Token::Text { .. }))
+        );
+    }
+
+    #[test]
+    fn preview_prefers_game_names_from_the_current_build() {
+        let settings = Settings {
+            mic_language: "ru".into(),
+            translate_to: vec!["zh-Hant".into()],
+            ..Default::default()
+        };
+        let glossary: Glossary = serde_json::from_value(serde_json::json!({
+            "clientVersion": 1, "languages": ["ru", "zh-Hant"],
+            "entities": {"hero:13": {"kind": "hero", "className": "hero_haze", "names": {"ru": "Новая", "zh-Hant": "新名"}}}
+        })).unwrap();
+        let shown = preview(&settings, Some(&glossary)).enriched.unwrap();
+        assert!(plain(&shown.source).contains("Новая"));
+        assert!(plain(&shown.translations["zh-Hant"]).contains("新名"));
     }
 
     #[test]

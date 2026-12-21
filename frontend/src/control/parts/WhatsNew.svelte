@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { ui } from "../../lib/locale.svelte";
+  import { copy } from "../copy";
+
   // 更新したあとの最初の起動で、何が変わったかを出す（サイトから読む CHANGELOG.md）。閉じたら、今の版まで見たことにする。
   // 読めなかったら出さず、見たことにもしない（次につながった起動で出る）
-  import { onMount } from "svelte";
   import { Button } from "$lib/components/ui/button";
   import * as Dialog from "$lib/components/ui/dialog";
   import { load, pictured, releaseOf, unseen, type Release } from "../../lib/changelog";
@@ -9,15 +11,22 @@
   import ReleaseNotes from "./ReleaseNotes.svelte";
 
   let all = $state<Release[]>([]);
-  onMount(
-    () =>
-      void load().then(
-        (r) => (all = r),
-        () => {},
-      ),
-  );
-
   const version = $derived(panel.view?.version);
+  $effect(() => {
+    let ignore = false;
+    all = [];
+    if (!version || panel.settings?.notesSeen === releaseOf(version)) return;
+    void load(ui.locale).then(
+      (r) => {
+        if (!ignore) all = r;
+      },
+      () => {},
+    );
+    return () => {
+      ignore = true;
+    };
+  });
+
   const releases = $derived(version ? unseen(all, panel.settings?.notesSeen, version) : []);
 
   async function close() {
@@ -30,20 +39,20 @@
     class={["max-h-[85vh] overflow-y-auto", pictured(releases) ? "sm:max-w-2xl" : "sm:max-w-md"]}
   >
     <Dialog.Header>
-      <Dialog.Title>更新しました</Dialog.Title>
-      <Dialog.Description>v{version} で変わったこと</Dialog.Description>
+      <Dialog.Title>{copy.about.updated}</Dialog.Title>
+      <Dialog.Description>{copy.about.whatsNew(version ?? "")}</Dialog.Description>
     </Dialog.Header>
     <ReleaseNotes {releases} />
     <a
       class="text-sm underline"
       href={`https://github.com/Chiji1108/deadlock-jimaku/releases/tag/v${version}`}
       target="_blank"
-      rel="noreferrer">詳しくはこちら</a
+      rel="noreferrer">{copy.about.details}</a
     >
     <Dialog.Footer>
       <Dialog.Close>
         {#snippet child({ props })}
-          <Button {...props}>閉じる</Button>
+          <Button {...props}>{copy.about.close}</Button>
         {/snippet}
       </Dialog.Close>
     </Dialog.Footer>

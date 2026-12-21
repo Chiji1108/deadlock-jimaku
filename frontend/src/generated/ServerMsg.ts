@@ -22,7 +22,7 @@ import type { SubtitleStyle } from "./SubtitleStyle";
 import type { TranscriptionError } from "./TranscriptionError";
 import type { Use } from "./Use";
 
-export type ServerMsg = { "type": "snapshot", segments: Array<Segment>, } | { "type": "segment.upsert", segment: Segment, } | { "type": "glossary.updated", clientVersion: number, } | { "type": "rank.update", rank: RankState | null, } | { "type": "transcription.status", error: TranscriptionError | null, 
+export type ServerMsg = { "type": "snapshot", segments: Array<Segment>, } | { "type": "segment.upsert", segment: Segment, } | { "type": "caption.sample", segment: Segment, } | { "type": "glossary.updated", clientVersion: number, } | { "type": "rank.update", rank: RankState | null, } | { "type": "transcription.status", error: TranscriptionError | null, 
 /**
  * PC の中の文字起こしか LLM を準備している（初回はダウンロードを待つ）
  */
@@ -34,4 +34,4 @@ downloading: Downloading | null, } | { "type": "display", subtitles: SubtitleDis
 /**
  * 翻訳の行の並び（`Settings::translate_to` の順）
  */
-translateTo: Array<string>, rankLanguage: string, rankContent: RankContent, rankLayout: RankLayout, rankAlign: Align, rankAnchor: Anchor, rankStyle: RankStyle, itemCards: ItemCardsView, purchaseCards: PurchaseCardsView, } | { "type": "audio.level", db: number, } | { "type": "usage", usage: Periods<{ [key in Use]?: Amount }>, } | { "type": "stats", stats: StatsView, } | { "type": "live.status", status: LiveStatus | null, } | { "type": "chrome.status", status: LiveStatus | null, } | { "type": "chrome.mic", mic: ChromeMic | null, } | { "type": "obs.status", overlays: Array<Overlay>, } | { "type": "settings.changed" } | { "type": "purchase", purchase: Purchase, } | { "type": "screen.status", status: ScreenStatus, };
+translateTo: Array<string>, rankLanguage: string, rankContent: RankContent, rankLayout: RankLayout, rankAlign: Align, rankAnchor: Anchor, rankStyle: RankStyle, itemCards: ItemCardsView, purchaseCards: PurchaseCardsView, } | { "type": "audio.level", db: number, } | { "type": "usage", usage: Periods<{ [key in Use]?: Amount }>, } | { "type": "stats", stats: StatsView, } | { "type": "live.status", status: LiveStatus | null, } | { "type": "chrome.status", status: LiveStatus | null, } | { "type": "chrome.mic", mic: ChromeMic | null, } | { "type": "obs.status", overlays: Array<Overlay>, } | { "type": "settings.saved", revision: number, } | { "type": "settings.changed" } | { "type": "purchase", purchase: Purchase, } | { "type": "screen.status", status: ScreenStatus, };

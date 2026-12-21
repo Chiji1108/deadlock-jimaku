@@ -12,8 +12,10 @@ use ts_rs::TS;
 
 use crate::db;
 use crate::lang;
+use crate::locale::{Locale, UiLanguage};
 use crate::people::{self, Person};
 use crate::secrets::Provider;
+use crate::terms::rules::{CheckScope, TermRules};
 use crate::types::LangCode;
 use crate::vocabulary::{self, Word};
 use crate::whisper;
@@ -23,9 +25,6 @@ pub const FILE: &str = "settings.json";
 
 /// 翻訳先の上限（多いほど出力が増えて遅くなる）
 pub const MAX_TRANSLATE_TO: usize = 4;
-/// 買ったアイテムを出せる言語。統計のラベル（「購入率」など）を手で書いてある言語だけ
-/// （画面の `purchase-stats.ts` の `LABELS` と同じ。名前は API にどの言語もあるが、ラベルはない）
-const PURCHASE_LANGUAGES: [&str; 2] = ["ja", "en"];
 
 /// オーバーレイのフォント名の上限（文字数）
 const MAX_FONT_NAME: usize = 256;
@@ -36,6 +35,8 @@ const MAX_FONT_NAME: usize = 256;
 pub struct Settings {
     /// 設定ファイルの形の番号。前の版のファイルを読み替えるときに、まだ読み替えていないかを見分ける（`parse`）
     pub format: u32,
+    /// 画面と OS の通知に使う言語（話す言語とは別）
+    pub ui_language: UiLanguage,
     /// マイクを字幕にするか（操作パネルの開始・停止）
     pub transcription_enabled: bool,
     /// 字幕の工程ごとに、何で作るか（モードを選ぶと決まり、詳しく選ぶと変えられる）
@@ -53,6 +54,8 @@ pub struct Settings {
     pub words: Vec<Word>,
     /// 切ってある標準の用語の参照（`term:{id}`）
     pub words_off: Vec<String>,
+    /// 発話の言語ごとの用語の例外と、確定時に判定モデルに渡す範囲。
+    pub term_rules: TermRules,
     /// 自分で足した用語と、切った標準の用語を、開発者のサーバーに送って、標準の用語の改善に協力する（DESIGN.md 8.7）
     pub share_words: bool,
     /// PC の中の AI に使わせる GPU の名前。None なら自動（内蔵でない GPU を優先。DESIGN.md 9.11）
@@ -296,7 +299,7 @@ pub struct ItemCardsPatch {
 pub struct PurchaseCards {
     /// 買ったアイテムを出しておく秒数
     pub hold_seconds: f32,
-    /// 表示の言語（アイテムとヒーローの名前、統計のラベル）。日本語か英語。None なら話す言語（`Settings::purchase_language`）
+    /// 表示の言語（アイテムとヒーローの名前、統計のラベル）。None なら話す言語（`Settings::purchase_language`）
     #[ts(optional)]
     pub language: Option<LangCode>,
     /// ソースの箱のどこに寄せるか
@@ -996,7 +999,8 @@ impl Engines {
         if self.live != LiveSource::Chrome
             && self.translation == TranslationEngine::ChromeTranslator
         {
-            self.translation = TranslationEngine::Gpt61Terra;
+            // 手で編集した互換性のない組み合わせから、黙って有料の翻訳に切り替えない。
+            self.translation = TranslationEngine::Gemma;
         }
         // Gemini Nano は Chrome のページの中にある
         if self.live != LiveSource::Chrome && self.terms == TermsEngine::GeminiNano {
@@ -1425,12 +1429,9 @@ impl Phase {
         self.ruby.is_some() || self.local_terms()
     }
 
-    /// PC の中で辞書の一致を付けるか（Decisions で確かめるときも、確かめられなかったときのために付ける）
+    /// AI が判定する場合も、明示ルールの適用と未回答時のために辞書の結果を残す。
     pub fn local_terms(&self) -> bool {
-        matches!(
-            self.emphasis,
-            Some(EmphasisSource::Terms | EmphasisSource::Decisions | EmphasisSource::Chrome)
-        )
+        self.emphasis.is_some()
     }
 }
 
@@ -1474,6 +1475,7 @@ pub struct Segmentation {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            ui_language: UiLanguage::System,
             transcription_enabled: false,
             engines: Engines::default(),
             mic_language: "ja".into(),
@@ -1481,6 +1483,7 @@ impl Default for Settings {
             people: Vec::new(),
             words: Vec::new(),
             words_off: Vec::new(),
+            term_rules: TermRules::default(),
             share_words: false,
             local_gpu: None,
             translate_to: vec!["en".into()],
@@ -1541,33 +1544,62 @@ impl Default for Segmentation {
 }
 
 impl Settings {
-    /// アイテム説明に使う言語
+    /// 初回の音声設定だけを OS に合わせる。保存時に省略された項目の既定値は、
+    /// 日本語 → 英語で使ってきた人の設定を変えないよう、どの OS でも同じにしておく。
+    fn fresh(locale: Locale) -> Self {
+        let mut settings = Self {
+            rank_language: Some("en".into()),
+            notes_seen: Some(release().to_owned()),
+            ..Self::default()
+        };
+        if locale == Locale::En {
+            settings.mic_language = "en".into();
+            settings.translate_to.clear();
+        }
+        settings
+    }
+
+    /// オーバーレイの言語は、字幕の翻訳先を変えても維持する。指定がなければ話す言語。
+    fn overlay_language(&self, choice: Option<&str>) -> LangCode {
+        choice
+            .filter(|code| lang::find(code).is_some())
+            .unwrap_or(&self.mic_language)
+            .to_owned()
+    }
+
     pub fn item_language(&self) -> LangCode {
-        self.item_cards
-            .language
-            .clone()
-            .unwrap_or_else(|| self.mic_language.clone())
+        self.overlay_language(self.item_cards.language.as_deref())
     }
 
-    /// 買ったアイテムに使う言語。日本語か英語（統計のラベルを書いてある言語。`PURCHASE_LANGUAGES`）。
-    /// 選んでいなければ話す言語。それが使えなければ（ラベルがない、名前を取っていない）英語
     pub fn purchase_language(&self) -> LangCode {
-        let names = self.glossary_languages();
-        let usable = |l: &LangCode| PURCHASE_LANGUAGES.contains(&l.as_str()) && names.contains(l);
-        self.purchase_cards
-            .language
-            .clone()
-            .filter(usable)
-            .or_else(|| Some(self.mic_language.clone()).filter(usable))
-            .unwrap_or_else(|| "en".into())
+        self.overlay_language(self.purchase_cards.language.as_deref())
     }
 
-    /// ランク名に使う言語。選んだ言語の名前を取っていなければ（翻訳先から外したなど）話す言語
     pub fn rank_language(&self) -> LangCode {
-        self.rank_language
-            .clone()
-            .filter(|l| self.glossary_languages().contains(l))
-            .unwrap_or_else(|| self.mic_language.clone())
+        self.overlay_language(self.rank_language.as_deref())
+    }
+
+    /// 保存したモードは変えず、話す言語で実際に動かす工程だけにする。
+    /// ローカルの日本語以外は、確定用の Whisper を途中でも共用する。日本語専用の判定のために鍵やモデルを要求しない。
+    pub fn engines_for_language(&self) -> Engines {
+        let mut engines = self.engines;
+        if self.mic_language != "ja" {
+            if engines == Engines::LOCAL {
+                engines.live = LiveSource::Whisper;
+            } else if engines.live == LiveSource::HaasJa {
+                engines.live = LiveSource::Off;
+            }
+            // 日本語以外で新しく使う判定先は、利用者が選んだサーバーだけ。
+            // 保存済みの有料キーを、新しい言語に自動で使わない。
+            if engines.terms != TermsEngine::Server {
+                engines.terms = TermsEngine::Dictionary;
+            }
+            engines.furigana = RubySource::Dictionary;
+        }
+        if self.term_rules.scope == CheckScope::Local {
+            engines.terms = TermsEngine::Dictionary;
+        }
+        engines
     }
 
     /// 工程ごとの選択と設定から決まる、字幕の作り方
@@ -1577,16 +1609,14 @@ impl Settings {
         use TextSource as Text;
         use TranslationSource as Translation;
 
-        let engines = self.engines;
+        let engines = self.engines_for_language();
         let translates = !self.translate_to.is_empty();
         let translation_only = translates && !self.subtitle_display.show_source;
         // 翻訳だけなら見えないので、作らない。形態素解析の辞書は日本語だけ
         let ruby = self.subtitle_display.furigana && !translation_only;
         let ja = self.mic_language == "ja";
         let dictionary = (ruby && ja).then_some(Ruby::Dictionary);
-        let terms = (self.deadlock_mode && ja).then_some(Emphasis::Terms);
-        // Haas-ja は日本語だけ。ほかの言語では、途中の字幕を出さない（確定は、選んだもので出る）
-        let live_writes = engines.live != LiveSource::HaasJa || ja;
+        let terms = self.deadlock_mode.then_some(Emphasis::Terms);
         let partial = match engines.live {
             LiveSource::Chrome => Phase {
                 text: Some(Text::Chrome),
@@ -1600,7 +1630,7 @@ impl Settings {
             | LiveSource::QwenAudioStreaming
             | LiveSource::HaasJa
             | LiveSource::Whisper
-                if !translation_only && live_writes =>
+                if !translation_only =>
             {
                 Phase {
                     text: Some(match engines.live {
@@ -1641,7 +1671,10 @@ impl Settings {
                 }
             },
             emphasis: match (engines.translation.source(), engines.terms) {
-                (Translation::Llm, _) => self.deadlock_mode.then_some(Emphasis::Llm),
+                (Translation::Llm, _) if self.term_rules.scope == CheckScope::Local => terms,
+                (Translation::Llm, _) if translates || ja => {
+                    self.deadlock_mode.then_some(Emphasis::Llm)
+                }
                 (_, TermsEngine::Dictionary) => terms,
                 // 候補の出し方（かなの似た名前）は日本語だけ
                 (_, TermsEngine::GeminiNano) => terms.map(|_| Emphasis::Chrome),
@@ -1679,22 +1712,23 @@ impl Settings {
     /// 使うモデル。確定の文字起こしと、翻訳と用語は工程の選択で決まる（GPT-Transcribe と Terra は
     /// 詳細設定の `models.batch` と `models.translate` のまま）
     pub fn models_in_use(&self) -> Models {
+        let engines = self.engines_for_language();
         let mut models = self.models.clone();
-        if let Some(model) = self.engines.transcription.model() {
+        if let Some(model) = engines.transcription.model() {
             models.batch = model.into();
         }
-        match self.engines.live {
+        match engines.live {
             LiveSource::QwenAudioStreaming => {
                 models.realtime = "qwen-audio-3.1-asr-flash-streaming".into();
             }
             LiveSource::HaasJa => models.realtime = crate::local::HAAS_JA.into(),
             LiveSource::Whisper => {
-                let size = self.engines.whisper().expect("live Whisper");
+                let size = engines.whisper().expect("live Whisper");
                 models.realtime = size.name().into();
             }
             LiveSource::Chrome | LiveSource::GptLiveTranscribe | LiveSource::Off => {}
         }
-        if self.engines.furigana == RubySource::Luna {
+        if engines.furigana == RubySource::Luna {
             models.readings = "gpt-6-luna".into();
         }
         models
@@ -1705,7 +1739,9 @@ impl Settings {
         lang::normalize(
             [self.mic_language.clone(), "en".into()]
                 .into_iter()
-                .chain(self.translate_to.iter().cloned()),
+                .chain(self.translate_to.iter().cloned())
+                .chain(self.purchase_cards.language.iter().cloned())
+                .chain(self.rank_language.iter().cloned()),
         )
     }
 
@@ -1716,6 +1752,12 @@ impl Settings {
         }
         let mic = self.mic_language.clone();
         self.engines = self.engines.sanitized();
+        // 壊れた規則があっても、本人が選んだ送信範囲を勝手に広げない。
+        let scope = self.term_rules.scope;
+        self.term_rules = self.term_rules.sanitized().unwrap_or_else(|_| TermRules {
+            scope,
+            ..Default::default()
+        });
         self.translate_to = lang::normalize(self.translate_to)
             .into_iter()
             .filter(|t| *t != mic)
@@ -1749,6 +1791,9 @@ impl Settings {
     /// 操作パネルからの変更を当てる。読めない値はエラーにして何も変えない
     pub fn apply(&self, patch: SettingsPatch) -> Result<Self, String> {
         let mut next = self.clone();
+        if let Some(language) = patch.ui_language {
+            next.ui_language = language;
+        }
         if let Some(enabled) = patch.transcription_enabled {
             next.transcription_enabled = enabled;
         }
@@ -1757,6 +1802,9 @@ impl Settings {
         }
         if let Some(people) = patch.people {
             next.people = people::sanitized(people)?;
+        }
+        if let Some(rules) = patch.term_rules {
+            next.term_rules = rules.sanitized()?;
         }
         if let Some(words) = patch.words {
             next.words = vocabulary::sanitized(words)?;
@@ -1830,6 +1878,10 @@ impl Settings {
                 next.custom_engines = Some(self.engines);
             }
             next.engines = engines.sanitized();
+            // 既存ファイルの修復と違い、操作で指定していないモデルをダウンロードさせない。
+            if next.engines.translation != engines.translation {
+                return Err("Chrome translation requires Chrome for interim captions".into());
+            }
             // 自分で組んだ組み合わせは覚えておく（モードを試したあとに戻れる）
             if !Engines::MODES.contains(&next.engines) {
                 next.custom_engines = Some(next.engines);
@@ -1882,6 +1934,8 @@ impl Settings {
 #[ts(export)]
 pub struct SettingsPatch {
     #[ts(optional)]
+    pub ui_language: Option<UiLanguage>,
+    #[ts(optional)]
     pub transcription_enabled: Option<bool>,
     /// 空文字列なら OS の既定の入力デバイス
     #[ts(optional)]
@@ -1898,6 +1952,8 @@ pub struct SettingsPatch {
     pub words: Option<Vec<Word>>,
     #[ts(optional)]
     pub words_off: Option<Vec<String>>,
+    #[ts(optional)]
+    pub term_rules: Option<TermRules>,
     #[ts(optional)]
     pub share_words: Option<bool>,
     #[ts(optional)]
@@ -2176,11 +2232,7 @@ fn from_file(path: &Path, has_code: &dyn Fn() -> bool) -> std::io::Result<Settin
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             // 新しく入れた人には、更新の内容を見せない（はじめかたがある）
-            return Ok(Settings {
-                rank_language: Some("en".into()),
-                notes_seen: Some(release().to_owned()),
-                ..Settings::default()
-            });
+            return Ok(Settings::fresh(UiLanguage::System.resolve()));
         }
         Err(e) => return Err(e),
     };
@@ -2490,14 +2542,16 @@ mod tests {
             .unwrap();
         assert_eq!(reset.rank_language(), "ja");
 
-        // 名前を取っていない言語（翻訳先から外した）は話す言語に戻る
+        // 翻訳しない言語でもランク名を取ってくる
         let ru = next
             .apply(SettingsPatch {
                 rank_language: Some("ru".into()),
                 ..Default::default()
             })
             .unwrap();
-        assert_eq!(ru.rank_language(), "ja");
+        assert_eq!(ru.rank_language(), "ru");
+        assert!(ru.glossary_languages().contains(&"ru".into()));
+        assert_eq!(ru.translate_to, next.translate_to);
 
         for patch in [
             SettingsPatch {
@@ -2918,7 +2972,7 @@ mod tests {
     }
 
     /// ローカルのモードは、鍵が要らず、3 つとも PC の中で動かす。Haas-ja は日本語だけなので、
-    /// ほかの言語では途中の字幕を出さず、speech.cpp も立てない
+    /// ほかの言語では Whisper を共用して途中の字幕を出し、speech.cpp は立てない
     #[test]
     fn the_local_mode_runs_on_this_computer() {
         assert_eq!(Engines::LOCAL.sanitized(), Engines::LOCAL);
@@ -2935,7 +2989,17 @@ mod tests {
         assert_eq!(ja.plan().partial.text, Some(TextSource::HaasJa));
         let ko = with("ko");
         assert!(!ko.uses_speech() && ko.uses_llama());
-        assert_eq!(ko.plan().partial, Phase::NONE);
+        assert_eq!(ko.plan().partial.text, Some(TextSource::Whisper));
+        assert_eq!(ko.engines_for_language().live, LiveSource::Whisper);
+        assert_eq!(ko.engines_for_language().terms, TermsEngine::Dictionary);
+        assert_eq!(ko.engines, Engines::LOCAL);
+        let english = Settings {
+            mic_language: "en".into(),
+            translate_to: vec![],
+            ..ko.clone()
+        };
+        assert!(!english.uses_llama());
+        assert!(english.engines_for_language().providers().is_empty());
         assert_eq!(ko.plan().finals.text, Some(TextSource::Whisper));
         // 確定を Haas-ja にしたら、どの言語でも立てる（日本語でなければ、始めるときに止める）
         let finals = Settings {
@@ -2993,7 +3057,7 @@ mod tests {
 
     /// 候補の出し方は日本語だけなので、ほかの言語では Decisions に聞かない
     #[test]
-    fn decisions_are_asked_only_for_japanese() {
+    fn personal_decision_keys_stay_japanese_only() {
         let settings = Settings {
             engines: Engines {
                 terms: TermsEngine::Decisions,
@@ -3003,10 +3067,34 @@ mod tests {
             translate_to: vec!["ja".into()],
             ..Default::default()
         };
-        assert_eq!(settings.plan().finals.emphasis, None);
+        assert_eq!(settings.plan().finals.emphasis, Some(EmphasisSource::Terms));
     }
 
     /// 0.5 までの設定ファイルには用語の選択がない。辞書の一致として読む
+    #[test]
+    fn dictionary_only_applies_even_when_the_model_can_do_both_jobs() {
+        let mut settings = Settings {
+            engines: Engines::STANDARD,
+            mic_language: "ja".into(),
+            translate_to: vec!["en".into()],
+            ..Default::default()
+        };
+        assert_eq!(settings.plan().finals.emphasis, Some(EmphasisSource::Llm));
+        assert!(settings.plan().finals.local_terms());
+        settings.term_rules.scope = CheckScope::Local;
+        for language in ["ja", "ru"] {
+            settings.mic_language = language.into();
+            let finals = settings.plan().finals;
+            assert_eq!(finals.emphasis, Some(EmphasisSource::Terms));
+            assert_eq!(finals.translation, Some(TranslationSource::Llm));
+        }
+        settings.mic_language = "ja".into();
+        settings.translate_to.clear();
+        let finals = settings.plan().finals;
+        assert_eq!(finals.emphasis, Some(EmphasisSource::Terms));
+        assert_eq!(finals.translation, None);
+    }
+
     #[test]
     fn engines_without_terms_read_as_the_dictionary() {
         let engines: Engines = serde_json::from_value(json!({
@@ -3147,13 +3235,12 @@ mod tests {
             translation: TranslationEngine::ChromeTranslator,
             ..Engines::OPENAI
         };
-        assert_eq!(no_page.sanitized(), Engines::OPENAI);
+        assert_eq!(no_page.sanitized().translation, TranslationEngine::Gemma);
         let patch = SettingsPatch {
             engines: Some(no_page),
             ..Default::default()
         };
-        let next = Settings::default().apply(patch).unwrap();
-        assert_eq!(next.engines, Engines::OPENAI);
+        assert!(Settings::default().apply(patch).is_err());
     }
 
     #[test]
@@ -3205,7 +3292,7 @@ mod tests {
         assert_eq!(no_targets.partial.translation, None);
         let english = with(|s| s.mic_language = "en".into());
         assert_eq!(english.partial.ruby, None);
-        assert_eq!(english.partial.emphasis, None);
+        assert_eq!(english.partial.emphasis, Some(EmphasisSource::Terms));
         assert!(english.partial.text.is_some(), "Chrome は認識できる");
         let translation_only = with(|s| s.subtitle_display.show_source = false);
         assert_eq!(translation_only.partial.ruby, None);
@@ -3997,7 +4084,7 @@ mod tests {
         assert_eq!(next.purchase_language(), "en");
         // ほかの項目は変えない
         assert_eq!(next.purchase_cards.anchor, s.purchase_cards.anchor);
-        // 統計のラベルがない言語は、翻訳先にあっても選べない（話す言語で出す）
+        // 翻訳とオーバーレイで同じ言語を使っても辞書の取得は 1 回
         let ru = s
             .apply(SettingsPatch {
                 translate_to: Some(vec!["en".into(), "ru".into()]),
@@ -4008,16 +4095,17 @@ mod tests {
                 ..Default::default()
             })
             .unwrap();
-        assert_eq!(ru.purchase_language(), "ja");
-        // 話す言語にラベルがなければ、英語で出す
+        assert_eq!(ru.purchase_language(), "ru");
+        assert_eq!(ru.glossary_languages(), ["ja", "en", "ru"]);
+        // 指定しなければ話す言語と同じ
         let spoken = s
             .apply(SettingsPatch {
                 mic_language: Some("ru".into()),
                 ..Default::default()
             })
             .unwrap();
-        assert_eq!(spoken.purchase_language(), "en");
-        // 名前を取っていない言語（英語で話し、日本語が翻訳先にない）も選べない
+        assert_eq!(spoken.purchase_language(), "ru");
+        // 翻訳しない言語も選べる。辞書は追加するが翻訳は増やさない
         let english = s
             .apply(SettingsPatch {
                 mic_language: Some("en".into()),
@@ -4029,7 +4117,20 @@ mod tests {
                 ..Default::default()
             })
             .unwrap();
-        assert_eq!(english.purchase_language(), "en");
+        assert_eq!(english.purchase_language(), "ja");
+        assert_eq!(english.glossary_languages(), ["en", "ja"]);
+        assert!(english.translate_to.is_empty());
+        let follow = english
+            .apply(SettingsPatch {
+                purchase_cards: Some(PurchaseCardsPatch {
+                    language: Some(String::new()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(follow.purchase_language(), "en");
+        assert_eq!(follow.glossary_languages(), ["en"]);
         for bad in [
             PurchaseCardsPatch {
                 hold_seconds: Some(1.0),
@@ -4127,6 +4228,43 @@ mod tests {
         };
         super::save(dir.path(), &changed).unwrap();
         assert_eq!(super::load(dir.path(), || true).unwrap(), changed);
+    }
+
+    #[test]
+    fn locale_only_seeds_new_installs_and_never_resets_caption_settings() {
+        let fresh = Settings::fresh(Locale::En);
+        assert_eq!(fresh.mic_language, "en");
+        assert!(fresh.translate_to.is_empty());
+        assert_eq!(fresh.engines, Engines::CHROME);
+        assert_eq!(fresh.item_language(), "en");
+        assert_eq!(fresh.purchase_language(), "en");
+        let old = parse(br#"{"format":4,"uiLanguage":"en"}"#).unwrap();
+        assert_eq!(old.mic_language, "ja");
+        assert_eq!(old.translate_to, ["en"]);
+        assert_eq!(old.ui_language.resolve(), Locale::En);
+        let invalid = parse(br#"{"format":4,"uiLanguage":"fr","micLanguage":"it"}"#).unwrap();
+        assert_eq!(invalid.ui_language, UiLanguage::System);
+        assert_eq!(invalid.mic_language, "it");
+        assert!(serde_json::from_str::<SettingsPatch>(r#"{"uiLanguage":"fr"}"#).is_err());
+        for settings in [fresh, Settings::fresh(Locale::Ja), old] {
+            let dir = tempfile::tempdir().unwrap();
+            for language in [UiLanguage::Ja, UiLanguage::En, UiLanguage::System] {
+                let patch = SettingsPatch {
+                    ui_language: Some(language),
+                    ..Default::default()
+                };
+                let changed = settings.apply(patch).unwrap();
+                super::save(dir.path(), &changed).unwrap();
+                let read = super::load(dir.path(), || false).unwrap();
+                assert_eq!(
+                    read,
+                    Settings {
+                        ui_language: language,
+                        ..settings.clone()
+                    }
+                );
+            }
+        }
     }
 
     #[test]

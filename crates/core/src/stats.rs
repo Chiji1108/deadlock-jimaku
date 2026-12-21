@@ -492,6 +492,7 @@ mod tests {
             lang: "ja".to_owned(),
             text: "ヘイズ の ウルト、ヘイズ強い".to_owned(),
             enriched: Some(Enriched {
+                term_audit: None,
                 source: vec![
                     entity("hero:13"),
                     text("の"),

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import * as Field from "$lib/components/ui/field";
   import { Input } from "$lib/components/ui/input";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
@@ -43,15 +45,16 @@
   <div class="flex items-center justify-between">
     <Field.Label>{label}</Field.Label>
     <SettingsDialog
-      trigger="数値で指定"
+      trigger={copy.style.number}
       title={label}
-      description="{range.min}〜{range.max}{unit} で決めます"
+      description={copy.style.range(range.min, range.max, unit)}
       {valid}
       onopen={() => (number = shown(current))}
       onsave={() => choose(number / scale)}
     >
       <Field.Field orientation="horizontal">
-        <Field.Label for={id} class="flex-1">{label}{percent ? "（%）" : ""}</Field.Label>
+        <Field.Label for={id} class="flex-1">{label}{percent ? copy.style.percent : ""}</Field.Label
+        >
         <Input {id} type="number" class="w-24" {...range} bind:value={number} />
       </Field.Field>
     </SettingsDialog>
@@ -69,6 +72,6 @@
     {/each}
   </ToggleGroup.Root>
   {#if !choices.includes(current)}
-    <Field.Description>数値で指定しています（{shown(current)}{unit}）</Field.Description>
+    <Field.Description>{copy.style.custom(shown(current), unit)}</Field.Description>
   {/if}
 </Field.Field>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import Help from "../parts/Help.svelte";
   import LineHeightIcon from "@lucide/svelte/icons/line-height";
   import BandIcon from "@lucide/svelte/icons/panel-bottom";
@@ -21,25 +23,26 @@
   import OverlayPreview from "../parts/OverlayPreview.svelte";
   import DisplayTimingDialog from "../parts/DisplayTimingDialog.svelte";
   import FlowIcon from "../parts/FlowIcon.svelte";
+  import SpokenLanguage from "../parts/SpokenLanguage.svelte";
   import CaptionLanguages from "../parts/CaptionLanguages.svelte";
   import StyleNumber from "../parts/StyleNumber.svelte";
   import StyleTool from "../parts/StyleTool.svelte";
   import TextStyleFields from "../parts/TextStyleFields.svelte";
   import { subtitleSize } from "../../lib/overlay-size";
-  import { toast } from "svelte-sonner";
+  import { captionPreview } from "../../lib/caption-languages";
   import { overlayUrl, panel } from "../panel.svelte";
 
   /** 積み重ねる方向。新しい字幕は反対の端に出る（上へ積むなら下の端） */
-  const EDGES: { value: Edge; label: string }[] = [
-    { value: "bottom", label: "上へ" },
-    { value: "top", label: "下へ" },
-  ];
+  const EDGES: { value: Edge; label: string }[] = $derived([
+    { value: "bottom", label: copy.captions.up },
+    { value: "top", label: copy.captions.down },
+  ]);
   /** 積み重ねる字幕の数。0 は制限なし。1 は「入れ替える」で、出し方が違う */
-  const LINES = [
+  const LINES = $derived([
     { value: 2, label: "2" },
     { value: 3, label: "3" },
-    { value: 0, label: "制限なし" },
-  ];
+    { value: 0, label: copy.captions.unlimited },
+  ]);
   /** 「積み重ねる」を選んだときの数と、「待たせる」をオンにしたときの上限（秒）。どちらも既定の値 */
   const STACKED = 3;
   const WAIT = 6;
@@ -47,29 +50,9 @@
 
   const s = $derived(panel.settings!);
   const d = $derived(s.subtitleDisplay);
-  const languages = $derived([...new Set([s.micLanguage, ...s.translateTo])]);
   /** 出し方。1 つだけ出して入れ替えるか、足して積み重ねるか（`maxLines` が 1 かどうか） */
   const flow = $derived(d.maxLines === 1 ? "one" : "stack");
   const size = $derived(subtitleSize(s));
-  /**
-   * ソースの高さが変わるのに OBS にもう置いてあるなら、知らせる（OBS のソースの大きさは、アプリからは変えられない）。
-   * 高くなるときは、合わせないと字幕が切れる。低くなるときは、そのままでも出る。高さを変える設定は多い
-   * （出し方、折り返し、出す言葉、文字の大きさ、行の高さ、帯、縁取り、影）ので、設定ごとではなく、高さを見て知らせる
-   */
-  let placed: number | undefined;
-  $effect(() => {
-    const [width, height] = size;
-    if (placed !== undefined && placed !== height && panel.obs.includes("subtitles")) {
-      const options = {
-        id: "subtitle-size",
-        description: `ソースのプロパティで、幅 ${width}、高さ ${height} にします`,
-        duration: 15_000,
-      };
-      if (height > placed) toast.warning("OBS の字幕の高さを合わせ直してください", options);
-      else toast.info("OBS の字幕の高さを低くできます", options);
-    }
-    placed = height;
-  });
   const waits = $derived(d.maxWaitSeconds > 0);
   const bg = $derived(s.subtitleStyle.background);
   /** 変えた項目だけを送る（続けて変えても、前の変更を古い値で戻さない） */
@@ -79,32 +62,27 @@
 
 <OverlayPage>
   {#snippet preview()}
-    <OverlayPreview
-      src="/overlay/subtitles.html?preview={languages.join(',')}"
-      title="字幕オーバーレイのプレビュー"
-      {size}
-    >
+    <OverlayPreview src={captionPreview()} title={copy.captions.preview} {size}>
       <Button variant="outline" size="sm" onclick={panel.demo}>
-        <PlayIcon />テスト字幕を流す
+        <PlayIcon />{copy.captions.test}
       </Button>
     </OverlayPreview>
     <AddToObs
       url={overlayUrl("subtitles")}
-      name="字幕"
+      name={copy.captions.source}
       {size}
-      hint="大きさは、ソースを引き伸ばさずにプロパティの幅と高さで変えてください"
+      hint={copy.captions.resize}
     />
   {/snippet}
 
   <Card.Root>
     <Card.Header>
-      <Card.Title>字幕オーバーレイ</Card.Title>
-      <Card.Description
-        >ここで変えた見せ方は、OBS に表示中の字幕にもそのまま反映されます</Card.Description
-      >
+      <Card.Title>{copy.captions.heading}</Card.Title>
+      <Card.Description>{copy.captions.liveHint}</Card.Description>
     </Card.Header>
     <Card.Content class="flex flex-col gap-6">
       <Field.Group>
+        <SpokenLanguage />
         <CaptionLanguages />
 
         <Field.Separator />
@@ -112,18 +90,18 @@
         <TextStyleFields
           look={s.subtitleStyle}
           standard={SUBTITLE_TEXT}
-          colorHint="ヒーロー名、スキル名、アイテム名の色分けは残します"
+          colorHint={copy.captions.colors}
           onchange={setStyle}
           onreset={() => setStyle(cleared(s.subtitleStyle))}
         >
           {#snippet tools()}
             <StyleTool
-              label="行間"
+              label={copy.captions.lineHeight}
               icon={LineHeightIcon}
               changed={isSet(s.subtitleStyle.lineHeight)}
             >
               <StyleNumber
-                label="行間"
+                label={copy.captions.lineHeight}
                 value={s.subtitleStyle.lineHeight}
                 standard={LINE_HEIGHT}
                 presets={[1.2, 1.5, 1.8, 2]}
@@ -132,13 +110,16 @@
               />
             </StyleTool>
             <!-- 帯を敷いていないときの色と濃さは効かないので、出さない（印も、敷いているかだけで付ける） -->
-            <StyleTool label="帯" name="半透明の帯" icon={BandIcon} changed={bg.enabled}>
+            <StyleTool
+              label={copy.captions.band}
+              name={copy.captions.bandHeading}
+              icon={BandIcon}
+              changed={bg.enabled}
+            >
               <Field.Field orientation="horizontal">
                 <Field.Content>
-                  <Field.Label for="band">半透明の帯</Field.Label>
-                  <Field.Description
-                    >明るい場面でも読めるよう、行の後ろに帯を敷きます</Field.Description
-                  >
+                  <Field.Label for="band">{copy.captions.bandHeading}</Field.Label>
+                  <Field.Description>{copy.captions.bandHint}</Field.Description>
                 </Field.Content>
                 <Switch
                   id="band"
@@ -148,13 +129,13 @@
               </Field.Field>
               {#if bg.enabled}
                 <ColorField
-                  label="帯の色"
+                  label={copy.captions.bandColor}
                   value={bg.color}
                   standard={SUBTITLE_TEXT.bandColor}
                   onchange={(color) => setStyle({ background: { color } })}
                 />
                 <StyleNumber
-                  label="帯の濃さ"
+                  label={copy.captions.opacity}
                   value={bg.opacity}
                   standard={SUBTITLE_TEXT.bandOpacity}
                   presets={[0.25, 0.4, 0.8, 1]}
@@ -170,7 +151,7 @@
         <Field.Separator />
 
         <Field.Field>
-          <Field.Label>字幕の出し方</Field.Label>
+          <Field.Label>{copy.captions.flow}</Field.Label>
           <ToggleGroup.Root
             type="single"
             variant="outline"
@@ -179,19 +160,21 @@
             onValueChange={(v) => v && v !== flow && set({ maxLines: v === "one" ? 1 : STACKED })}
           >
             <ToggleGroup.Item value="one" class="flex-1"
-              ><FlowIcon flow="one" edge={d.edge} />入れ替える</ToggleGroup.Item
+              ><FlowIcon flow="one" edge={d.edge} />{copy.captions.replace}</ToggleGroup.Item
             >
             <ToggleGroup.Item value="stack" class="flex-1"
-              ><FlowIcon flow="stack" edge={d.edge} />積み重ねる</ToggleGroup.Item
+              ><FlowIcon flow="stack" edge={d.edge} />{copy.captions.stack}</ToggleGroup.Item
             >
           </ToggleGroup.Root>
           <Field.Description>
             {#if flow === "one"}
-              字幕を 1 つだけ出して、次の字幕と入れ替えます。場所を取らないので、画面を広く使えます
+              {copy.captions.replaceHint}
             {:else}
-              新しい字幕を{d.edge === "top" ? "上" : "下"}に足して、古い字幕を{d.edge === "top"
-                ? "下"
-                : "上"}へ動かします
+              {copy.captions.newCaption}{d.edge === "top"
+                ? copy.captions.top
+                : copy.captions.bottom}{copy.captions.push}{d.edge === "top"
+                ? copy.captions.bottom
+                : copy.captions.top}{copy.captions.period}
             {/if}
           </Field.Description>
         </Field.Field>
@@ -199,13 +182,12 @@
         {#if flow === "one"}
           <Field.Field orientation="horizontal">
             <Field.Content>
-              <Field.Label for="wait">前の字幕を読み終えるまで、次を待たせる</Field.Label>
+              <Field.Label for="wait">{copy.captions.wait}</Field.Label>
               <Field.Description>
                 {#if waits}
-                  翻訳が届いてから {d.minReadSeconds} 秒は前の字幕を残し、その間に話した字幕は出しません（長くても
-                  {d.maxWaitSeconds} 秒で入れ替えます）
+                  {copy.captions.waitHint(d.minReadSeconds, d.maxWaitSeconds)}
                 {:else}
-                  話し始めたら、前の字幕をすぐ入れ替えます
+                  {copy.captions.immediate}
                 {/if}
               </Field.Description>
             </Field.Content>
@@ -218,8 +200,7 @@
         {:else}
           <Field.Field>
             <Field.Label
-              >積み重ねる方向<Help>画面の上のほうに字幕を置くなら「下へ」にします</Help
-              ></Field.Label
+              >{copy.captions.direction}<Help>{copy.captions.directionHint}</Help></Field.Label
             >
             <ToggleGroup.Root
               type="single"
@@ -236,7 +217,7 @@
             </ToggleGroup.Root>
           </Field.Field>
           <Field.Field>
-            <Field.Label>積み重ねる数</Field.Label>
+            <Field.Label>{copy.captions.count}</Field.Label>
             <ToggleGroup.Root
               type="single"
               variant="outline"
@@ -250,19 +231,18 @@
               {/each}
             </ToggleGroup.Root>
             {#if !LINES.some((n) => n.value === d.maxLines)}
-              <Field.Description>数値で指定しています（{d.maxLines}）</Field.Description>
+              <Field.Description>{copy.captions.customCount(d.maxLines)}</Field.Description>
             {/if}
           </Field.Field>
         {/if}
         <Field.Field orientation="horizontal">
           <Field.Content>
-            <Field.Label for="wrap">長い字幕を折り返す</Field.Label>
+            <Field.Label for="wrap">{copy.captions.wrap}</Field.Label>
             <Field.Description>
               {#if d.wrap}
-                ソースの幅に収まらない字幕を、次の行へ折り返します
+                {copy.captions.wrapHint}
               {:else}
-                1
-                行のまま出します。ソースの幅に収まらない字幕は、終わりのほうを残して、頭をぼかして消します
+                {copy.captions.noWrap}
               {/if}
             </Field.Description>
           </Field.Content>
@@ -270,10 +250,10 @@
         </Field.Field>
         <Field.Field>
           <div class="flex items-center justify-between">
-            <Field.Label>消すまでの時間</Field.Label>
+            <Field.Label>{copy.captions.duration}</Field.Label>
             <DisplayTimingDialog />
           </div>
-          <Field.Description>長い文は、そのぶん長く出します</Field.Description>
+          <Field.Description>{copy.captions.longer}</Field.Description>
           <ToggleGroup.Root
             type="single"
             variant="outline"
@@ -282,18 +262,17 @@
             onValueChange={(v) => v && set({ holdSeconds: Number(v) })}
           >
             {#each HOLDS as n (n)}
-              <ToggleGroup.Item value={String(n)} class="flex-1">{n} 秒</ToggleGroup.Item>
+              <ToggleGroup.Item value={String(n)} class="flex-1"
+                >{copy.captions.seconds(n)}</ToggleGroup.Item
+              >
             {/each}
           </ToggleGroup.Root>
           {#if !HOLDS.includes(d.holdSeconds)}
-            <Field.Description>数値で指定しています（{d.holdSeconds} 秒）</Field.Description>
+            <Field.Description>{copy.captions.customTime(d.holdSeconds)}</Field.Description>
           {/if}
         </Field.Field>
         <Field.Field>
-          <Field.Label
-            >揃え<Help>OBS で字幕を置く位置に合わせます（画面の左に置くなら左寄せ）</Help
-            ></Field.Label
-          >
+          <Field.Label>{copy.captions.alignment}<Help>{copy.captions.alignHint}</Help></Field.Label>
           <AlignPicker value={d.align} onchange={(align) => set({ align })} />
         </Field.Field>
       </Field.Group>

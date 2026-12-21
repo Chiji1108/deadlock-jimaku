@@ -191,6 +191,10 @@ fn get_or_warn(slot: Slot) -> Option<String> {
 }
 
 fn state(slot: Slot) -> KeyState {
+    // 操作パネルのテストは実際の資格情報ストアを開かない。
+    if cfg!(test) {
+        return KeyState::Missing;
+    }
     match get(slot) {
         Ok(Some(_)) => KeyState::Saved,
         Ok(None) => KeyState::Missing,
@@ -246,8 +250,9 @@ pub fn xai() -> Option<String> {
     get_or_warn(Slot::Key(Provider::Xai))
 }
 
-pub fn beta() -> Option<String> {
-    get_or_warn(Slot::Beta)
+/// 未登録と、登録済みかもしれないが読めない状態を混同しない。
+pub(crate) fn beta() -> anyhow::Result<Option<String>> {
+    Ok(get(Slot::Beta)?)
 }
 
 /// サーバーのセッションのトークンを保存する。空文字列なら消す

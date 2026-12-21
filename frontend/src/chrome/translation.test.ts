@@ -43,6 +43,24 @@ test("大文字と小文字が変わっていても名前にする", () => {
   ]);
 });
 
+test("同じ訳語のうち原文で用語だった数だけを強調し、正式名を優先する", () => {
+  const seven = { ref: "hero:2", en: "Seven" };
+  expect(markNames("Seven is down for seven seconds.", [seven])).toEqual([
+    { t: "entity", ref: seven.ref },
+    { t: "text", text: " is down for seven seconds." },
+  ]);
+  expect(markNames("Wait seven seconds for Seven.", [seven])).toEqual([
+    { t: "text", text: "Wait seven seconds for " },
+    { t: "entity", ref: seven.ref },
+    { t: "text", text: "." },
+  ]);
+  expect(markNames("SEVEN vs seven", [seven, seven])).toEqual([
+    { t: "entity", ref: seven.ref },
+    { t: "text", text: " vs " },
+    { t: "entity", ref: seven.ref },
+  ]);
+});
+
 test("同じ位置からは長い名前を取る", () => {
   const short = { ref: "item:2", en: "Extended" };
   expect(markNames("Extended Magazine", [short, magazine])).toEqual([
@@ -114,5 +132,55 @@ test("訳せなかった言語は省き、ページに翻訳がなくても返�
   new Translation(new Map(), send).onTask(task("b", "ヘイズ", true));
   await vi.waitFor(() =>
     expect(send).toHaveBeenCalledWith({ id: "b", final: true, translations: {} }),
+  );
+});
+
+test("keeps accents and non-Latin words intact and ignores a blank dictionary name", () => {
+  const rem = { ref: "hero:1", en: "Rem" };
+  expect(markNames("éRem Remé РемRem Remが来た", [{ ref: "missing", en: "" }, rem])).toEqual([
+    { t: "text", text: "éRem Remé РемRem " },
+    { t: "entity", ref: "hero:1" },
+    { t: "text", text: "が来た" },
+  ]);
+});
+
+test("language changes discard pending drafts and finals from the previous translator", async () => {
+  const { translator, finish } = pendingTranslator();
+  const destroy = vi.fn();
+  const send = vi.fn();
+  const previous = new Translation(new Map([["en", { ...translator, destroy }]]), send);
+  previous.onTask(task("a", "ヘイ", false));
+  previous.onTask(task("b", "ヘイズ", false));
+  previous.onTask(task("c", "ヘイズです", true));
+  previous.dispose();
+  previous.onTask(task("d", "もう一度", true));
+  finish[0]!("Hey");
+  finish[1]!("It’s Haze");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(destroy).toHaveBeenCalledTimes(1);
+  expect(translator.translate).toHaveBeenCalledTimes(2);
+  expect(send).not.toHaveBeenCalled();
+});
+
+test("a synchronous error for one translation leaves other languages intact", async () => {
+  const translators = new Map<string, Translator>([
+    [
+      "ru",
+      {
+        translate: () => {
+          throw new Error("model unavailable");
+        },
+      },
+    ],
+    ["ja", { translate: async () => "左へ" }],
+  ]);
+  const send = vi.fn();
+  new Translation(translators, send).onTask(task("a", "Go left", true));
+  await vi.waitFor(() =>
+    expect(send).toHaveBeenCalledWith({
+      id: "a",
+      final: true,
+      translations: { ja: [{ t: "text", text: "左へ" }] },
+    }),
   );
 });

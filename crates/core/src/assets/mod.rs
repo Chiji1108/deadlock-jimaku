@@ -12,7 +12,7 @@ mod readings;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use futures_util::{StreamExt, future::try_join_all, stream};
+use futures_util::{StreamExt, stream};
 
 use crate::access::Access;
 use crate::lang;
@@ -201,22 +201,99 @@ pub async fn load(root: &Path, languages: &[LangCode]) -> anyhow::Result<Loaded>
 
     let built = async {
         let version = client.latest_client_version().await?;
-        if let Some(cached) = read_cached(root, version, &languages) {
+        if let Some(mut cached) = read_version(root, version) {
+            let missing = missing_languages(&cached, &languages);
+            if !missing.is_empty() {
+                let extra = fetch_languages(&client, version, missing).await?;
+                let glossary = Arc::make_mut(&mut cached.glossary);
+                let previous = glossary.languages.len();
+                glossary::extend_names(glossary, &extra);
+                if previous < glossary.languages.len() {
+                    let path = version_dir(root, version).join("glossary.json");
+                    crate::write_atomic(&path, &serde_json::to_vec(glossary)?).await?;
+                }
+            }
             return Ok(cached);
         }
         build_and_save(&client, root, version, &languages).await
     };
-    let loaded = match built.await {
+    let mut loaded = match built.await {
         Ok(loaded) => loaded,
         Err(e) => {
             tracing::warn!("using cached glossary: {e:#}");
             newest_cached(root).ok_or(e)?
         }
     };
+    // キャッシュには過去の言語も保存する。配信する辞書と、読み・別名を用意する対象は今回必要な分だけ。
+    let view = Arc::make_mut(&mut loaded.glossary);
+    view.languages.retain(|code| languages.contains(code));
+    for entity in view.entities.values_mut() {
+        entity.names.retain(|code, _| languages.contains(code));
+    }
     Ok(Loaded {
         requested: languages,
         ..loaded
     })
+}
+
+/// 操作画面で別言語の辞書を開いたときだけ呼ぶ。取得するのは公式名だけで、
+/// 配信中の辞書、マイクと翻訳先、読みのモデルには触れない。
+pub(crate) async fn review_names(
+    loaded: &Loaded,
+    language: &str,
+) -> anyhow::Result<std::collections::BTreeMap<String, String>> {
+    let version = loaded.glossary.client_version;
+    let cached = read_version(&loaded.root, version)
+        .filter(|g| g.glossary.languages.iter().any(|code| code == language));
+    let source = if let Some(cached) = cached {
+        cached.glossary
+    } else {
+        let data =
+            fetch_languages(&api::Client::default(), version, vec![language.to_owned()]).await?;
+        let mut view = (*loaded.glossary).clone();
+        glossary::extend_names(&mut view, &data);
+        Arc::new(view)
+    };
+    Ok(source
+        .entities
+        .iter()
+        .filter_map(|(id, e)| Some((id.clone(), e.names.get(language)?.clone())))
+        .collect())
+}
+
+/// 1 言語につき 3 種類を取る。一部の言語に障害があっても他の言語を使えるようにする。
+async fn fetch_languages(
+    client: &api::Client,
+    version: u32,
+    languages: Vec<LangCode>,
+) -> anyhow::Result<Sources> {
+    let fetch = |code: LangCode| async move {
+        let name = lang::find(&code).expect("normalized").api;
+        let data = tokio::try_join!(
+            client.heroes(name, version),
+            client.items(name, version),
+            client.units(name, version)
+        );
+        (code, data)
+    };
+    let mut requests = stream::iter(languages).map(fetch).buffer_unordered(2);
+    let mut sources = Sources::default();
+    while let Some((code, response)) = requests.next().await {
+        match response {
+            Ok((heroes, items, _)) if heroes.is_empty() || items.is_empty() => {
+                anyhow::ensure!(code != "en", "Empty English game data");
+                tracing::warn!("empty game data for {code}");
+            }
+            Ok((heroes, items, units)) => {
+                sources.heroes.insert(code.clone(), heroes);
+                sources.items.insert(code.clone(), items);
+                sources.units.insert(code, units);
+            }
+            Err(error) if code == "en" => return Err(error),
+            Err(error) => tracing::warn!("game names for {code} unavailable: {error:#}"),
+        }
+    }
+    Ok(sources)
 }
 
 async fn build_and_save(
@@ -226,24 +303,11 @@ async fn build_and_save(
     languages: &[LangCode],
 ) -> anyhow::Result<Loaded> {
     tracing::info!("building glossary {version} for {languages:?}");
-    let fetch = |code: &LangCode| {
-        let api_name = lang::find(code).expect("normalized").api;
-        let code = code.clone();
-        async move {
-            let (heroes, items, units) = tokio::try_join!(
-                client.heroes(api_name, version),
-                client.items(api_name, version),
-                client.units(api_name, version)
-            )?;
-            anyhow::Ok((code, heroes, items, units))
-        }
-    };
-    let mut sources = Sources::default();
-    for (code, heroes, items, units) in try_join_all(languages.iter().map(fetch)).await? {
-        sources.heroes.insert(code.clone(), heroes);
-        sources.items.insert(code.clone(), items);
-        sources.units.insert(code, units);
-    }
+    let sources = fetch_languages(client, version, languages.to_vec()).await?;
+    anyhow::ensure!(
+        sources.heroes.contains_key("en"),
+        "English game data unavailable"
+    );
 
     // 名前の読みは保存せず、読み込むたびに重ねる（`load_into`）
     let (mut glossary, icons) = glossary::build(version, &sources);
@@ -298,12 +362,12 @@ fn version_dir(root: &Path, version: u32) -> PathBuf {
     root.join(version.to_string())
 }
 
-fn read_cached(root: &Path, version: u32, languages: &[LangCode]) -> Option<Loaded> {
-    let loaded = read_version(root, version)?;
-    let covers = languages
+fn missing_languages(loaded: &Loaded, languages: &[LangCode]) -> Vec<LangCode> {
+    languages
         .iter()
-        .all(|l| loaded.glossary.languages.contains(l));
-    covers.then_some(loaded)
+        .filter(|code| !loaded.glossary.languages.contains(code))
+        .cloned()
+        .collect()
 }
 
 /// 言語が足りなくても、ないよりはましなので使う
@@ -329,6 +393,59 @@ fn read_version(root: &Path, version: u32) -> Option<Loaded> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 実データで全言語の名前の取得・単語境界・同名の衝突を確認する。音声認識や翻訳の料金は発生しない。
+    /// `DEADLOCK_JIMAKU_DATA_DIR=/tmp/jimaku-test cargo test -p overlays-core game_names_for_all_languages -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "downloads game data from deadlock-api"]
+    async fn game_names_for_all_languages() {
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        let data = crate::data_dir_override().expect("use a separate DEADLOCK_JIMAKU_DATA_DIR");
+        let languages: Vec<_> = lang::LANGUAGES.iter().map(|l| l.code.to_owned()).collect();
+        let loaded = load(&data.join("assets"), &languages).await.unwrap();
+        let glossary = &loaded.glossary;
+        println!(
+            "version {} ({} entities)",
+            glossary.client_version,
+            glossary.entities.len()
+        );
+        for code in &languages {
+            let names: Vec<_> = glossary
+                .entities
+                .iter()
+                .filter_map(|(id, e)| Some((id, e.names.get(code)?)))
+                .collect();
+            if code == "ja" {
+                println!("ja: {} names, separate Japanese tokenizer", names.len());
+                continue;
+            }
+            let index = crate::terms::words::Words::new(glossary, code);
+            let mut matched = 0;
+            let mut exact = 0;
+            for (id, name) in &names {
+                // タイ語の公式データには改行候補を表すゼロ幅スペースが入る。発話には含めない。
+                let name = name.replace('\u{200b}', "");
+                if let [found] = index.find(&name).as_slice()
+                    && found.start == 0
+                    && found.end == name.len()
+                {
+                    matched += 1;
+                    if &found.term.reference == *id {
+                        exact += 1;
+                    }
+                }
+            }
+            println!(
+                "{code}: {} names, {matched} whole matches, {exact} exact IDs",
+                names.len()
+            );
+        }
+        assert!(
+            missing_languages(&loaded, &languages).is_empty(),
+            "missing: {:?}",
+            missing_languages(&loaded, &languages)
+        );
+    }
 
     #[test]
     fn only_a_newer_version_rebuilds_the_glossary() {
@@ -365,7 +482,11 @@ mod tests {
 
         let loaded = newest_cached(root.path()).unwrap();
         assert_eq!(loaded.glossary.client_version, 6518);
-        assert!(read_cached(root.path(), 6510, &["en".into()]).is_some());
-        assert!(read_cached(root.path(), 6510, &["ja".into()]).is_none());
+        let cached = read_version(root.path(), 6510).unwrap();
+        assert!(missing_languages(&cached, &["en".into()]).is_empty());
+        assert_eq!(
+            missing_languages(&cached, &["en".into(), "ja".into()]),
+            ["ja"]
+        );
     }
 }

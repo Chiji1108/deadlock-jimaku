@@ -4,14 +4,19 @@
 <style>
   html, body { margin: 0; width: 660px; height: 400px; overflow: hidden; }
   body {
-    background: linear-gradient(180deg, #fbfbfd, #eef0f4);
-    font-family: "Hiragino Sans", sans-serif;
-    color: #3a3f4b;
+    background: linear-gradient(180deg, #fcfcfa, #f1f0eb);
+    font-family: system-ui, "Hiragino Sans", sans-serif;
+    color: #1d2024;
   }
-  p { position: absolute; left: 0; right: 0; top: 32px; margin: 0; text-align: center; font-size: 17px; font-weight: 600; }
+  header { position: absolute; left: 0; right: 0; top: 38px; text-align: center; }
+  p { margin: 0; font-size: 20px; font-weight: 640; letter-spacing: -.02em; }
+  p[lang="ja"] { margin-top: 6px; font-size: 14px; font-weight: 500; color: #50544e; }
   svg { position: absolute; left: 260px; top: 156px; }
 </style>
-<p>左のアイコンを右のフォルダにドラッグ</p>
+<header>
+  <p lang="en">Drag the app to Applications</p>
+  <p lang="ja">左のアイコンを「アプリケーション」にドラッグ</p>
+</header>
 <svg width="140" height="60" viewBox="0 0 140 60" fill="none">
   <path d="M8 30H118" stroke="#f5b82e" stroke-width="8" stroke-linecap="round" />
   <path d="M98 10L126 30L98 50" stroke="#f5b82e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />

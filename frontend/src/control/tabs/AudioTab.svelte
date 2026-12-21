@@ -1,119 +1,66 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import Help from "../parts/Help.svelte";
-  import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
-  import { Button } from "$lib/components/ui/button";
+  import ChromeWindow from "../parts/ChromeWindow.svelte";
+  import MicrophonePicker from "../parts/MicrophonePicker.svelte";
+  import SpokenLanguage from "../parts/SpokenLanguage.svelte";
+  import HotkeyCard from "../parts/HotkeyCard.svelte";
   import * as Card from "$lib/components/ui/card";
   import * as Field from "$lib/components/ui/field";
-  import * as Select from "$lib/components/ui/select";
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
   import LevelMeter from "../parts/LevelMeter.svelte";
   import PauseDialog from "../parts/PauseDialog.svelte";
   import { panel } from "../panel.svelte";
-  import { chromeFinals } from "../../lib/engines";
+  import { chromeFinals, usesChrome } from "../../lib/engines";
 
   /** 何 ms 黙ったら区切るか */
-  const PAUSES = [
-    { ms: 500, label: "すぐ", hint: "早く確定する。文の途中で切れやすい" },
-    { ms: 750, label: "ふつう", hint: "おすすめ" },
-    { ms: 1000, label: "つなぐ", hint: "文がまとまる。確定まで少し待つ" },
-  ];
+  const PAUSES = $derived([
+    { ms: 500, label: copy.audio.short, hint: copy.audio.shortHint },
+    { ms: 750, label: copy.audio.standard, hint: copy.audio.recommended },
+    { ms: 1000, label: copy.audio.long, hint: copy.audio.longHint },
+  ]);
 
   const s = $derived(panel.settings!);
   const t = $derived(s.engines);
   const pause = $derived(s.segmentation.minSilenceMs);
   const preset = $derived(PAUSES.find((p) => p.ms === pause));
-
-  const DEFAULT_DEVICE = "__default__";
 </script>
 
 <div class="flex flex-col gap-6">
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"
-        >マイク<Help>配信に乗せている声のマイクを選んでください</Help></Card.Title
+        >{copy.audio.microphone}<Help>{copy.audio.help}</Help></Card.Title
       >
     </Card.Header>
     <Card.Content class="flex flex-col gap-5">
-      <Field.Field>
-        <Field.Label>入力デバイス</Field.Label>
-        <div class="flex gap-2">
-          <Select.Root
-            type="single"
-            value={s.micDevice ?? DEFAULT_DEVICE}
-            onValueChange={(v) => panel.update({ micDevice: v === DEFAULT_DEVICE ? "" : v })}
-            onOpenChange={(open) => open && void panel.refreshDevices()}
-          >
-            <Select.Trigger class="flex-1">{s.micDevice ?? "OS の既定のマイク"}</Select.Trigger>
-            <Select.Content>
-              <Select.Item value={DEFAULT_DEVICE}>OS の既定のマイク</Select.Item>
-              {#each panel.devices ?? [] as { name } (name)}
-                <Select.Item value={name}>{name}</Select.Item>
-              {/each}
-            </Select.Content>
-          </Select.Root>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="デバイスの一覧を更新"
-            onclick={() => panel.refreshDevices()}
-          >
-            <RefreshCwIcon />
-          </Button>
-        </div>
-        {#if panel.devices?.length === 0}
-          <Field.Description class="text-amber-500">
-            マイクが見つかりません。つないだら更新ボタンを押してください
-          </Field.Description>
-        {/if}
-      </Field.Field>
-
+      <MicrophonePicker refresh />
+      <SpokenLanguage />
       {#if !chromeFinals(t)}
         <Field.Field>
-          <Field.Label>入力レベル</Field.Label>
+          <Field.Label>{copy.audio.level}</Field.Label>
           <LevelMeter />
           {#if !panel.running}
-            <Field.Description
-              >字幕を始めると、マイクに届いている音の大きさが出ます</Field.Description
-            >
+            <Field.Description>{copy.audio.meterHint}</Field.Description>
           {/if}
         </Field.Field>
       {/if}
     </Card.Content>
   </Card.Root>
 
-  <Card.Root>
-    <Card.Header>
-      <Card.Title>話す言語</Card.Title>
-    </Card.Header>
-    <Card.Content class="flex flex-col gap-5">
-      <Field.Field>
-        <Select.Root
-          type="single"
-          value={s.micLanguage}
-          onValueChange={(v) => panel.update({ micLanguage: v })}
-        >
-          <Select.Trigger class="w-full" aria-label="話す言語"
-            >{panel.label(s.micLanguage)}</Select.Trigger
-          >
-          <Select.Content>
-            {#each panel.languages as code (code)}
-              <Select.Item value={code}>{panel.label(code)}</Select.Item>
-            {/each}
-          </Select.Content>
-        </Select.Root>
-        {#if t.translation === "chromeTranslator" && s.micLanguage !== "ja"}
-          <Field.Description>ふりがなと用語の強調は日本語のときだけ出ます</Field.Description>
-        {/if}
-      </Field.Field>
-    </Card.Content>
-  </Card.Root>
+  {#if usesChrome(t)}
+    <Card.Root>
+      <Card.Header><Card.Title>Google Chrome</Card.Title></Card.Header>
+      <Card.Content><ChromeWindow /></Card.Content>
+    </Card.Root>
+  {/if}
+  <HotkeyCard />
 
   <Card.Root>
     <Card.Header>
-      <Card.Title>文の区切り</Card.Title>
-      <Card.Description
-        >話し終えてから、どれだけ黙ったら 1 つの字幕として確定するか</Card.Description
-      >
+      <Card.Title>{copy.audio.pause}</Card.Title>
+      <Card.Description>{copy.audio.pauseHint}</Card.Description>
       <Card.Action><PauseDialog /></Card.Action>
     </Card.Header>
     <Card.Content class="flex flex-col gap-3">
@@ -127,12 +74,12 @@
         {#each PAUSES as p (p.ms)}
           <ToggleGroup.Item value={String(p.ms)} class="flex-1 flex-col gap-0 py-6">
             <span>{p.label}</span>
-            <span class="text-xs text-muted-foreground">{p.ms / 1000} 秒</span>
+            <span class="text-xs text-muted-foreground">{copy.audio.seconds(p.ms / 1000)}</span>
           </ToggleGroup.Item>
         {/each}
       </ToggleGroup.Root>
       <p class="text-sm text-muted-foreground">
-        {preset ? preset.hint : `数値で指定しています（${pause} ミリ秒）`}
+        {preset ? preset.hint : copy.audio.custom(pause)}
       </p>
     </Card.Content>
   </Card.Root>
