@@ -1,0 +1,20 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import CurrentModels from "../../components/CurrentModels.svelte";
+import EnglishResults from "../../components/EnglishResults.astro";
+---
+
+<Layout title="English caption tests" description="A small test of game terms, translation latency and costs for English Deadlock commentary.">
+  <article class="mx-auto max-w-4xl px-4 pt-12 leading-relaxed">
+    <h1 class="display text-[clamp(2.1rem,5.4vw,4.25rem)]">English <span class="band">caption tests</span></h1>
+    <p class="mt-5 max-w-3xl text-lg text-muted">The free beta can change models as availability, quality and prices change. The current selection and the results of a dated test are shown separately.</p>
+    <CurrentModels client:load />
+    <EnglishResults english />
+    <h2 class="mt-10 text-2xl font-bold">Why the number of translations matters</h2>
+    <p class="mt-3">One utterance needs one transcription. Each translation language adds a separate provider request. At ten utterances per minute, three streamers with two translations each need 60 translation requests per minute before retries. That example describes demand. The provider’s actual capacity can vary.</p>
+    <p class="mt-4">Jimaku limits retries to keep up with the conversation. If a translation is missing, an available draft can stay on screen. If no translation arrives, the original caption is shown even in translation-only mode.</p>
+    <p class="mt-5"><a class="underline" href="https://docs.modelstudio.console.alibabacloud.com/en/model-studio/qwen-audio-3-1-asr-flash">Qwen pricing</a> · <a class="underline" href="https://openrouter.ai/pricing">OpenRouter pricing and limits</a></p>
+    <h2 class="mt-10 text-2xl font-bold">Other measurements</h2>
+    <p class="mt-3">The detailed comparisons on the <a href="/models" hreflang="ja" class="underline">Japanese model page</a> use Japanese source material. Those scores measure different tasks, including readings for Japanese text.</p>
+  </article>
+</Layout>

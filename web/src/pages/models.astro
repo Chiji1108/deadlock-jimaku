@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import EnglishResults from "../components/EnglishResults.astro";
 import ModelTable from "../components/ModelTable.svelte";
 import { FURIGANA, TERMS, TRANSCRIBE, TRANSLATE, type Row } from "../lib/models";
 
@@ -135,6 +136,7 @@ const sheets = tables.map(({ columns, rows, runs, outOf, ...t }: (typeof tables)
       Deadlock字幕が使うモデルは、Deadlock の配信の文で測って決めています。その結果を載せます。料金と速さは変わっていくので、測った日を添えています。
     </p>
 
+    <p class="mt-3 text-muted">表は日本語の資料で測った値です。<a class="underline" href="#english">英語実況の結果</a>は別に載せています。</p>
     <nav aria-label="工程" class="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-bold">
       {
         sheets.map((t) => (
@@ -164,6 +166,7 @@ const sheets = tables.map(({ columns, rows, runs, outOf, ...t }: (typeof tables)
       「失敗」は、時間切れ（8 秒）や、送り先に断られて答えが返らなかった回数です（出せた回数や合っていた回数には入りません。時間切れの回は、料金にも入っていません）。「遅いとき」は、10 回に 1
       回はこれより遅い、という時間です。応答は日本から測っています。同じ文と同じ数え方で測った結果だけを並べています。応答と料金は測った日のものなので、日が違う行は目安として見てください。表は、見出しを押すと並べ替えられます。「おすすめ」のモードが使うモデルは、アプリを更新しなくても替わることがあります。印は、ページを開いたときにサーバーに聞いて付けています。
     </p>
+    <EnglishResults />
   </div>
 
 </Layout>

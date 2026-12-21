@@ -20,7 +20,23 @@ const entities = Object.fromEntries(
     { ...entity, icon: ICONS[`../assets/icons/${entity.className}.webp`] },
   ]),
 );
-setGlossary({ clientVersion: 0, languages: [], entities });
+// v0.15 の言語見本はアプリと同じ参照。各言語の表示名は見本のトークンが持つ。
+setGlossary({
+  clientVersion: 0,
+  languages: [],
+  entities: {
+    ...entities,
+    "hero:13": {
+      kind: "hero", className: "hero_haze", names: { en: "Haze" }, aliases: [],
+      icon: ICONS["../assets/icons/hero_haze.webp"],
+    },
+    "item:1548066885": {
+      kind: "item", slot: "weapon", className: "upgrade_clip_size",
+      names: { en: "Extended Magazine" }, aliases: [],
+      icon: ICONS["../assets/icons/upgrade_clip_size.webp"],
+    },
+  },
+});
 
 export const RANK = { ...RANK_TEXT, image: rankBadge };
 

@@ -4,3 +4,5 @@
 # アプリ（別のオリジン）が読む
 /changelog.md
   Access-Control-Allow-Origin: *
+/en/changelog.md
+  Access-Control-Allow-Origin: *

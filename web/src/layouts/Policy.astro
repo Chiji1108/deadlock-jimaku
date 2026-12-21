@@ -1,0 +1,21 @@
+---
+import Layout from "./Layout.astro";
+import { sitePaths, DISCORD } from "../site";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const { ja } = sitePaths(Astro.url.pathname);
+---
+
+<Layout {title} {description}>
+  <article class="mx-auto max-w-3xl px-4 pt-12 leading-relaxed [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-bold [&_li]:mt-2 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_a]:underline">
+    <h1 class="text-3xl font-bold">{title}</h1>
+    <p class="text-sm text-muted">Updated December 20, 2026 · <a href={ja} hreflang="ja">Japanese original</a></p>
+    <slot />
+    <h2>Contact</h2>
+    <p>Contact the developer on <a href={DISCORD}>Discord</a>.</p>
+  </article>
+</Layout>

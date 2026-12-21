@@ -5,7 +5,7 @@ import displayFont from "../assets/fonts/noto-sans-jp-900.woff2?url";
 import ogImage from "../assets/og.jpg?url";
 import { siDiscord, siGithub, siTwitch } from "simple-icons";
 import BrandIcon from "../components/BrandIcon.astro";
-import { DISCORD, REPO, TWITCH } from "../site";
+import { DISCORD, REPO, TWITCH, sitePaths } from "../site";
 
 interface Props {
   title?: string;
@@ -14,22 +14,28 @@ interface Props {
   indexable?: boolean;
 }
 
-const SITE = "Deadlock字幕";
+const paths = sitePaths(Astro.url.pathname);
+const { english, home } = paths;
+const SITE = english ? "Deadlock Jimaku" : "Deadlock字幕";
+const discord = english ? "Join Discord" : "Discord のサーバー";
+const github = english ? "Source code on GitHub" : "GitHub のリポジトリ";
+const twitch = english ? "Miri on Twitch" : "ミリちゃんねるの Twitch";
+const content = english ? "/en" : "";
 const {
   title,
-  description = "Deadlock配信ツール。日本語字幕と翻訳字幕で、配信がもっと伝わります。ランクやアイテム説明、買ったアイテムも出せます。",
+  description = english ? "Add live captions to your Deadlock stream in OBS. Highlight heroes and items, translate your commentary, and show your rank. Free for Windows, macOS and Linux." : "Deadlock配信ツール。日本語字幕と翻訳字幕で、配信がもっと伝わります。ランクやアイテム説明、買ったアイテムも出せます。",
   indexable = true,
 } = Astro.props;
 // トップは名前だけだと何のサイトか伝わらず、名前でしか検索に出ないので、何のアプリかを添える
-const fullTitle = title ? `${title} | ${SITE}` : `${SITE} | Deadlock 配信の日本語字幕・翻訳アプリ`;
+const fullTitle = title ? `${title} | ${SITE}` : english ? "Deadlock Jimaku | Live captions and translations for OBS" : `${SITE} | Deadlock 配信の日本語字幕・翻訳アプリ`;
 // ページの URL。ビルドの形（astro.config.mjs の build.format）で pathname は /privacy.html になるが、
 // 配信は /privacy で返し、/index.html と /privacy.html は転送するので、転送されない形にする
-const pageUrl = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Astro.site);
+const pageUrl = new URL(paths.page, Astro.site);
 const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="ja">
+<html lang={paths.locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -47,13 +53,17 @@ const year = new Date().getFullYear();
     <meta property="og:image" content={new URL(ogImage, Astro.site)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Deadlock字幕の字幕の見本。色とアイコン、ふりがな、英語の翻訳が付いている" />
+    <meta property="og:image:alt" content={english ? "Japanese captions with highlighted names, icons and an English translation." : "Deadlock字幕の字幕の見本。色とアイコン、ふりがな、英語の翻訳が付いている"} />
+    <meta property="og:locale" content={english ? "en_US" : "ja_JP"} />
     <meta name="twitter:card" content="summary_large_image" />
     {
       indexable ? (
         <>
           <meta property="og:url" content={pageUrl} />
           <link rel="canonical" href={pageUrl} />
+          <link rel="alternate" hreflang="ja" href={new URL(paths.ja, Astro.site)} />
+          <link rel="alternate" hreflang="en" href={new URL(paths.en, Astro.site)} />
+          <link rel="alternate" hreflang="x-default" href={new URL(paths.en, Astro.site)} />
         </>
       ) : (
         <meta name="robots" content="noindex" />
@@ -64,20 +74,26 @@ const year = new Date().getFullYear();
   </head>
   <body class="min-h-screen font-sans antialiased">
     <header class="sticky top-0 z-20 bg-paper/85 backdrop-blur">
-      <nav class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <a href="/" class="flex items-center gap-2 font-semibold tracking-tight">
+      <nav class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:px-4 sm:py-4">
+        <a href={home} class="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight sm:gap-2 sm:text-base">
           <img src="/favicon.svg" alt="" width="28" height="28" />{SITE}
         </a>
-        <div class="flex items-center gap-5 text-sm whitespace-nowrap text-muted">
-                    <a href="/#pricing" class="hidden hover:text-ink sm:inline">料金</a>
-          <a href="/#faq" class="hidden hover:text-ink sm:inline">よくある質問</a>
-          <a href={DISCORD} aria-label="Discord のサーバー" title="Discord のサーバー" class="hover:text-ink">
+        <div class="flex items-center gap-2 text-sm whitespace-nowrap text-muted sm:gap-5">
+          <a href={`${home}#pricing`} class="hidden hover:text-ink md:inline">{english ? "Pricing" : "料金"}</a>
+          <a href={`${home}#faq`} class="hidden hover:text-ink md:inline">{english ? "FAQ" : "よくある質問"}</a>
+          <a href={DISCORD} aria-label={discord} title={discord} class="hidden hover:text-ink sm:block">
             <BrandIcon icon={siDiscord} />
           </a>
-          <a href={REPO} aria-label="GitHub のリポジトリ" title="GitHub のリポジトリ" class="hover:text-ink">
+          <a href={REPO} aria-label={github} title={github} class="hidden hover:text-ink sm:block">
             <BrandIcon icon={siGithub} />
           </a>
-          <a href="/#download" class="pill px-4 py-2 text-sm text-paper!">無料で入手</a>
+          <a href={indexable ? paths.alternate : "/en"} lang={english ? "ja" : "en"} hreflang={english ? "ja" : "en"}
+            class="rounded-full px-1 py-2 text-xs font-medium text-ink hover:underline sm:px-2 sm:text-sm">
+            {english ? "日本語" : "English"}
+          </a>
+          <a href={`${home}#download`} class="pill px-3 py-2 text-xs text-paper! sm:px-4 sm:text-sm">
+            {english ? "Download" : "無料で入手"}
+          </a>
         </div>
       </nav>
     </header>
@@ -87,27 +103,28 @@ const year = new Date().getFullYear();
     <footer class="mt-24 border-t border-line">
       <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted">
         <div class="flex flex-wrap gap-5">
-          <a href={DISCORD} class="hover:text-ink">Discord（不具合・要望）</a>
-          <a href="/terms" class="hover:text-ink">利用規約</a>
-          <a href="/models" class="hover:text-ink">モデルの測定結果</a>
-          <a href="/privacy" class="hover:text-ink">プライバシーポリシー</a>
-          <a href={`${REPO}/blob/main/LICENSE.md`} class="hover:text-ink">
-            ライセンス
-          </a>
+          <a href={DISCORD} class="hover:text-ink">{english ? "Support on Discord" : "Discord（不具合・要望）"}</a>
+          <a href={`${content}/terms`} class="hover:text-ink">{english ? "Terms of use" : "利用規約"}</a>
+          <a href={`${content}/models`} class="hover:text-ink">{english ? "Model tests" : "モデルの測定結果"}</a>
+          <a href={`${content}/privacy`} class="hover:text-ink">{english ? "Privacy" : "プライバシーポリシー"}</a>
+          <a href={`${REPO}/blob/main/LICENSE.md`} class="hover:text-ink">{english ? "License" : "ライセンス"}</a>
+          <a href={REPO} class="hover:text-ink">GitHub</a>
         </div>
         <p>
-          Deadlock は Valve Corporation の商標です。本ツールは Valve とは関係のない非公式のツールです。
-          ゲームの画面・データ・アイコンは Valve の著作物です。アプリはゲームのデータとアイコンを <a
-            href="https://deadlock-api.com"
-            class="underline">deadlock-api</a
-          > から取得しています。
+          {english
+            ? "Deadlock is a trademark of Valve Corporation. This unofficial tool is independent of Valve. Valve owns the game footage, data and icons. Game data and icons come from "
+            : "Deadlock は Valve Corporation の商標です。本ツールは Valve とは関係のない非公式のツールです。ゲームの画面・データ・アイコンは Valve の著作物です。アプリはゲームのデータとアイコンを "}
+          <a href="https://deadlock-api.com" class="underline">deadlock-api</a>{english ? "." : " から取得しています。"}
         </p>
         <p class="text-xs">
-        参考にしたプロジェクト: <a href="https://github.com/sayonari/jimakuChan" class="underline">音声認識字幕ちゃん</a>（sayonari さん。Chrome の音声認識の扱いの設計）、<a href="https://nmori.github.io/yncneo-Docs/" class="underline">ゆかりねっとコネクター NEO</a>（Chrome の音声認識を選ぶきっかけ）、<a href="https://github.com/ishiki-emo/mojicast" class="underline">Mojicast</a>（ishiki-emo さん。ローカルの音声認識）。ありがとうございます。
+          {english ? "Thanks to " : "参考にしたプロジェクト　"}
+          <a href="https://github.com/sayonari/jimakuChan" class="underline">音声認識字幕ちゃん</a>{english ? " by sayonari for its Chrome speech recognition design, " : "（sayonari さん。Chrome の音声認識の扱いの設計）、"}
+          <a href="https://nmori.github.io/yncneo-Docs/" class="underline">{english ? "Yukarinette Connector NEO" : "ゆかりねっとコネクター NEO"}</a>{english ? " for inspiring the use of Chrome, and " : "（Chrome の音声認識を選ぶきっかけ）、"}
+          <a href="https://github.com/ishiki-emo/mojicast" class="underline">Mojicast</a>{english ? " by ishiki-emo for local speech recognition." : "（ishiki-emo さん。ローカルの音声認識）。ありがとうございます。"}
         </p>
         <p class="flex items-center gap-2">
           © {year} ミリちゃんねる
-          <a href={TWITCH} aria-label="ミリちゃんねるの Twitch" title="ミリちゃんねるの Twitch" class="hover:text-ink">
+          <a href={TWITCH} aria-label={twitch} title={twitch} class="hover:text-ink">
             <BrandIcon icon={siTwitch} class="size-4" />
           </a>
         </p>

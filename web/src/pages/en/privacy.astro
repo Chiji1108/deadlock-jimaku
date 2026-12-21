@@ -1,0 +1,100 @@
+---
+import Policy from "../../layouts/Policy.astro";
+---
+
+<Policy title="Privacy policy" description="How Deadlock Jimaku handles microphone audio, caption text, game information and settings.">
+  <p>Deadlock Jimaku runs on the streamer’s computer. This page describes what the app processes and where it sends data. The developer does not collect recordings of your voice or a history of your captions.</p>
+
+  <h2>Google Chrome speech recognition</h2>
+  <ul>
+    <li>Chrome, Chrome+, Recommended and GPT use Chrome for interim captions. Chrome and Chrome+ also use it for final speech recognition. While you caption, the Chrome window opened by the app sends microphone audio to Google. When you choose a setup without Chrome speech recognition, the app does not send audio to Google.</li>
+    <li>Chrome may send audio during silence. Chrome and Google control transmission intervals and retention. See the <a href="https://policies.google.com/privacy">Google privacy policy</a>.</li>
+    <li>Stopping captions or closing the Chrome window stops Chrome’s listening.</li>
+  </ul>
+
+  <h2>Recommended mode and the Jimaku server</h2>
+  <p>During the free beta, Recommended mode uses the developer’s API keys through api.jimaku.deadlock.jp for final transcription, term selection and translation. Chrome handles interim captions. Cloudflare hosts the server and may log connection information such as your IP address.</p>
+  <ul>
+    <li>The server forwards microphone audio during speech to Alibaba Cloud’s QwenCloud in Singapore. It skips silence. It can send final caption text and candidate terms through OpenRouter to a model provider or host, such as Perplexity, Tencent or a provider running Google’s Gemma. For Gemma, the server requests providers that exclude data collection. Depending on the model, it may send caption text directly to QwenCloud, Perplexity or OpenAI.</li>
+    <li>The server chooses the models for transcription, term selection, furigana and translation. You can see the current choices under Deadlock Jimaku server in Caption mode. Models may change without an app update. The server only sends audio to QwenCloud and sends final caption text to the providers described above. This page will be updated before adding other recipients. The same applies to individual stages set to use the server.</li>
+    <li>Each provider’s policies apply. See QwenCloud, OpenRouter and OpenAI below, and the <a href="https://www.perplexity.ai/hub/legal/privacy-policy">Perplexity privacy policy</a> for direct requests. Direct OpenAI requests have response storage disabled.</li>
+    <li>The server does not save audio or caption text. When you first choose Recommended, the app creates an anonymous account with a random ID, without a name or email address. Versions through 0.14 used a code, of which the server kept a hash.</li>
+    <li>The server keeps sign-in information including expiration, app version and OS type at sign-in. It records usage costs for the daily allowance, and the date and app version of your latest captioning session to track older versions. Since 0.9.7 the app reports its version and OS type when starting captions.</li>
+    <li>To limit repeated registrations from one location, the app server counts accounts created for each hash of an IP address and date. It does not store the raw IP address for this purpose.</li>
+    <li>Each account has a daily allowance. The free beta may end without notice. If you do not choose any stage that uses the server, the app does not send it your voice or caption text for captioning.</li>
+  </ul>
+
+  <h2>OpenAI with your own key</h2>
+  <ul>
+    <li>Chrome mode sends no audio or captions to OpenAI. GPT mode uses OpenAI. If you customize individual stages in Caption mode, the app sends only what an OpenAI stage needs.</li>
+    <li>Speech recognition sends microphone audio during speech and skips silence. Term selection, translation and furigana send caption text with response storage disabled (<code>store: false</code>).</li>
+    <li>The app uses your OpenAI API key. See <a href="https://openai.com/policies/">OpenAI’s policies</a>.</li>
+  </ul>
+
+  <h2>xAI</h2>
+  <p>When you select Grok Voice Transcribe for final transcription, the app sends xAI microphone audio during speech using your xAI key. It skips silence and sends no caption text. See the <a href="https://x.ai/legal">xAI terms and policies</a>.</p>
+
+  <h2>Qwen with your own key</h2>
+  <ul>
+    <li>Qwen Audio 3.1 ASR Flash Streaming for interim captions and Qwen Audio 3.1 ASR Flash for final transcription send microphone audio during speech to QwenCloud in Singapore. During silence the streaming engine sends silent data to keep its connection open.</li>
+    <li>Qwen MT Flash translation sends the final caption text to QwenCloud, replacing terms with their English names. This stage sends no audio.</li>
+    <li>The app uses your Qwen key. See <a href="https://www.alibabacloud.com/help/en/model-studio/">Alibaba Cloud Model Studio</a> for the applicable terms and policies.</li>
+  </ul>
+
+  <h2>OpenRouter with your own key</h2>
+  <ul>
+    <li>The app sends data only for stages you set to use an OpenRouter model. OpenRouter forwards it to a provider such as Nace, Microsoft, Perplexity or Tencent.</li>
+    <li>Term selection (Drex Max, Microsoft Decision 1 or Perplexity Decider) and translation (such as Hy-MT2) send final caption text. MAI-Transcribe 2.5 sends microphone audio during speech. Deadlock mode includes hero names and names from Profiles as transcription hints.</li>
+    <li>The app uses your OpenRouter key. The <a href="https://openrouter.ai/privacy">OpenRouter privacy policy</a> and the receiving provider’s policies apply.</li>
+  </ul>
+
+  <h2>TypeSafe AI</h2>
+  <p>Choosing Jev for term selection sends final caption text and candidate terms to TypeSafe AI using your own key. It sends no audio. TypeSafe AI’s terms and policies apply.</p>
+
+  <h2>On-device speech recognition</h2>
+  <p>Haas-ja and Whisper process speech on your computer. These stages send no voice or caption text out of your computer. On first use the app downloads speech.cpp or whisper.cpp from GitHub and the model from Hugging Face. These services receive the download request, including your IP address.</p>
+
+  <h2>Local AI</h2>
+  <p>Gemma 4 E4B for translation or term selection processes text on your computer. On first use the app downloads llama.cpp from GitHub and the model from Hugging Face. These services receive connection details such as your IP address.</p>
+
+  <h2>Other local processing</h2>
+  <ul>
+    <li>Dictionary matching and dictionary readings for Japanese run locally. Chrome translations run on your computer using models that Chrome downloads from Google. In Chrome mode the app keeps caption text on your computer.</li>
+    <li>Recommended and GPT can show interim translations from Chrome and send audio and text for final processing as described above. Some models download from GitHub and Mozilla on first use.</li>
+  </ul>
+
+  <h2>Statistics</h2>
+  <p>The app records each final caption’s start time, language, character count and word count, along with session duration and counts of frequently mentioned heroes, items and abilities. Statistics stay on this computer and exclude the sentences you spoke. You can delete individual sessions or everything in Statistics.</p>
+
+  <h2>Purchases</h2>
+  <ul>
+    <li>Only while the Purchases overlay is connected to OBS, the app checks parts of your Deadlock window on this computer. These include the top edge, the lower-left inventory and the abilities near the bottom center. It neither saves those images nor sends them to any service.</li>
+    <li>For purchase rates it sends your hero’s ID to deadlock-api. It does not send your Steam account or what you bought. It downloads hero and item images from deadlock-api for comparison.</li>
+  </ul>
+
+  <h2>Profiles</h2>
+  <p>The app saves names, aliases and profile icons on your computer. Like game terms, names and aliases can go to the providers you use for transcription hints, term selection or translation. Icons stay local. If you import an icon from Steam, Twitch or YouTube, the download request includes information such as your IP address. Steam icons use deadlock-api.</p>
+
+  <h2>Glossary</h2>
+  <ul>
+    <li>Words you add are saved locally. In Deadlock mode they work like game terms and may be sent as transcription hints or used in term selection and translation.</li>
+    <li>Sharing terms to improve the built-in glossary is off by default. If you opt in, the server stores the words you added and the built-in terms you disabled for the developer to review.</li>
+    <li>A random ID lets the app replace or remove contributions from the same computer. This feature records no identity, audio or captions. Turning it off deletes the shared contribution from the server.</li>
+  </ul>
+
+  <h2>Google Fonts</h2>
+  <p>When you choose and confirm a font, the app downloads it from the google/fonts repository on GitHub. GitHub receives connection details such as your IP address. It does not receive audio or captions. Browsing the font list uses built-in previews and makes no font download request.</p>
+
+  <h2>Game data</h2>
+  <p>To show your rank, the app sends the Steam account ID you configured to <a href="https://deadlock-api.com">deadlock-api</a> and retrieves public rank data. It skips this when the rank feature is off. It also retrieves game names, icons and preview assets for heroes, items, abilities and ranks without sending your account information.</p>
+
+  <h2>Storage on your computer</h2>
+  <ul>
+    <li>Provider API keys and the Recommended sign-in token (a code through 0.14) go into the OS credential store, such as Windows Credential Manager or macOS Keychain.</li>
+    <li>Settings, estimated API usage, cached game assets and downloaded fonts are stored locally. The app does not save audio or a transcript history.</li>
+  </ul>
+
+  <h2>This website</h2>
+  <p>This site uses no advertising or analytics cookies. When a page shows sample item cards, your browser downloads images and fonts from deadlock-api. That service receives connection details such as your IP address.</p>
+  <p>The app retrieves release notes and associated images from this site at startup and when opened in About. Cloudflare receives connection details such as your IP address. This request contains no voice, captions or settings.</p>
+</Policy>

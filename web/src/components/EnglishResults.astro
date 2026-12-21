@@ -1,0 +1,54 @@
+---
+import result from "../../../experiments/results/english-015.json";
+import { decisions } from "../lib/term-results";
+const { english = false }: { english?: boolean } = Astro.props;
+const { metrics } = result;
+const stt = (metrics.sttMeanMs / 1000).toFixed(2);
+const totalUsd = (metrics.sttEstimatedUsd + metrics.translationUsd + decisions.usd).toFixed(8);
+const stats = [
+  { value: "2 / 49", label: english ? "Word edits" : "英語の単語誤り数" },
+  { value: "9 / 9", label: english ? "Terms recognized" : "辞書で拾った用語" },
+  { value: `${metrics.matched} / 20`, label: english ? "Translations returned" : "応答のあった翻訳" },
+  { value: "36 / 36", label: english ? "Term references kept" : "翻訳後に残った用語" },
+];
+---
+
+<section id="english" class="mt-10">
+  <h2 class="text-2xl font-bold">{english ? "Five English calls" : "英語実況での確認"}</h2>
+  <p class="mt-3 leading-relaxed text-muted">
+    {english
+      ? `December 20, 2026. Five synthetic clips from one speaker, ${metrics.seconds} seconds in all. We tested the models selected for the beta that day via their provider APIs. These timings exclude the Jimaku server and OBS.`
+      : `2026 年 12 月 20 日に、英語の合成音声 5 本（1 人、計 ${metrics.seconds} 秒）を確認しました。その日に「おすすめ」で稼働していたモデルの API を直接呼びました。サーバーの中継と OBS の表示時間は含みません。`}
+  </p>
+  <dl class="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+    {stats.map(({value, label}) => (
+      <div class="flex flex-col-reverse justify-end gap-1 rounded-xl border border-line bg-panel px-4 py-5">
+        <dt class="text-sm text-muted">{label}</dt>
+        <dd class="text-2xl font-bold tabular-nums">{value}</dd>
+      </div>
+    ))}
+  </dl>
+  <p class="mt-5 leading-relaxed">
+    <strong>Qwen Audio 3.1 ASR Flash</strong>
+    {english
+      ? ` took ${stt} seconds on average. It wrote “zip line” for “zipline”. The dictionary recognized both spellings, and the microphone check triggered no terms.`
+      : ` の平均応答は ${stt} 秒でした。Zipline を zip line と書きましたが、辞書がどちらも同じ用語として拾いました。マイクの確認だけの文では用語を拾いませんでした。`}
+  </p>
+  <p class="mt-4 leading-relaxed">
+    <strong>Perplexity Decider V1.2</strong>
+    {english
+      ? ` checked ${decisions.requests} clips with game terms in a median of ${decisions.medianMs} ms. On a separate set of ${decisions.newSentences} written examples, it marked every term correctly in ${decisions.all} sentences. Local checks got ${decisions.local} right. Both uses of “seven” can sound identical, and the model missed one hero name.`
+      : ` で候補がある ${decisions.requests} 本を判定し、応答の中央値は ${decisions.medianMs} ミリ秒でした。別に用意した英文 ${decisions.newSentences} 文のうち、用語の位置と種類がすべて合ったのは PC 判定で ${decisions.local} 文、AI 併用で ${decisions.all} 文でした。AI もヒーロー名の Seven を 1 回見逃しました。`}
+  </p>
+  <p class="mt-4 leading-relaxed">
+    <strong>Gemma 4 26B (OpenRouter)</strong>
+    {english
+      ? ` translated those same transcripts into Japanese, Russian, Simplified Chinese and Spanish. The median was ${metrics.translationMedianMs} ms per translation. Term IDs survived, but we found a Russian typo in “left lane”.`
+      : ` で同じ認識結果を日本語・ロシア語・簡体字中国語・スペイン語に訳しました。応答は 1 翻訳あたり中央値 ${metrics.translationMedianMs} ミリ秒でした。用語がすべて残った一方、ロシア語の「左レーン」に誤記がありました。`}
+  </p>
+  <p class="mt-4 leading-relaxed text-muted">
+    {english
+      ? `Estimated transcription and term decisions plus reported translation costs totaled US$${totalUsd} for these clips. This small test checks the pipeline. It cannot predict accuracy, delay or cost on a live stream with noise or multiple speakers.`
+      : `文字起こし・用語判定の推定額と翻訳の応答に含まれる額は、合計で約 ${totalUsd} 米ドルです。少数の動作確認で、雑音や複数人の会話のある実配信での精度・遅延・料金は分かりません。`}
+  </p>
+</section>

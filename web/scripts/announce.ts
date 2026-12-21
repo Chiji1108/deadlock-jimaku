@@ -3,6 +3,7 @@
 // usage: mise run announce -- --version 0.12.0 --title "[買ったアイテム]の|表示を追加" \
 //          --point "ゲームでアイテムを買うと、配信に小さく出る" --point "…" \
 //          --image 画面の絵.png [--image もう 1 枚.png] [--out target/announce.png]
+//   --language  ja または en（既定は ja）
 //   --title  `[ ]` で囲んだところに黄色の帯を引き、`|` で改行する
 //   --image  右に並べる絵（1〜2 枚）。暗い板に載せるので、アプリの画面（暗い地）を切り出したものが合う
 //   出るのは 2400×1350 の PNG（Chrome が要る）。見出しのフォント（Noto Sans JP）は、初めの 1 回だけ GitHub から取って
@@ -25,12 +26,14 @@ const CHROME =
 const { values } = parseArgs({
   options: {
     version: { type: "string" },
+    language: { type: "string", default: "ja" },
     title: { type: "string" },
     point: { type: "string", multiple: true, default: [] },
     image: { type: "string", multiple: true, default: [] },
     out: { type: "string", default: "target/announce.png" },
   },
 });
+if (!["ja", "en"].includes(values.language)) throw new Error("Use --language ja or en");
 if (!values.version || !values.title) throw new Error("--version と --title が要ります");
 
 /** LP の大きい見出しと同じフォント（全部の字が入った元のファイル）。カタログの google/fonts のコミットから取り、SHA-256 で確かめる */
@@ -54,6 +57,7 @@ async function displayFont(): Promise<string> {
 const page = pathToFileURL(resolve(import.meta.dirname, "../announce/index.html"));
 page.searchParams.set("font", pathToFileURL(await displayFont()).href);
 page.searchParams.set("version", values.version);
+page.searchParams.set("language", values.language);
 page.searchParams.set("title", values.title);
 for (const point of values.point) page.searchParams.append("point", point);
 for (const image of values.image) {
