@@ -1,0 +1,294 @@
+{
+  "clientVersion": 6915,
+  "languages": [
+    "en"
+  ],
+  "entities": {
+    "ability:1796564033": {
+      "kind": "ability",
+      "className": "citadel_ability_hornet_leap",
+      "names": {
+        "en": "Flight"
+      },
+      "hero": "hero:3",
+      "abilitySlot": 2
+    },
+    "ability:2414191464": {
+      "kind": "ability",
+      "className": "ability_smoke_bomb",
+      "names": {
+        "en": "Smoke Bomb"
+      },
+      "hero": "hero:13",
+      "abilitySlot": 2
+    },
+    "ability:731943444": {
+      "kind": "ability",
+      "className": "ability_bullet_flurry",
+      "names": {
+        "en": "Bullet Dance"
+      },
+      "hero": "hero:13",
+      "abilitySlot": 4
+    },
+    "hero:1": {
+      "kind": "hero",
+      "className": "hero_inferno",
+      "names": {
+        "en": "Infernus"
+      }
+    },
+    "hero:10": {
+      "kind": "hero",
+      "className": "hero_chrono",
+      "names": {
+        "en": "Paradox"
+      }
+    },
+    "hero:11": {
+      "kind": "hero",
+      "className": "hero_dynamo",
+      "names": {
+        "en": "Dynamo"
+      }
+    },
+    "hero:12": {
+      "kind": "hero",
+      "className": "hero_kelvin",
+      "names": {
+        "en": "Kelvin"
+      }
+    },
+    "hero:13": {
+      "kind": "hero",
+      "className": "hero_haze",
+      "names": {
+        "en": "Haze"
+      }
+    },
+    "hero:15": {
+      "kind": "hero",
+      "className": "hero_bebop",
+      "names": {
+        "en": "Bebop"
+      }
+    },
+    "hero:16": {
+      "kind": "hero",
+      "className": "hero_nano",
+      "names": {
+        "en": "Calico"
+      }
+    },
+    "hero:17": {
+      "kind": "hero",
+      "className": "hero_orion",
+      "names": {
+        "en": "Grey Talon"
+      }
+    },
+    "hero:18": {
+      "kind": "hero",
+      "className": "hero_krill",
+      "names": {
+        "en": "Mo & Krill"
+      }
+    },
+    "hero:2": {
+      "kind": "hero",
+      "className": "hero_gigawatt",
+      "names": {
+        "en": "Seven"
+      }
+    },
+    "hero:20": {
+      "kind": "hero",
+      "className": "hero_tengu",
+      "names": {
+        "en": "Ivy"
+      }
+    },
+    "hero:25": {
+      "kind": "hero",
+      "className": "hero_warden",
+      "names": {
+        "en": "Warden"
+      }
+    },
+    "hero:3": {
+      "kind": "hero",
+      "className": "hero_hornet",
+      "names": {
+        "en": "Vindicta"
+      }
+    },
+    "hero:31": {
+      "kind": "hero",
+      "className": "hero_lash",
+      "names": {
+        "en": "Lash"
+      }
+    },
+    "hero:50": {
+      "kind": "hero",
+      "className": "hero_synth",
+      "names": {
+        "en": "Pocket"
+      }
+    },
+    "hero:52": {
+      "kind": "hero",
+      "className": "hero_mirage",
+      "names": {
+        "en": "Mirage"
+      }
+    },
+    "hero:6": {
+      "kind": "hero",
+      "className": "hero_atlas",
+      "names": {
+        "en": "Abrams"
+      }
+    },
+    "hero:63": {
+      "kind": "hero",
+      "className": "hero_vampirebat",
+      "names": {
+        "en": "Mina"
+      }
+    },
+    "hero:66": {
+      "kind": "hero",
+      "className": "hero_frank",
+      "names": {
+        "en": "Victor"
+      }
+    },
+    "hero:67": {
+      "kind": "hero",
+      "className": "hero_bookworm",
+      "names": {
+        "en": "Paige"
+      }
+    },
+    "hero:69": {
+      "kind": "hero",
+      "className": "hero_doorman",
+      "names": {
+        "en": "The Doorman"
+      }
+    },
+    "hero:7": {
+      "kind": "hero",
+      "className": "hero_wraith",
+      "names": {
+        "en": "Wraith"
+      }
+    },
+    "hero:80": {
+      "kind": "hero",
+      "className": "hero_werewolf",
+      "names": {
+        "en": "Silver"
+      }
+    },
+    "hero:86": {
+      "kind": "hero",
+      "className": "hero_artist",
+      "names": {
+        "en": "Violet"
+      }
+    },
+    "item:1254091416": {
+      "kind": "item",
+      "className": "upgrade_target_stun",
+      "names": {
+        "en": "Knockdown"
+      }
+    },
+    "item:1378931225": {
+      "kind": "item",
+      "className": "upgrade_metal_skin",
+      "names": {
+        "en": "Metal Skin"
+      }
+    },
+    "item:1396247347": {
+      "kind": "item",
+      "className": "upgrade_critshot",
+      "names": {
+        "en": "Lucky Shot"
+      }
+    },
+    "item:1548066885": {
+      "kind": "item",
+      "className": "upgrade_clip_size",
+      "names": {
+        "en": "Extended Magazine"
+      }
+    },
+    "item:1710079648": {
+      "kind": "item",
+      "className": "upgrade_health_stimpak",
+      "names": {
+        "en": "Healing Rite"
+      }
+    },
+    "item:1804594021": {
+      "kind": "item",
+      "className": "upgrade_rescue_beam",
+      "names": {
+        "en": "Rescue Beam"
+      }
+    },
+    "item:3144988365": {
+      "kind": "item",
+      "className": "upgrade_rupture",
+      "names": {
+        "en": "Decay"
+      }
+    },
+    "item:3361075077": {
+      "kind": "item",
+      "className": "upgrade_return_fire",
+      "names": {
+        "en": "Return Fire"
+      }
+    },
+    "item:630839635": {
+      "kind": "item",
+      "className": "upgrade_ability_power_shard",
+      "names": {
+        "en": "Echo Shard"
+      }
+    },
+    "term:2521299219": {
+      "kind": "term",
+      "className": "ability_golden_idol",
+      "names": {
+        "en": "Soul Urn"
+      }
+    },
+    "term:2977181093": {
+      "kind": "term",
+      "className": "npc_boss_tier1",
+      "names": {
+        "en": "Guardian"
+      }
+    },
+    "term:3493103073": {
+      "kind": "term",
+      "className": "npc_boss_tier2",
+      "names": {
+        "en": "Walker"
+      }
+    },
+    "term:664285540": {
+      "kind": "term",
+      "className": "citadel_ability_melee_parry",
+      "names": {
+        "en": "Parry"
+      }
+    }
+  }
+}

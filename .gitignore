@@ -12,6 +12,7 @@ node_modules/
 # cf dev の手元だけの秘密（SHARE_KEY など）
 .dev.vars
 # 文字起こしの測定のために作った合成音声
+/experiments/__pycache__/
 /experiments/data/tts/
 /experiments/data/tts_tidy/
 /experiments/data/tts_standard_terms/

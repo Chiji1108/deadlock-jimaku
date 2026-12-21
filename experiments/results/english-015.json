@@ -1,0 +1,130 @@
+{
+  "metrics": {
+    "seconds": 16.16,
+    "sttMeanMs": 1882,
+    "sttEstimatedUsd": 7.454e-05,
+    "translationTokens": 2344,
+    "translationUsd": 0.000209754234,
+    "translationMedianMs": 534.0,
+    "translationMinMs": 302,
+    "translationMaxMs": 753,
+    "matched": 20
+  },
+  "lines": [
+    {
+      "text": "Haze is pushing the left lane. Watch out for Bullet Dance.",
+      "sttMs": 2160,
+      "source": "[hero:13] is pushing the left lane. Watch out for [ability:731943444].",
+      "translations": {
+        "es": "[hero:13] está pusheando el carril izquierdo. Cuidado con el [ability:731943444].",
+        "ja": "[hero:13]が左レーンをプッシュしてるわ。[ability:731943444]には気をつけろよ！",
+        "ru": "[hero:13] пушит ленюю линию. Смотрите, чтобы не прилетело [ability:731943444].",
+        "zh-Hans": "[hero:13] 在推左路，小心 [ability:731943444]。"
+      },
+      "translationMs": {
+        "es": 753,
+        "ja": 733,
+        "ru": 739,
+        "zh-Hans": 325
+      },
+      "matched": [
+        "ja",
+        "ru",
+        "zh-Hans",
+        "es"
+      ]
+    },
+    {
+      "text": "I'll buy extended magazine, then head to mid boss.",
+      "sttMs": 1890,
+      "source": "I'll buy [item:1548066885], then head to [term:midboss].",
+      "translations": {
+        "es": "Me compro la [item:1548066885] y luego me voy directo a [term:midboss].",
+        "ja": "[item:1548066885]買ってから、[term:midboss]行くわ。",
+        "ru": "Куплю [item:1548066885], а потом пойду на [term:midboss].",
+        "zh-Hans": "我先买个 [item:1548066885]，然后去打 [term:midboss]。"
+      },
+      "translationMs": {
+        "es": 484,
+        "ja": 578,
+        "ru": 302,
+        "zh-Hans": 469
+      },
+      "matched": [
+        "ja",
+        "ru",
+        "zh-Hans",
+        "es"
+      ]
+    },
+    {
+      "text": "Bebop just hooked Ivy. Can we get a parry here?",
+      "sttMs": 1580,
+      "source": "[hero:15] just hooked [hero:20]. Can we get a [term:664285540] here?",
+      "translations": {
+        "es": "[hero:15] acaba de enganchar a [hero:20]. ¿Podemos tirar un [term:664285540] aquí?",
+        "ja": "[hero:15]が[hero:20]をフックした！ここで[term:664285540]いけるかな？",
+        "ru": "[hero:15] только что захукал [hero:20]. Мы сможем сделать [term:664285540]?",
+        "zh-Hans": "[hero:15]钩到[hero:20]了！这波能不能接个[term:664285540]？"
+      },
+      "translationMs": {
+        "es": 527,
+        "ja": 528,
+        "ru": 736,
+        "zh-Hans": 540
+      },
+      "matched": [
+        "ja",
+        "ru",
+        "zh-Hans",
+        "es"
+      ]
+    },
+    {
+      "text": "Mo and Krill are on the zip line. Let's group up.",
+      "sttMs": 1960,
+      "source": "[hero:18] are on the [term:zipline]. Let's group up.",
+      "translations": {
+        "es": "[hero:18] están en el [term:zipline]. Vamos, agrupémonos.",
+        "ja": "[hero:18]が[term:zipline]に乗ってるぞ。みんな集まろう！",
+        "ru": "[hero:18] на [term:zipline]. Давайте стягиваться.",
+        "zh-Hans": "[hero:18] 在 [term:zipline] 上。咱们集合。"
+      },
+      "translationMs": {
+        "es": 375,
+        "ja": 321,
+        "ru": 566,
+        "zh-Hans": 463
+      },
+      "matched": [
+        "ja",
+        "ru",
+        "zh-Hans",
+        "es"
+      ]
+    },
+    {
+      "text": "My microphone is working. Can you hear me now?",
+      "sttMs": 1820,
+      "source": "My microphone is working. Can you hear me now?",
+      "translations": {
+        "es": "Mi micrófono ya funciona. ¿Me oyen ahora?",
+        "ja": "マイク、いけてる？ 今、聞こえてる？",
+        "ru": "Микрофон работает. Меня теперь слышно?",
+        "zh-Hans": "我的麦克风没问题了，现在能听到我说话吗？"
+      },
+      "translationMs": {
+        "es": 390,
+        "ja": 664,
+        "ru": 687,
+        "zh-Hans": 630
+      },
+      "matched": [
+        "ja",
+        "ru",
+        "zh-Hans",
+        "es"
+      ]
+    }
+  ]
+}
