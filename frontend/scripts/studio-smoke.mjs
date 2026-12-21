@@ -241,7 +241,28 @@ async function checkLockedStorage(context) {
     .getByRole("alert")
     .filter({ hasText: /allow Jimaku to read and save beta access/ })
     .waitFor();
-  await dialog.getByRole("button", { name: "Try again", exact: true }).waitFor();
+  const retryAccess = dialog.getByRole("button", { name: "Try again", exact: true });
+  await retryAccess.waitFor();
+  // A failed save needs an immediately reachable retry on a narrow OBS dock.
+  await page.setViewportSize({ width: 320, height: 690 });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  assert.ok(
+    await retryAccess.evaluate((button) => {
+      const root = button.closest('[role="dialog"]');
+      const bounds = root.getBoundingClientRect();
+      const retry = button.getBoundingClientRect();
+      return (
+        root.scrollWidth <= root.clientWidth + 1 &&
+        retry.top >= bounds.top &&
+        retry.bottom <= bounds.bottom
+      );
+    }),
+  );
+  const details = dialog.getByText("Beta limits and data sharing", { exact: true });
+  await details.click();
+  await dialog.getByRole("link", { name: "privacy policy" }).waitFor();
+  await details.click();
+  await page.setViewportSize({ width: 960, height: 720 });
   assert.equal(signups, 1);
   assert.ok(await dialog.isVisible());
   await page.keyboard.press("Escape");

@@ -27,7 +27,7 @@
   --muted-foreground: #62645f;
   --accent: #eeeee9;
   --accent-foreground: var(--ink);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #a91f2b;
   --border: #dedfd9;
   --input: #dedfd9;
   --ring: #62645f;
@@ -62,7 +62,7 @@
   --muted-foreground: #b4b7c1;
   --accent: #33363d;
   --accent-foreground: var(--paper);
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: #ffacb3;
   --border: rgb(241 239 233 / 12%);
   --input: rgb(241 239 233 / 16%);
   --ring: #8a8474;

@@ -22,6 +22,30 @@
   const continues = $derived(!panel.betaOffer || usesChrome(panel.betaOffer));
 </script>
 
+{#snippet conditions()}
+  <ul class="flex list-disc flex-col gap-2 pl-5">
+    {#if keys.length}
+      <li>
+        {copy.beta.otherKeys(copy.engines.keyNames(keys))}
+      </li>
+    {:else}
+      <li>{copy.beta.free}</li>
+    {/if}
+    <li>
+      {copy.beta.limits}
+      {continues ? copy.beta.fallback : copy.beta.paid}
+    </li>
+    <li>
+      {copy.beta.data}<a
+        class="underline"
+        href={`${site(ui.locale)}/privacy`}
+        target="_blank"
+        rel="noreferrer">{copy.beta.privacy}</a
+      >{copy.beta.period}
+    </li>
+  </ul>
+{/snippet}
+
 <ConfirmDialog
   bind:open={
     () => !!panel.betaOffer,
@@ -44,38 +68,26 @@
         <Alert.Description>{copy.beta.missing}</Alert.Description>
       </Alert.Root>
     {/if}
-    <ul class="flex list-disc flex-col gap-2 pl-5">
-      {#if keys.length}
-        <li>
-          {copy.beta.otherKeys(copy.engines.keyNames(keys))}
-        </li>
-      {:else}
-        <li>{copy.beta.free}</li>
-      {/if}
-      <li>
-        {copy.beta.limits}
-        {continues ? copy.beta.fallback : copy.beta.paid}
-      </li>
-      <li>
-        {copy.beta.data}<a
-          class="underline"
-          href={`${site(ui.locale)}/privacy`}
-          target="_blank"
-          rel="noreferrer">{copy.beta.privacy}</a
-        >{copy.beta.period}
-      </li>
-    </ul>
     {#if panel.betaProblem}
-      <Alert.Root class="mt-2 border-destructive/40 text-red-800 dark:text-red-300">
+      <Alert.Root variant="destructive">
         <CircleAlertIcon />
         <Alert.Title>{copy.beta.failed}</Alert.Title>
         <Alert.Description>{panel.betaProblem}</Alert.Description>
       </Alert.Root>
-    {:else if !missing}
-      <div class="mt-2 flex flex-col gap-2 rounded-lg border p-3">
-        <p>{copy.beta.credit}</p>
-        <CreditCopy />
-      </div>
+      <details>
+        <summary class="cursor-pointer py-1 font-medium text-foreground"
+          >{copy.beta.details}</summary
+        >
+        {@render conditions()}
+      </details>
+    {:else}
+      {@render conditions()}
+      {#if !missing}
+        <div class="mt-2 flex flex-col gap-2 rounded-lg border p-3">
+          <p>{copy.beta.credit}</p>
+          <CreditCopy />
+        </div>
+      {/if}
     {/if}
   {/if}
 </ConfirmDialog>

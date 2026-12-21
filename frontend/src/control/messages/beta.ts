@@ -12,6 +12,7 @@ const ja = {
     "OS の資格情報ストアのロックを解除し、Deadlock字幕に読み書きを許可してから、もう一度お試しください。",
   saveMode: "無料ベータは利用できます。設定を保存できることを確認して、もう一度お試しください。",
   retry: "もう一度試す",
+  details: "無料ベータの条件とデータの送信先",
   otherKeys: (keys: string) =>
     `ベータ期間中は、Deadlock字幕のサーバーに頼む分を無料で使えます。この作り方には、ほかに${keys}が要ります。`,
   free: "ベータ期間中は、無料で使えます。API キーは要りません。",
@@ -38,6 +39,7 @@ const en: typeof ja = {
     "Unlock your system credential manager and allow Jimaku to read and save beta access. Then try again.",
   saveMode: "Beta access is ready. Check that Jimaku can save settings, then try again.",
   retry: "Try again",
+  details: "Beta limits and data sharing",
   otherKeys: (keys) =>
     `Processing on the Deadlock Jimaku server is free during the beta. This mode also needs ${keys}.`,
   free: "There’s no charge during the beta. You don’t need an API key.",

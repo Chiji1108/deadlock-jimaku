@@ -560,18 +560,18 @@ class Panel {
     else await this.update({ engines });
   };
 
-  /** 同意したので、無料ベータにサインインして、待たせていた作り方にする。できたら true */
   dismissBeta = () => {
     this.betaOffer = undefined;
     this.betaProblem = undefined;
   };
 
+  /** 同意したので、無料ベータにサインインして、待たせていた作り方にする。できたら true */
   acceptBeta = async () => {
     const engines = this.betaOffer;
     if (!engines) return true;
-    this.betaProblem = undefined;
     // ストアを読めないときは、復旧を確かめるだけ。登録内容を表示し、同意を待つ。
     if (this.view?.keys.beta.state === "unreadable") {
+      this.betaProblem = undefined;
       await this.refreshSettings();
       return false;
     }
