@@ -12,7 +12,7 @@ export default defineConfig({
     observability: { enabled: true, logs: { invocationLogs: false } },
     env: {
       // 使う人（Better Auth の表）と使われた額、開発者のキー。表は migrations/ にあり、
-      // `cf d1 migrations apply <id>` で当てる（手元は --local）。手元のテストと開発では、本番の表を使わない
+      // 0.15 の移行は 0013 と 0014 を別々に実行する（DESIGN.md 17.5）。手元では --local を使う
       DB: bindings.d1({ name: "deadlock-jimaku", id: "946da22e-8b7f-4caa-93e2-f4a0bf37508c" }),
       // 人ごとの 1 分あたりの要求数（index.ts の relayCode、v2.ts の asker。名前は、コードで見分けていたころのもの）。
       // 根拠は DESIGN.md 17.2。場所ごとの近似の値

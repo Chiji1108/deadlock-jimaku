@@ -1,10 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Miniflare } from "miniflare";
+import { migrate, testD1 } from "./test-d1";
 import { addKey, listUsers, listKeys, listTasks, listWords, removeKey, setUser, setKey, setSettings, setTask, spending, summary, type Vault } from "./admin";
 import { network } from "./beta";
 import { userByCode, day, open, type Db } from "./db";
 import { app, type Env } from "./index";
 import { NEW_SHARERS_PER_DAY } from "./v2";
+import languages from "../../crates/core/src/languages.json";
 import { encrypt } from "./secrets";
 import { chat, openrouter, perplexity, qwen, qwenLive, wait } from "./upstream";
 
@@ -17,20 +18,7 @@ vi.mock("./upstream", () => ({
   wait: vi.fn(),
 }));
 
-// 手元の D1（保存しない）。Worker の設定（cloudflare.config.ts）には頼らない
-const mf = new Miniflare({
-  telemetry: { enabled: false },
-  workers: [
-    {
-      config: {
-        name: "test",
-        compatibilityDate: "2026-12-16",
-        env: { DB: { type: "d1" } },
-        manifest: { mainModule: "index.js", modules: { "index.js": { type: "esm", contents: "export default {}" } } },
-      },
-    },
-  ],
-});
+const local = testD1();
 let env: Env;
 let db: Db;
 let pending: Promise<unknown>[] = [];
@@ -55,28 +43,17 @@ const rate = vi.fn<RateLimit["limit"]>();
 
 beforeAll(async () => {
   env = {
-    DB: (await mf.getD1Database("DB")) as unknown as D1Database,
+    DB: await local.open(),
     SHARE_KEY: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))),
     BETTER_AUTH_SECRET: "test-secret-0123456789abcdef0123456789abcdef",
     CODE_RATE: { limit: rate },
     WORDS_RATE: { limit: rate },
   };
   db = open(env.DB);
-  // 本番と同じく、migrations/ の SQL を番号の順に当てる
-  const migrations = import.meta.glob<string>("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
-  const sql = Object.keys(migrations)
-    .sort()
-    .map((name) => migrations[name])
-    .join("\n")
-    .replace(/--.*$/gm, "")
-    // トリガーは、中の文ごと 1 つの文
-    .match(/\s*CREATE TRIGGER[\s\S]*?\bEND;|[^;]+;/g)!
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const statement of sql) await env.DB.prepare(statement).run();
+  await migrate(env.DB);
 });
 
-afterAll(() => mf.dispose());
+afterAll(() => local.dispose());
 
 beforeEach(async () => {
   for (const table of ["user_usage", "user_codes", "session", "user", "beta_grants", "beta_spend", "beta_keys", "beta_settings", "tasks", "task_spend", "shared_words"]) {
@@ -655,7 +632,7 @@ describe("tasks (/v2)", () => {
           c1: { type: "choice", instructions: "Which one?", criteria: { none: "not a game term" } },
         },
       },
-      15_000,
+      2_000,
     ]);
     expect(await dayUsd(code)).toBeCloseTo(0.001, 8);
 
@@ -692,6 +669,12 @@ describe("tasks (/v2)", () => {
       (vi.mocked(qwen).mock.calls[call]![2] as { input: { messages: { content: { text?: string }[] }[] } }).input.messages[0]!.content;
     expect(content(1)[0]!.text).toHaveLength(303);
     expect(content(2)).toHaveLength(1);
+    await ask("/transcribe", code, { ...sound, language: "en", hints: ["Haze", "Bebop", "Mo & Krill"] });
+    expect(content(3)[0]?.text).toBe("Haze, Bebop, Mo & Krill");
+    expect(vi.mocked(qwen).mock.calls[3]?.[2]).toMatchObject({
+      model: "qwen-audio-3.1-asr-flash",
+      parameters: { language_hints: ["en"] },
+    });
   });
 
   it("asks Gemma through OpenRouter, only at companies that keep nothing", async () => {
@@ -763,7 +746,7 @@ describe("tasks (/v2)", () => {
       Response.json({ answers: { c0: { type: "choice", choice: "hero:13" } }, usage: { input_tokens: 1_000_000, output_tokens: 1 } }),
     );
     expect(await (await ask("/decide", code, decision)).json()).toEqual({ choices: { c0: "hero:13" } });
-    expect(vi.mocked(perplexity).mock.calls[0]).toMatchObject(["/v1/decisions", "pplx-test-key-000000000001", { model: "pplx-decider-v1.2", state: "ヘイズ強い" }, 15_000]);
+    expect(vi.mocked(perplexity).mock.calls[0]).toMatchObject(["/v1/decisions", "pplx-test-key-000000000001", { model: "pplx-decider-v1.2", state: "ヘイズ強い" }, 2_000]);
     expect(vi.mocked(openrouter)).not.toHaveBeenCalled();
     expect(await dayUsd(code)).toBeCloseTo(0.02, 8);
 
@@ -771,6 +754,21 @@ describe("tasks (/v2)", () => {
     await setKey(db, id, false);
     expect(await decide()).toMatchObject({ model: "pplx-decider-direct", keyed: false });
     expect(await status()).toMatchObject({ tasks: ["translate", "read", "transcribe"] });
+  });
+
+  it("returns busy without retrying a term decision or changing models", async () => {
+    const code = await joined();
+    for (const key of ["pplx-test-key-000000000001", "pplx-test-key-000000000002"]) {
+      await addKey(db, vault, { provider: "perplexity", key });
+    }
+    await setTask(db, vault, "decide", { model: "pplx-decider-direct" });
+    vi.mocked(perplexity).mockImplementation(async () => new Response("busy", { status: 429, headers: { "Retry-After": "60" } }));
+    const state = "Seven is down for seven seconds.";
+    const busy = await ask("/decide", code, { state, questions });
+    expect([busy.status, busy.headers.get("X-Refusal"), await busy.json()]).toEqual([429, "busy", { error: "busy" }]);
+    expect(perplexity).toHaveBeenCalledTimes(1);
+    expect(openrouter).not.toHaveBeenCalled();
+    expect(await dayUsd(code)).toBe(0);
   });
 
   it("picks readings on a door of their own, so terms and readings can use different models", async () => {
@@ -840,6 +838,56 @@ describe("tasks (/v2)", () => {
     expect(await refused(await ask("/decide", code, decision))).toEqual([403, "stopped"]);
     const state = (await (await ask("/status", code)).json()) as { tasks: string[] };
     expect(state.tasks).toEqual(["translate", "read", "transcribe"]);
+  });
+
+  it("limits 429 retries across four targets while keeping the selected model and completed translations", async () => {
+    const code = await joined();
+    await setTask(db, vault, "translate", { model: "gemma-4-26b" });
+    const busy = () => new Response("busy", { status: 429 });
+    upstream({
+      Japanese: () => answered("⟦Haze⟧が強い"),
+      Russian: busy,
+      Spanish: busy,
+      Korean: busy,
+    });
+    const result = await translate(code, { text: "⟦Haze⟧ is strong", source: "en", targets: ["ja", "ru", "es", "ko"] });
+    expect(await result.json()).toEqual({ translations: { ja: "⟦Haze⟧が強い" } });
+    expect(chat).toHaveBeenCalledTimes(5);
+    for (const [, , body] of vi.mocked(chat).mock.calls) {
+      expect(body).toMatchObject({ model: "google/gemma-4-26b-a4b-it", provider: { data_collection: "deny" } });
+    }
+    expect(await dayUsd(code)).toBeCloseTo(0.001, 8);
+  });
+
+  it("recovers every target when the first retry succeeds", async () => {
+    const code = await joined();
+    const once = (text: string) => {
+      let first = true;
+      return () => {
+        if (!first) return answered(text);
+        first = false;
+        return new Response("busy", { status: 429 });
+      };
+    };
+    upstream({ English: once("strong"), Russian: once("сильный"), Spanish: once("fuerte"), Korean: once("강하다") });
+    const res = await translate(code, { ...request, targets: ["en", "ru", "es", "ko"] });
+    expect(await res.json()).toEqual({ translations: { en: "strong", ru: "сильный", es: "fuerte", ko: "강하다" } });
+    expect(chat).toHaveBeenCalledTimes(8);
+    expect(vi.mocked(wait).mock.calls).toEqual([[700]]);
+    expect(await dayUsd(code)).toBeCloseTo(0.004, 8);
+  });
+
+  it("honors Retry-After without blocking a ready language until the next minute", async () => {
+    const code = await joined();
+    let attempts = 0;
+    const busy = (seconds: string) => new Response("slow", { status: 429, headers: { "Retry-After": seconds } });
+    upstream({
+      English: () => (++attempts === 1 ? busy("1") : answered("strong")),
+      Russian: () => busy("60"),
+    });
+    expect(await (await translate(code)).json()).toEqual({ translations: { en: "strong" } });
+    expect(vi.mocked(wait).mock.calls).toEqual([[1000]]);
+    expect(chat).toHaveBeenCalledTimes(3);
   });
 
   it("waits and asks again when the model is busy, and leaves out what it could not translate", async () => {
@@ -995,45 +1043,50 @@ describe("admin", () => {
 
     // 1 つ目に当たったキーが回数の上限で断られたら、もう 1 つで通す。断られたキーは覚える
     const code = await joined();
-    vi.mocked(openrouter).mockImplementation(async (_path, key) =>
-      key === "sk-or-0000000000000000-first" ? new Response("slow down", { status: 429 }) : answered(),
-    );
-    // キーは毎回並べ替えるので、断られるキーに 1 度も当たらないことがないよう、十分な回数を送る
-    for (let i = 0; i < 40; i++) expect((await translate(code)).status).toBe(200);
-    const [first, second] = await list();
-    expect(first!.failures).toBeGreaterThan(0);
-    expect([first!.failedStatus, second!.failures]).toEqual([429, 0]);
-    // 何で断られたかは、外が返した本文で分かる（管理画面に出す）
-    expect(first!.failedReason).toBe("slow down");
+    // どちらが選ばれても、実際に先に使われたほうを断る。選ばれるまで繰り返さない。
+    let rejected: string | undefined;
+    const upstream = vi.mocked(openrouter);
+    upstream.mockImplementation(async (_path, key) => {
+      rejected ??= key;
+      return key === rejected ? new Response("slow down", { status: 429 }) : answered();
+    });
+    expect((await translate(code)).status).toBe(200);
+    expect(upstream).toHaveBeenCalledTimes(2);
+    const accepted = upstream.mock.calls[1]![1];
+    expect(accepted).not.toBe(rejected);
+    const updated = await list();
+    const first = updated.find((k) => k.tail === rejected!.slice(-4))!;
+    const second = updated.find((k) => k.tail === accepted.slice(-4))!;
+    expect([first.failures, first.failedStatus, first.failedReason, second.failures]).toEqual([1, 429, "slow down", 0]);
     // 断られたキーは後回しにするので、次からは通るキーを先に使う
-    vi.mocked(openrouter).mockClear();
+    upstream.mockClear();
     await translate(code);
-    expect(vi.mocked(openrouter).mock.calls.map((call) => call[1])).toEqual(["sk-or-0000000000000000-second"]);
+    expect(upstream.mock.calls.map((call) => call[1])).toEqual([accepted]);
 
     // 止めたキーは使わない。どれも使えなければ、その会社は中継しない
-    await setKey(db, second!.id, false);
+    await setKey(db, second.id, false);
     expect((await translate(code)).status).toBe(429);
-    await removeKey(db, first!.id);
+    await removeKey(db, first.id);
     const none = await translate(code);
     expect([none.status, none.headers.get("X-Gift-Refusal")]).toEqual([403, "unsupported"]);
   });
 
   it("skips a key it cannot read, and does not blame the keys for a refused request", async () => {
-    env.BETA_OPENROUTER_KEY = undefined;
+    // 管理画面のキーを先に、環境のキーを最後に使う順序を利用し、必ず読み取りエラーを通す。
     const add = (key: string) => addKey(db, vault, { provider: "openrouter", key });
     await add("sk-or-0000000000000000-broken");
-    await add("sk-or-0000000000000000-works");
-    // 暗号化の鍵を替えたあとのような、読めなくなったキー
     await env.DB.prepare("UPDATE beta_keys SET encrypted_key = 'AAAA' WHERE tail = 'oken'").run();
     const code = await joined();
     vi.mocked(openrouter).mockImplementation(async () => answered());
-    for (let i = 0; i < 6; i++) expect((await translate(code)).status).toBe(200);
-    expect(vi.mocked(openrouter).mock.calls.every((call) => call[1] === "sk-or-0000000000000000-works")).toBe(true);
+    expect((await translate(code)).status).toBe(200);
+    expect(vi.mocked(openrouter).mock.calls.map((call) => call[1])).toEqual([env.BETA_OPENROUTER_KEY]);
     const { keys } = await listKeys(db, vault);
-    expect(keys.find((k) => k.tail === "oken")!.failures).toBeGreaterThan(0);
+    expect(keys.find((k) => k.tail === "oken")!.failures).toBe(1);
 
     // 本文が断られた（403）のは、キーのせいではない。ほかのキーに回さず、キーにも記録しない
     await env.DB.prepare("DELETE FROM beta_keys WHERE tail = 'oken'").run();
+    env.BETA_OPENROUTER_KEY = undefined;
+    await add("sk-or-0000000000000000-works");
     await add("sk-or-0000000000000000-other");
     vi.mocked(openrouter).mockClear();
     vi.mocked(openrouter).mockImplementation(async () => new Response("moderation", { status: 403 }));
@@ -1110,6 +1163,16 @@ describe("shared terms (/v2/words)", () => {
     expect(await listed()).toMatchObject({ people: 2, added: [{ people: 2 }], off: [] });
     expect((await share({ install: me, words: [], off: [] })).status).toBe(204);
     expect(await listed()).toMatchObject({ people: 1, added: [{ people: 1 }] });
+  });
+
+  it("keeps every supported spelling even for a full list of shared terms", async () => {
+    const names = Object.fromEntries(languages.map(({ code }) => [code, "🎮".repeat(40)]));
+    const words = Array.from({ length: 100 }, () => ({ names }));
+    const off = Array.from({ length: 100 }, (_, i) => `term:${i}`);
+    expect((await share({ install: me, words, off })).status).toBe(204);
+    expect((await listed()).added).toMatchObject([{ names }]);
+    expect((await share({ install: me, words: [{ names: { xx: "Unknown" } }], off })).status).toBe(400);
+    expect((await listed()).added).toMatchObject([{ names }]);
   });
 
   it("takes many terms at once", async () => {
