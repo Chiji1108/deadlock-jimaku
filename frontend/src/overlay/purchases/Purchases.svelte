@@ -5,6 +5,7 @@
   import { fade, fly } from "svelte/transition";
   import type { Purchase } from "../../generated/Purchase";
   import type { PurchaseCardsView } from "../../generated/PurchaseCardsView";
+  import "../../lib/game-icon.css";
   import { placeItems } from "../../lib/anchor";
   import { entityName, glossary, loadGlossary } from "../../lib/glossary.svelte";
   import { samplePurchase } from "../../lib/purchase-sample";
@@ -110,7 +111,7 @@
              （下に「購入率」と出るし、言葉が無ければ、どの言語の配信でも通じる）。自分のヒーローがまだ分からなければ、出さない -->
         {#if hero}
           <li class="head">
-            {#if hero.icon}<img src={hero.icon} alt="" />{/if}
+            {#if hero.icon}<img data-game-icon="hero" src={hero.icon} alt="" />{/if}
             {entityName(hero, lang)}
           </li>
         {/if}

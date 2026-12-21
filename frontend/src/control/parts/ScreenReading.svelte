@@ -112,6 +112,7 @@
                 {#if hero?.icon}
                   <img
                     class="size-full object-cover"
+                    data-game-icon="hero"
                     src={hero.icon}
                     alt={entityName(hero, lang)}
                   />
@@ -127,7 +128,12 @@
           <dt class="text-xs text-muted-foreground">{copy.obs.player}</dt>
           <dd class="flex items-center gap-1.5">
             {#if own}
-              {#if own.icon}<img class="size-6 rounded" src={own.icon} alt="" />{/if}
+              {#if own.icon}<img
+                  class="size-6 rounded"
+                  data-game-icon={own.kind}
+                  src={own.icon}
+                  alt=""
+                />{/if}
               {entityName(own, lang)}
             {:else}
               <span class="text-muted-foreground">{copy.obs.chooseAbility}</span>

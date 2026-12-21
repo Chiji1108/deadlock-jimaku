@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RubySegment } from "../generated/RubySegment";
   import { entityName, glossary } from "./glossary.svelte";
+  import "./game-icon.css";
   import Ruby from "./Ruby.svelte";
 
   let {
@@ -36,6 +37,7 @@
 {#if entity}<span class="entity {entity.kind} {entity.slot ?? ''}" class:fresh
     >{#if entity.icon}<img
         class="icon"
+        data-game-icon={entity.kind}
         src={entity.icon}
         alt=""
       />{/if}{#if ruby}{#each ruby as seg, i (i)}<Ruby
@@ -71,12 +73,8 @@
     object-fit: cover;
     border-radius: 50%;
   }
-  /* 暗いヒーローのシルエットも、暗い場面の上で読めるようにする。 */
   .hero .icon {
-    background: var(--hero-icon-bg, rgb(255 238 216 / 88%));
-    border-radius: 50%;
     aspect-ratio: 1;
-    object-fit: contain;
   }
   .weapon {
     color: var(--weapon-color, #ffb35c);
@@ -93,7 +91,11 @@
     /* アイテムのアイコンは色付きの四角なので、前の文字にくっつかないよう左右に空ける */
     margin: 0 0.16em 0 0.2em;
     vertical-align: -0.18em;
+  }
+  .icon[data-game-icon="item"] {
     border-radius: 0.18em;
+  }
+  .icon:not([data-game-icon="hero"], [data-game-icon="ability"]) {
     /* 文字の縁取り（-webkit-text-stroke）がかからないので影で浮かせる */
     filter: drop-shadow(0 0 0.06em rgb(0 0 0 / 0.9));
   }

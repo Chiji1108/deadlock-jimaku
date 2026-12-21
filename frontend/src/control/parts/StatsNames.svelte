@@ -37,7 +37,12 @@
           {#each rows as r (r.ref)}
             <li class="flex items-center gap-2">
               {#if r.entity?.icon}
-                <img src={r.entity.icon} alt="" class="size-5 shrink-0 object-contain" />
+                <img
+                  data-game-icon={r.entity.kind}
+                  src={r.entity.icon}
+                  alt=""
+                  class="size-5 shrink-0 object-contain"
+                />
               {/if}
               <span class="min-w-0 flex-1 truncate">
                 {r.entity ? entityName(r.entity, lang) : r.ref}

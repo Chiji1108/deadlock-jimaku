@@ -27,6 +27,69 @@ assert.deepEqual(old.translateTo, ["ja"]);
 assert.equal(old.transcriptionEnabled, false);
 await rpc("updateSettings", { uiLanguage: "en" });
 
+// Keep the overlay offline while checking the styles that OBS actually receives.
+async function checkIconContours(context) {
+  const page = await context.newPage();
+  const glossary = await rpc("glossary");
+  const icon =
+    'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><circle cx="8" cy="8" r="6"/></svg>';
+  const refs = ["hero", "ability", "item", "person"].map((kind) => {
+    const ref = kind + ":123";
+    glossary.entities[ref] = { kind, className: kind, names: { en: kind }, icon };
+    return { t: "entity", ref };
+  });
+  await page.route("**/api/rpc/glossary", (route) => route.fulfill({ json: glossary }));
+  await page.routeWebSocket(/\/ws$/, (socket) => {
+    const send = (message) => socket.send(JSON.stringify(message));
+    socket.onMessage(() => {
+      send({ type: "glossary.updated" });
+      send({
+        type: "display",
+        subtitles: { ...old.subtitleDisplay, showSource: true, fontSize: 16 },
+        subtitleStyle: old.subtitleStyle,
+        translateTo: [],
+      });
+      send({
+        type: "snapshot",
+        segments: [
+          {
+            id: "demo-icons",
+            stage: "enriched",
+            lang: "en",
+            startedAt: Date.now(),
+            text: "hero ability item person",
+            enriched: { source: refs, translations: {} },
+          },
+        ],
+      });
+    });
+  });
+  await page.goto(`${app}/overlay/subtitles`);
+  await page.locator(".ability img").waitFor();
+  const [hero, ability, item, person] = await page
+    .locator("p.source .entity img")
+    .evaluateAll((icons) =>
+      icons.map((img) => {
+        const style = getComputedStyle(img);
+        return {
+          radius: style.borderTopLeftRadius,
+          background: style.backgroundColor,
+          shadows: style.filter.split("drop-shadow(").length - 1,
+        };
+      }),
+    );
+  for (const style of [hero, ability]) {
+    assert.equal(style.radius, "0px");
+    assert.equal(style.background, "rgba(0, 0, 0, 0)");
+    assert.ok(style.shadows > 1);
+  }
+  assert.notEqual(item.radius, "0px");
+  assert.equal(item.shadows, 1);
+  assert.equal(person.radius, "50%");
+  assert.equal(person.shadows, 1);
+  await page.close();
+}
+
 // A long translated region, a narrow browser source and no real player account.
 async function checkRank(context, rankStyle) {
   const page = await context.newPage();
@@ -688,10 +751,11 @@ try {
   await nav.selectOption("home");
   await speak.waitFor();
   assert.equal(await page.evaluate(() => document.body.scrollWidth), 320);
+  await checkIconContours(context);
   await checkRank(context, old.rankStyle);
   assert.deepEqual(errors, []);
   console.log(
-    `Upgrade, database recovery, first OBS setup, language controls, ${languages.length} previews, glossary, OBS source, draft, narrow layout and rank sizing passed.`,
+    `Upgrade, database recovery, first OBS setup, language controls, ${languages.length} previews, glossary, OBS source, draft, narrow layout, icon contours and rank sizing passed.`,
   );
 } finally {
   await browser.close();

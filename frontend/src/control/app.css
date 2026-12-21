@@ -1,5 +1,6 @@
 /* フォントの行の見本に使う。Tailwind より低い layer なので <html lang> のフォントは画面のもの（--font-sans）のまま */
 @import "../lib/lang.css" layer(lang);
+@import "../lib/game-icon.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn-svelte/tailwind.css";

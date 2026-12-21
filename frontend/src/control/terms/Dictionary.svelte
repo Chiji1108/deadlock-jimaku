@@ -65,6 +65,7 @@
       <li class="flex min-w-0 flex-wrap items-center gap-2 py-2.5 first:pt-0 last:pb-0">
         {#if entry.entity.icon}
           <img
+            data-game-icon={entry.entity.kind}
             src={entry.entity.icon}
             loading="lazy"
             alt=""
