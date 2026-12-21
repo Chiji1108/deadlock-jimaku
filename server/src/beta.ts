@@ -3,7 +3,7 @@
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { day, month, USER_DAILY_USD, VERSION, type Db } from "./db";
-import { betaGrants, betaKeys, betaSettings, betaSpend, codes, taskSpend, user, userUsage } from "./schema";
+import { anonymousCredentials, betaGrants, betaKeys, betaSettings, betaSpend, taskSpend, user, userUsage } from "./schema";
 import type { TaskName } from "./tasks";
 import { decrypt, newCode, newId, normalizeCode, sha256 } from "./secrets";
 
@@ -124,6 +124,9 @@ export function network(ip: string): string {
     .join(":");
 }
 
+/** どの版のアプリも、その日の同じネットワークの受付数に数える。 */
+export const grantPlace = (today: string, ip: string, secret: string) => sha256(`beta:${today}:${network(ip)}:${secret}`);
+
 /** 新しい人を受けない理由。`closed` はベータを閉じている、`tooMany` は同じ所から作りすぎ、`full` は今日の分が終わり */
 export type Unadmitted = "closed" | "tooMany" | "full";
 
@@ -136,7 +139,7 @@ export type Unadmitted = "closed" | "tooMany" | "full";
 export async function admit(db: Db, env: BetaEnv, ip: string, secret: string, now: number): Promise<Unadmitted | undefined> {
   if ((await betaProviders(db, env)).length === 0) return "closed";
   const today = day(now);
-  const place = await sha256(`beta:${today}:${network(ip)}:${secret}`);
+  const place = await grantPlace(today, ip, secret);
   const counted = (where: string) =>
     db
       .insert(betaGrants)
@@ -153,7 +156,7 @@ export async function admit(db: Db, env: BetaEnv, ip: string, secret: string, no
 }
 
 /** その日に受けた新しい人の合計を数える行 */
-const ALL_PLACES = "*";
+export const ALL_PLACES = "*";
 
 /** 匿名の人のアドレス（Better Auth が要る列。届かない） */
 export const anonymousEmail = (id: string) => `${id}@anonymous.placeholder.invalid`;
@@ -179,7 +182,7 @@ export async function grantBetaCode(db: Db, now: number): Promise<string> {
       createdAt: at,
       updatedAt: at,
     }),
-    db.insert(codes).values({ codeHash: await sha256(normalizeCode(code)), userId: id }),
+    db.insert(anonymousCredentials).values({ codeHash: await sha256(normalizeCode(code)), userId: id }),
   ]);
   return code;
 }

@@ -7,6 +7,8 @@
 //! あるので、括弧がなくても英語名があれば用語にする。名前まで訳された用語は、ふつうの文字のまま出る。
 //! PC の中の LLM には、括弧の中にその文の用語の名前しか書けないよう、文法で縛る（縛らないと名前を崩す）
 
+mod markers;
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -146,7 +148,7 @@ impl Translator {
         for translated in translated {
             match translated {
                 Ok((target, text)) => {
-                    let tokens = tokens(&text, terms);
+                    let tokens = markers::restore(&text, terms, Some(spans));
                     if !tokens.is_empty() {
                         translations.insert(target, tokens);
                     }
@@ -344,12 +346,7 @@ fn grammar<'a>(names: impl Iterator<Item = &'a str>) -> String {
 
 /// Qwen-MT の言語コード。地域は分けない（中国語の簡体と繁体だけ別）
 fn code(lang: &str) -> &str {
-    match lang {
-        "zh-Hans" => "zh",
-        "zh-Hant" => "zh_tw",
-        "no" => "nb",
-        _ => lang::find(lang).map_or(lang, |l| l.stt),
-    }
+    lang::find(lang).map_or(lang, |language| language.qwen)
 }
 
 /// 用語を `⟦英語名⟧` に置き換えた文と、その文の用語（英語名と参照）。英語名のない用語は話した言葉のまま
@@ -379,46 +376,8 @@ fn tagged(spans: &[Span], glossary: Option<&Glossary>) -> (String, Vec<(String, 
     (source, terms)
 }
 
-/// 訳文の中の英語名を用語にする。名前を囲む括弧と引用符は外す
 fn tokens(translation: &str, terms: &[(String, String)]) -> Vec<Token> {
-    let mut tokens: Vec<Token> = Vec::new();
-    let mut text = String::new();
-    let mut rest = translation;
-    while !rest.is_empty() {
-        // 別の単語の一部（Rem と Remember）は名前にしない。大文字と小文字は区別しない（Chrome の翻訳の `findWord` と同じ）
-        let joined = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric());
-        let begins = !joined(text.chars().next_back());
-        let term = terms.iter().filter(|_| begins).find(|(name, _)| {
-            rest.get(..name.len())
-                .is_some_and(|found| found.eq_ignore_ascii_case(name))
-                && !joined(rest[name.len()..].chars().next())
-        });
-        let Some((name, reference)) = term else {
-            let ch = rest.chars().next().expect("not empty");
-            text.push(ch);
-            rest = &rest[ch.len_utf8()..];
-            continue;
-        };
-        rest = &rest[name.len()..];
-        // 名前を囲んでいた括弧や引用符（⟦Haze⟧、«Haze»、"Haze"）を外す
-        let closing = text
-            .chars()
-            .next_back()
-            .and_then(|open| QUOTES.iter().find(|(o, _)| *o == open))
-            .filter(|(_, close)| rest.starts_with(*close));
-        if let Some((open, close)) = closing {
-            text.truncate(text.len() - open.len_utf8());
-            rest = &rest[close.len_utf8()..];
-        }
-        push_text(&mut tokens, &mut text);
-        tokens.push(Token::Entity {
-            reference: reference.clone(),
-            spoken: None,
-            ruby: None,
-        });
-    }
-    push_text(&mut tokens, &mut text);
-    tokens
+    markers::restore(translation, terms, None)
 }
 
 /// 訳文から、アプリが用語として出せる名前（`names` のうち訳文で見つかったもの。出てきた順で、出た回数だけ）。
@@ -448,8 +407,8 @@ const QUOTES: [(char, char); 6] = [
 ];
 
 /// 名前まで訳された用語の括弧（中は訳された名前）は、括弧だけ外して文字として出す
-fn push_text(tokens: &mut Vec<Token>, text: &mut String) {
-    let plain = std::mem::take(text).replace(['⟦', '⟧'], "");
+fn push_text(tokens: &mut Vec<Token>, text: &str) {
+    let plain = text.replace(['⟦', '⟧'], "");
     if !plain.is_empty() {
         tokens.push(Token::Text {
             text: plain,
@@ -565,6 +524,50 @@ mod tests {
         assert_eq!(
             shown_names("haze's «Sleep Dagger», then ⟦Haze⟧ again. Hazel.", &names),
             ["Haze", "Sleep Dagger", "Haze"]
+        );
+    }
+
+    #[test]
+    fn translation_respects_occurrence_counts_and_prioritizes_explicit_tags() {
+        let seven = vec![("Seven".to_owned(), "hero:2".to_owned())];
+        let hero = entity("hero:2", "セブン");
+        let once = std::slice::from_ref(&hero);
+        for (line, start, end) in [
+            (
+                "⟦Seven⟧ is down for seven seconds.",
+                "",
+                " is down for seven seconds.",
+            ),
+            ("Seven seconds until ⟦seven⟧.", "Seven seconds until ", "."),
+            (
+                "Wait seven seconds for Seven!",
+                "Wait seven seconds for ",
+                "!",
+            ),
+            ("⟦Seven⟧ for ⟦Seven⟧ seconds.", "", " for Seven seconds."),
+        ] {
+            let mut expected = vec![];
+            if !start.is_empty() {
+                expected.push(text(start));
+            }
+            expected.extend([term("hero:2"), text(end)]);
+            assert_eq!(markers::restore(line, &seven, Some(once)), expected);
+        }
+        assert_eq!(
+            markers::restore("Seven vs Seven", &seven, Some(&[hero.clone(), hero])),
+            [term("hero:2"), text(" vs "), term("hero:2")]
+        );
+    }
+
+    #[test]
+    fn translation_respects_unicode_boundaries_and_ignores_an_empty_name() {
+        let rem = vec![
+            ("Rem".to_owned(), "hero:1".to_owned()),
+            ("".to_owned(), "invalid".to_owned()),
+        ];
+        assert_eq!(
+            tokens("éRem Remé РемRem Remが来た", &rem),
+            [text("éRem Remé РемRem "), term("hero:1"), text("が来た")]
         );
     }
 

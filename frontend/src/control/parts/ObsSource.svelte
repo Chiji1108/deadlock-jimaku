@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // ゲームの画面をどこから読むか（DESIGN.md 18.8）。この PC の Deadlock のウィンドウ（Windows だけ）か、OBS のソース。
   // ゲーム用と配信用の PC を分けている人は、ゲームの画面がキャプチャーボードから OBS に入っているので、OBS からもらう
   import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
@@ -12,7 +14,7 @@
   import { Switch } from "$lib/components/ui/switch";
   import type { ScreenStatus } from "../../generated/ScreenStatus";
   import { api } from "../../lib/api";
-  import { obsProblem } from "../../lib/screen-status";
+  import { obsProblem } from "../status";
   import { panel } from "../panel.svelte";
   import Help from "./Help.svelte";
 
@@ -52,17 +54,11 @@
 <Card.Root>
   <Card.Header>
     <Card.Title class="flex items-center gap-1.5"
-      >2 PC 配信の方へ<Help
-        >ゲーム用と配信用の PC を分けているときは、ゲームの画面が映っている OBS
-        のソース（映像キャプチャデバイスなど）から読みます。画面は、同じ PC の OBS
-        からもらうだけで、保存も送信もしません。Linux で遊んでいて、ゲームを OBS
-        に映しているときも使えます</Help
-      ></Card.Title
+      >{copy.obs.dualPc}<Help>{copy.obs.dualHelp}</Help></Card.Title
     >
     <!-- 見出しは、設定の名前（「読む画面」）ではなく、誰に向けたものかにする。ほかの人は、このカードを読み飛ばせる -->
     <Card.Description>
-      ゲーム用と配信用の PC を分けているときは、キャプチャーボードから OBS
-      に入っているゲームの画面を読みます
+      {copy.obs.captureHelp}
     </Card.Description>
   </Card.Header>
   <Card.Content>
@@ -70,9 +66,9 @@
       {#if readsWindow}
         <Field.Field orientation="horizontal">
           <Field.Content>
-            <Field.Label for="from-obs">OBS に映っているゲームの画面から読む</Field.Label>
+            <Field.Label for="from-obs">{copy.obs.capture}</Field.Label>
             <Field.Description>
-              オフのときは、この PC で動いている Deadlock を読みます
+              {copy.obs.localGame}
             </Field.Description>
           </Field.Content>
           <Switch
@@ -85,11 +81,10 @@
       {#if fromObs}
         <ol class="list-decimal pl-5 text-sm text-muted-foreground">
           <li>
-            OBS の「ツール」→「WebSocket サーバー設定」で、「WebSocket
-            サーバーを有効にする」をオンにします
+            {copy.obs.enable}
           </li>
-          <li>同じ画面の「接続情報を表示」に出るパスワードを、下に入れます</li>
-          <li>ゲームの画面が映っているソースを選びます</li>
+          <li>{copy.obs.connection}</li>
+          <li>{copy.obs.choose}</li>
         </ol>
         <form
           onsubmit={(e) => {
@@ -99,15 +94,15 @@
         >
           <Field.Field>
             <div class="flex items-center gap-2">
-              <Field.Label for="obs-password">OBS のパスワード</Field.Label>
+              <Field.Label for="obs-password">{copy.obs.password}</Field.Label>
               {#if saved}
-                <Badge variant="secondary">保存済み</Badge>
+                <Badge variant="secondary">{copy.obs.stored}</Badge>
               {:else}
-                <Badge variant="outline">未設定</Badge>
+                <Badge variant="outline">{copy.obs.empty}</Badge>
               {/if}
             </div>
             <Field.Description>
-              OS の資格情報ストアに保存します。OBS で認証をオフにしているときは、要りません
+              {copy.obs.storage}
             </Field.Description>
             <div class="flex gap-2">
               <Input
@@ -115,25 +110,19 @@
                 type="password"
                 autocomplete="off"
                 bind:value={password}
-                placeholder={saved
-                  ? "変えるときは新しいパスワードを貼り付け"
-                  : "パスワードを貼り付け"}
+                placeholder={saved ? copy.obs.replace : copy.obs.paste}
               />
-              <Button type="submit" disabled={!password}>保存</Button>
+              <Button type="submit" disabled={!password}>{copy.obs.save}</Button>
               {#if saved}
                 <Button type="button" variant="outline" onclick={() => savePassword("")}
-                  ><TrashIcon />削除</Button
+                  ><TrashIcon />{copy.obs.remove}</Button
                 >
               {/if}
             </div>
           </Field.Field>
         </form>
         <Field.Field>
-          <Field.Label for="obs-port"
-            >ポート<Help
-              >OBS の「WebSocket サーバー設定」に出ている番号です。ふつうは 4455 のままです</Help
-            ></Field.Label
-          >
+          <Field.Label for="obs-port">{copy.obs.port}<Help>{copy.obs.portHint}</Help></Field.Label>
           <Input
             id="obs-port"
             type="number"
@@ -150,15 +139,19 @@
           />
         </Field.Field>
         <Field.Field>
-          <Field.Label>ゲームの画面のソース</Field.Label>
-          <div class="flex gap-2">
+          <Field.Label>{copy.obs.source}</Field.Label>
+          <div class="flex flex-wrap gap-2">
             <Select.Root
               type="single"
               value={c.obsInput}
               onValueChange={(v) => panel.update({ purchaseCards: { obsInput: v } })}
             >
-              <Select.Trigger class="w-full" disabled={choices.length === 0}>
-                {c.obsInput || "選んでください"}
+              <Select.Trigger
+                aria-label={copy.obs.source}
+                class="max-w-full min-w-32 flex-1"
+                disabled={choices.length === 0}
+              >
+                <span class="truncate">{c.obsInput || copy.obs.select}</span>
               </Select.Trigger>
               <Select.Content>
                 {#each choices as name (name)}
@@ -167,7 +160,7 @@
               </Select.Content>
             </Select.Root>
             <Button type="button" variant="outline" onclick={load}
-              ><RefreshIcon />読み込み直す</Button
+              ><RefreshIcon />{copy.obs.refresh}</Button
             >
           </div>
           {#if problem}

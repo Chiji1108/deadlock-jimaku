@@ -2,8 +2,11 @@
   // オーバーレイの中身をソースの箱のどこに寄せるか、3×3 のボタンから選ぶ
   import * as ToggleGroup from "$lib/components/ui/toggle-group";
   import type { Anchor } from "../../generated/Anchor";
-  import { ANCHORS } from "../../lib/anchor";
+  import { ui } from "../../lib/locale.svelte";
+  import { anchor } from "../../lib/anchor-messages";
+  import { anchors } from "../../lib/anchor";
 
+  const ANCHORS = $derived(anchors(anchor[ui.locale]));
   let {
     value,
     label,

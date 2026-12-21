@@ -1,0 +1,176 @@
+---
+import Layout from "../layouts/Layout.astro";
+import LanguageDemo from "../components/LanguageDemo.svelte";
+import Downloads from "../components/Downloads.astro";
+import { DISCORD, REPO, TWITCH } from "../site";
+import { engineCatalog } from "../../../frontend/src/lib/engines";
+import { languages } from "../lib/samples";
+
+const steps = [
+  {
+    title: "Choose your languages",
+    detail: "In Studio, select your microphone and the language you speak. Leave translations off for captions in that language alone, or add up to four translations.",
+  },
+  {
+    title: "Drag into OBS",
+    detail: "In Studio, grab “Drag to OBS” and drop it on your scene preview in OBS Studio 31 or later. You can also copy the URL into a Browser Source and use the size shown in Studio.",
+  },
+  {
+    title: "Check your scene",
+    detail: "Click “Test in OBS” before you go live. When you’re ready, click “Start captions” and allow microphone access. Keep the small Chrome window open while captioning.",
+  },
+];
+
+const questions = [
+  {
+    q: "Do I have to speak Japanese?",
+    a: "No. The interface is available in English and Japanese from v0.15. Change it with the globe at the top of the window. Studio has separate controls for the language you speak and the translations your audience sees.",
+  },
+  {
+    q: "Can I fix a name that Jimaku keeps highlighting?",
+    a: "Yes. Open Glossary and try a sentence. Select a numbered word to see why it matched. Add a rule for that phrase, or change a built-in exception. Plain text stays in your caption. The test runs on your computer and sends nothing to OBS or AI.",
+  },
+  {
+    q: "Can I use this outside Deadlock?",
+    a: "Yes. Turn off Deadlock mode in Studio to hide game-specific highlights and item details. Captions and translations keep working.",
+  },
+  {
+    q: "Which languages work?",
+    a: `The glossary and sample captions cover ${languages.length} languages. Try a pair in the preview above. Speech recognition and translation support depend on the engines you select. Some languages use English names in the game data. Japanese captions can show reading aids called furigana.`,
+  },
+  {
+    q: "Do I need an API key?",
+    a: "Chrome and Recommended work without your own API keys. The first time you turn on Recommended, review how your data is handled and accept the free beta. Only choose a paid engine if you want to use your own account.",
+  },
+  {
+    q: "Where does my audio go?",
+    a: "Chrome sends your voice to Google for speech recognition. Recommended also sends speech through the Jimaku server for final captions. When translating, text and relevant terms go to the translation provider. Local mode processes audio and captions on your computer after the models download.",
+    link: { href: "/en/privacy", text: "See what each mode sends" },
+  },
+  {
+    q: "What happens when the server is busy?",
+    a: "If a translation is late, Jimaku keeps the translations that arrived. If none arrive, it shows your original words. When you reach the free beta’s daily limit in Recommended mode, Jimaku switches to Chrome for the rest of the session. Your saved paid keys stay unused.",
+  },
+  {
+    q: "Why don’t I see captions in OBS?",
+    a: "Use OBS Studio 31 or later. Check that the Browser Source is visible in the current scene and Jimaku is running. Try “Test in OBS”. If the sample appears, check the microphone, its permissions and the Chrome window. If it doesn’t, paste the URL from Studio into the source again.",
+  },
+  {
+    q: "Does Jimaku change any game files?",
+    a: "No. It runs as a separate app. The optional rank overlay uses publicly available match data. Purchase tracking reads your game screen when you enable it.",
+  },
+  {
+    q: "How can I report an issue or suggest a translation?",
+    a: "Tell us which language you speak, which languages you selected and what you expected to see. Leave out API keys and any private audio or personal details.",
+    link: { href: DISCORD, text: "Join the Discord server" },
+  },
+];
+
+const meta = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Deadlock Jimaku",
+  alternateName: "Deadlock字幕",
+  applicationCategory: "MultimediaApplication",
+  url: new URL("/en", Astro.site),
+  operatingSystem: "Windows 10, Windows 11, macOS 11, Linux",
+  inLanguage: ["en", "ja"],
+  downloadUrl: `${REPO}/releases/latest`,
+  offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+  author: { "@type": "Person", name: "ミリちゃんねる", url: TWITCH },
+};
+const free = engineCatalog.en.MODES.filter((m) => m.name === "chrome" || m.name === "beta");
+---
+
+<Layout>
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(meta)} />
+  <section class="dots px-4 pt-7 sm:pt-12 lg:pt-20">
+    <div class="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10">
+      <div class="mx-auto max-w-2xl text-center lg:mx-0 lg:text-left">
+        <p class="text-xs font-bold tracking-widest text-muted uppercase">Free overlay for OBS Studio</p>
+        <h1 class="display mt-4 text-[clamp(2.45rem,5.2vw,4.1rem)]">
+          <span class="inline-block">Live captions</span> <span class="inline-block">for <span class="band">Deadlock</span></span>
+        </h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted sm:mx-auto lg:mx-0">
+          Let viewers follow your calls in their language. Highlight heroes, abilities and items as you speak, with up to four translations on screen.
+        </p>
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-5 lg:justify-start">
+          <a class="pill px-6 py-3.5" href="#download">Download free</a>
+          <a class="text-sm font-semibold underline underline-offset-4" href="#setup">Set up OBS</a>
+        </div>
+        <p class="mt-3 text-sm text-muted">Windows · macOS · Linux</p>
+      </div>
+      <LanguageDemo locale="en" client:load />
+    </div>
+  </section>
+
+  <section class="mx-auto mt-20 grid max-w-6xl gap-8 px-4 sm:mt-28 md:grid-cols-3">
+    <div class="border-t-2 border-ink pt-5">
+      <h2 class="text-xl font-bold">Names from the game</h2>
+      <p class="mt-2 leading-relaxed text-muted">Haze becomes <span lang="ru">Пелена</span> in Russian and <span lang="zh-Hans">岚梦</span> in Simplified Chinese. The glossary uses game data for {languages.length} languages. Some share the English names.</p>
+    </div>
+    <div class="border-t-2 border-ink pt-5">
+      <h2 class="text-xl font-bold">Captions that fit your scene</h2>
+      <p class="mt-2 leading-relaxed text-muted">Set a different font and size for each language. Reorder the lines or hide the original. Changes appear in OBS as you adjust them.</p>
+    </div>
+    <div class="border-t-2 border-ink pt-5">
+      <h2 class="text-xl font-bold">More than captions</h2>
+      <p class="mt-2 leading-relaxed text-muted">Show your rank, recent purchases or the item you’ve just mentioned. Each overlay has its own OBS source, so you decide what goes where.</p>
+    </div>
+  </section>
+
+  <section id="setup" class="mx-auto mt-24 max-w-6xl px-4 sm:mt-36">
+    <h2 class="display text-[clamp(2.1rem,5vw,4rem)]">Your first <span class="band">OBS scene</span></h2>
+    <p class="mt-5 text-lg text-muted">Start with Google Chrome and OBS Studio 31 or later. No API key required.</p>
+    <ol class="mt-9 grid gap-4 md:grid-cols-3">
+      {steps.map(({ title, detail }, i) => (
+        <li class="rounded-3xl border border-line bg-panel p-6">
+          <span class="grid size-9 place-items-center rounded-full bg-gold text-base font-bold">{i + 1}</span>
+          <h3 class="mt-5 text-lg font-bold">{title}</h3>
+          <p class="mt-2 leading-relaxed text-muted">{detail}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section id="pricing" class="mt-24 bg-ink px-4 text-paper sm:mt-32">
+    <div class="mx-auto grid max-w-6xl gap-8 py-16 sm:py-24 md:grid-cols-[2fr_3fr] md:gap-16">
+      <div>
+        <h2 class="text-sm font-bold text-gold">Pricing</h2>
+        <p class="display mt-3 text-[clamp(2.7rem,6vw,5rem)]">Free to use</p>
+        <p class="mt-4 max-w-sm leading-relaxed text-paper/75">Jimaku has no subscription fee. If you choose a mode that uses your own API keys, you pay the provider directly.</p>
+      </div>
+      <div>
+        <dl class="divide-y divide-paper/20 border-y border-paper/20">
+          {free.map((mode) => (
+            <div class="grid gap-1 py-5 sm:grid-cols-[9rem_1fr] sm:gap-4">
+              <dt class="font-bold">{mode.label}<br /><span class="text-sm text-gold">{mode.badge ?? "Free"}</span></dt>
+              <dd class="text-paper/80">{mode.hint}</dd>
+            </div>
+          ))}
+          <div class="grid gap-1 py-5 sm:grid-cols-[9rem_1fr] sm:gap-4">
+            <dt class="font-bold">Local<br /><span class="text-sm text-gold">Free</span></dt>
+            <dd class="text-paper/80">Run speech recognition and translation on your computer. Allow space for the model downloads. We recommend at least 12 GB of GPU memory.</dd>
+          </div>
+        </dl>
+        <p class="mt-5 text-sm leading-relaxed text-paper/70">The beta has a daily allowance and may change or end without notice. Language support and accuracy depend on your caption mode.</p>
+        <a class="mt-4 inline-block underline underline-offset-4" href="/en/models">See the English model tests</a>
+      </div>
+    </div>
+  </section>
+
+  <Downloads english />
+
+  <section id="faq" class="mx-auto mt-24 max-w-3xl px-4 sm:mt-32">
+    <h2 class="display text-[clamp(2.1rem,5vw,4rem)]">Questions</h2>
+    <div class="mt-8 divide-y divide-line border-y border-line">
+      {questions.map(({q, a, link}) => (
+        <details class="py-5">
+          <summary class="cursor-pointer text-lg font-semibold">{q}</summary>
+          <p class="mt-3 leading-relaxed text-muted">{a}</p>
+          {link && <a class="mt-3 inline-block font-semibold underline" href={link.href}>{link.text}</a>}
+        </details>
+      ))}
+    </div>
+  </section>
+</Layout>

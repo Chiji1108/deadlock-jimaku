@@ -40,11 +40,8 @@ pub fn install(app: AppHandle, store: Arc<Store>) {
             if !failed || watching {
                 continue;
             }
-            show(
-                &app,
-                "字幕が止まりました",
-                "Deadlock字幕を開いて、理由を確かめてください",
-            );
+            let [title, body] = crate::strings::current(&app).interrupted;
+            show(&app, title, body);
         }
     });
 }

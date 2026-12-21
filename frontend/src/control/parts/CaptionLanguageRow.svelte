@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 「字幕に出す言葉」の 1 行。つまみを掴んで並べ替える（dnd-kit は、行ごとに部品を分けることを求める）。
   // 大きさ、フォント、字間は言語に付くので、その言語の行の 2 行目に、ボタンの帯で並べる
   // （「文字の見た目」と同じ StyleTool。ボタンに今の値を出し、押すとそばに枠が開く）
@@ -16,7 +18,6 @@
   import { Switch } from "$lib/components/ui/switch";
   import { paidLive, usesChrome } from "../../lib/engines";
   import { translationOnly } from "../../lib/subtitle-lines";
-  import { STANDARD } from "../../lib/font-samples";
   import { isSet, SUBTITLE_TEXT } from "../../lib/text-style";
   import { panel } from "../panel.svelte";
   import FontPicker from "./FontPicker.svelte";
@@ -58,11 +59,11 @@
   const standard = $derived(source ? d.fontSize : d.translationFontSize);
   const style = $derived(s.subtitleStyle.languages[code]);
   const size = $derived(style?.size ?? null);
-  const toggle = $derived(off ? "話した言葉を出す" : "話した言葉を出さない（翻訳だけを出す）");
+  const toggle = $derived(off ? copy.captions.showOriginal : copy.captions.hideOriginal);
 </script>
 
 <li
-  class="flex flex-col gap-4 rounded-lg border bg-card p-3 data-[dragging=true]:shadow-md"
+  class="flex flex-col @container/row gap-3 rounded-lg border bg-card p-3 data-[dragging=true]:shadow-md"
   data-dragging={sortable.isDragging}
   {@attach sortable.attach}
 >
@@ -70,23 +71,22 @@
     <button
       type="button"
       class="-ml-1 flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
-      aria-label="{name}を並べ替える"
-      title="掴んで並べ替える"
+      aria-label={copy.captions.reorder(name)}
+      title={copy.captions.drag}
       {@attach sortable.attachHandle}><GripVerticalIcon class="size-4" /></button
     >
-    <span class="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-      <span class="truncate" class:text-muted-foreground={off}>{name}</span>
+    <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+      <span class="wrap-anywhere" class:text-muted-foreground={off}>{name}</span>
       <!-- 狭い幅では、バッジを出さない（名前とふりがなのスイッチが 1 行に収まらなくなる） -->
-      {#if source}<Badge variant="secondary" class="hidden sm:inline-flex">話した言葉</Badge>{/if}
+      {#if source}<Badge variant="secondary" class="hidden @xs/row:inline-flex"
+          >{copy.captions.original}</Badge
+        >{/if}
     </span>
     {#if code === "ja" && !off}
       <!-- ふりがなは文字の見た目ではなく、行に何を出すかなので、目のボタンと同じ 1 行目に置く。
            オンオフなので、枠が開く帯のボタンと見分けが付くよう、スイッチにする -->
-      <label
-        class="mr-1 flex shrink-0 items-center gap-2 text-sm"
-        title="漢字に読みを付けます（日本語を学んでいる視聴者向け）"
-      >
-        ふりがな
+      <label class="mr-1 flex shrink-0 items-center gap-2 text-sm" title={copy.captions.rubyHelp}>
+        {copy.captions.ruby}
         <Switch
           size="sm"
           checked={d.furigana}
@@ -109,24 +109,24 @@
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label="{name}の翻訳をやめる"
-        title="この翻訳をやめる"
+        aria-label={copy.captions.remove(name)}
+        title={copy.captions.removeTranslation}
         onclick={onremove}><XIcon /></Button
       >
     {/if}
   </div>
   {#if !off}
     <!-- 文字の帯。つまみの幅だけ下げて、名前と頭を揃える（狭い幅では下げずに、1 行に収める） -->
-    <div class="flex flex-wrap items-center gap-2 sm:pl-8">
+    <div class="flex flex-wrap items-center gap-2 @xs/row:pl-8">
       <StyleTool
         label="{size ?? standard}px"
-        name="{name}の大きさ"
-        hint="文字の大きさ"
+        name={copy.captions.sizeFor(name)}
+        hint={copy.captions.textSize}
         icon={SizeIcon}
         changed={isSet(size)}
       >
         <StyleNumber
-          label="大きさ（px）"
+          label={copy.captions.sizePx}
           value={size}
           {standard}
           presets={SIZES}
@@ -135,32 +135,32 @@
             panel.update({ subtitleStyle: { languages: { [code]: { size: px } } } })}
         />
         {#if code === "ja" && d.furigana && (size ?? standard) < 16}
-          <Field.Description>小さくすると、ふりがなが読みにくくなります</Field.Description>
+          <Field.Description>{copy.captions.rubySize}</Field.Description>
         {/if}
       </StyleTool>
       <StyleTool
-        label={style?.font || STANDARD}
-        name="{name}のフォント"
-        hint="フォントと太さ"
+        label={style?.font || copy.fonts.standard}
+        name={copy.captions.fontFor(name)}
+        hint={copy.captions.fontWeight}
         icon={FontIcon}
         changed={isSet(style?.font, style?.weight)}
       >
         <FontPicker
           target={{ kind: "subtitle", language: code }}
           language={code}
-          label="フォント"
+          label={copy.captions.font}
           subject={name}
           standardWeight={SUBTITLE_TEXT.weight}
         />
       </StyleTool>
       <StyleTool
-        label="字間"
-        name="{name}の字間"
+        label={copy.captions.spacing}
+        name={copy.captions.spacingFor(name)}
         icon={LetterSpacingIcon}
         changed={isSet(style?.letterSpacing)}
       >
         <StyleNumber
-          label="字間"
+          label={copy.captions.spacing}
           value={style?.letterSpacing ?? null}
           standard={SUBTITLE_TEXT.letterSpacing}
           presets={[-0.05, 0, 0.05, 0.1]}
@@ -173,8 +173,9 @@
     </div>
   {:else}
     <p class="text-sm text-muted-foreground">
-      話した言葉は出しません（翻訳だけを出します）。{#if paidLive(s.engines) || s.engines.furigana === "llm"}途中の字幕とふりがなの料金がかかりません。{/if}{#if usesChrome(s.engines)}訳は、話している途中から出ます。{:else}今のモードでは、訳は話し終えてから出ます（話している途中の訳は、途中の字幕が
-        Chrome のときだけ出ます）。{/if}切り替えると、字幕は始め直します
+      {copy.captions.onlyTranslations}{#if paidLive(s.engines) || s.engines.furigana === "llm"}{copy
+          .captions.noExtra}{/if}{#if usesChrome(s.engines)}{copy.captions.partial}{:else}{copy
+          .captions.final}{/if}{copy.captions.restart}
       {#if !usesChrome(s.engines)}
         <Button
           variant="link"
@@ -182,7 +183,7 @@
           class="h-auto p-0 text-xs"
           onclick={() => (panel.tab = "engines")}
         >
-          モードを変える
+          {copy.captions.changeMode}
         </Button>
       {/if}
     </p>

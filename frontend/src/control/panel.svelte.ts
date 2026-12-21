@@ -1,34 +1,29 @@
+import { copy } from "./copy";
 // 操作パネルの状態。各タブはこれを読み、変更は api 経由でサーバーに送る（サーバーの返す設定で置き換える）
 import { toast } from "svelte-sonner";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { ChromeMic } from "../generated/ChromeMic";
 import type { Overlay } from "../generated/Overlay";
 import type { LiveStatus } from "../generated/LiveStatus";
-import type { BetaRefusal } from "../generated/BetaRefusal";
+import { ui } from "../lib/locale.svelte";
+import type { Page } from "./messages/studio";
+import { betaRefusalText, chromeProblem } from "./status";
 import type { Downloading } from "../generated/Downloading";
 import type { Engines } from "../generated/Engines";
 import type { Provider } from "../generated/Provider";
 import type { ClientMsg } from "../generated/ClientMsg";
 import type { ServerMsg } from "../generated/ServerMsg";
 import type { SettingsPatch } from "../generated/SettingsPatch";
+import type { Segment } from "../generated/Segment";
 import type { Settings } from "../generated/Settings";
 import type { SettingsView } from "../generated/SettingsView";
 import type { Mic } from "../generated/Mic";
-import type { MicError } from "../generated/MicError";
 import type { TranscriptionError } from "../generated/TranscriptionError";
 import type { StatsView } from "../generated/StatsView";
 import type { UsageView } from "./usage";
 import { api } from "../lib/api";
 import { namedAlike } from "../lib/mic-names";
-import {
-  CHROME,
-  PROVIDER_NAMES,
-  chromeFinals,
-  keyNames,
-  providers,
-  usesServer,
-  type ServerModels,
-} from "../lib/engines";
+import { CHROME, chromeFinals, providers, usesServer, type ServerModels } from "../lib/engines";
 import { addFontFaces, fontWeights } from "../lib/overlay-fonts";
 import type { MergePatch } from "../lib/text-style";
 import type { FontEntry } from "../generated/FontEntry";
@@ -46,13 +41,8 @@ export type FontList = FontEntry[] | "loading" | "failed";
 export type FontTarget = { kind: "subtitle"; language: string } | { kind: "rank" };
 
 /** OBS に貼る URL（axum。開発中に Vite から開いても同じ） */
-export const overlayUrl = (name: "subtitles" | "rank" | "items" | "purchases") =>
-  `${import.meta.env.CORE_ORIGIN}/overlay/${name}`;
-
-/** 言語名は画面の言語（日本語）で出す。翻訳先は配信者が読める名前で選ぶ */
-const languageNames = new Intl.DisplayNames("ja", { type: "language" });
-/** Intl の名前が不自然なもの（「ポルトガル語 (イベリア半島)」）は地域を外す */
-const NAME_CODE: Record<string, string> = { "pt-PT": "pt" };
+export const overlayUrl = (name: Overlay) =>
+  `${import.meta.env.DEV ? import.meta.env.CORE_ORIGIN : location.origin}/overlay/${name}`;
 
 /** 字幕を始めてからこの間、これより大きい入力が一度も来なければ「音が届いていない」 */
 const SILENT_DB = -60;
@@ -70,12 +60,31 @@ export const STATUS_DOTS = {
   error: "bg-destructive",
 };
 
+const gb = (bytes: number) => (bytes / 1e9).toFixed(1);
+
 class Panel {
-  view = $state<SettingsView | undefined>();
+  private current = $state<SettingsView | undefined>();
+  get view() {
+    return this.current;
+  }
+  // トレイや別のパネルからも字幕を停止・再開できる。前の配信の発言を新しい回に持ち込まない。
+  set view(next: SettingsView | undefined) {
+    if (
+      !next?.settings.transcriptionEnabled ||
+      !this.settings?.transcriptionEnabled ||
+      next.settings.micLanguage !== this.settings.micLanguage
+    ) {
+      this.latestCaption = undefined;
+    }
+    this.current = next;
+  }
+
   /** 対応している言語のコード */
   languages = $state<string[]>([]);
   /** Deadlock字幕のサーバーが仕事ごとに今使っているモデル。取れるまでと、つながらないときは undefined */
   serverModels = $state<ServerModels | undefined>();
+  /** 用語の判定を振り返る、現在の配信で最後に話した文 */
+  latestCaption = $state.raw<Segment>();
   /** 取れるまでは undefined */
   devices = $state<Mic[] | undefined>();
   /** 選べるフォント */
@@ -87,11 +96,11 @@ class Panel {
   fontSamples = $state.raw<Record<string, string>>({});
   private samplesRead: Promise<void> | undefined;
   server = $state<Status>("connecting");
-  /** 字幕を始められなかった・止まった理由 */
   /** 開いているタブ（ほかのタブへの案内から切り替える） */
-  tab = $state("home");
+  tab = $state<Page>("home");
   /** タブを開いたときに見せる欄の id（なければ先頭から見せる） */
   anchor = $state<string>();
+  /** 字幕を始められなかった・止まった理由 */
   transcriptionError = $state<TranscriptionError | undefined>();
   /** PC の中の文字起こしを準備している（初回はダウンロードを待つ） */
   preparing = $state(false);
@@ -108,8 +117,10 @@ class Panel {
   private send: (msg: ClientMsg) => void = () => {};
   /** 起動してから、字幕を動かして字幕が出た（テスト字幕は数えない） */
   subtitled = $state(false);
-  /** ベータのコードをもらえば使える作り方。選んだ人の同意を待っている（DESIGN.md 17.2） */
+  /** 無料ベータへの登録が必要な作り方。選んだ人の同意を待っている（DESIGN.md 17.2） */
   betaOffer = $state<Engines>();
+  /** 同意や復旧に失敗した理由は、やり直すまでダイアログ内に残す。 */
+  betaProblem = $state<string>();
   /** 送った設定の変更の数 */
   private updates = 0;
   /** 送っている設定の変更（終わったら次を送る。失敗しても `run` が受けるので、列は止まらない） */
@@ -147,7 +158,7 @@ class Panel {
 
   /** 選んだ作り方に要る会社のうち、自分のキーがないもの */
   private get withoutKey(): Provider[] {
-    return this.view ? this.keyless(this.view.settings.engines) : [];
+    return this.view ? this.keyless(this.view.running ?? this.view.settings.engines) : [];
   }
 
   /** 選んだ作り方に要るのに、自分のキーがない会社（ベータのコードは、会社のキーの代わりにならない） */
@@ -174,6 +185,15 @@ class Panel {
   }
 
   /** 選んだモードに要る鍵がない。キーの案内を出し、字幕を始めさせない */
+  get incompatibleSpeech() {
+    const s = this.settings;
+    return (
+      !!s &&
+      s.micLanguage !== "ja" &&
+      (s.engines.transcription === "haasJa" || s.engines.transcription === "reazonSpeech")
+    );
+  }
+
   get needsKey() {
     return this.missingKeys.length > 0;
   }
@@ -201,50 +221,46 @@ class Panel {
   /** 確定の文を Chrome が作るなら（Chrome のモード）、字幕は Chrome のウィンドウが動いて出る */
   private get chromeState(): PanelStatus {
     const chrome = this.chromeStatus;
-    if (chrome?.state === "failed") return { label: "止まっています", tone: "error" };
-    if (chrome?.state === "missing") return { label: "Google Chrome が必要です", tone: "error" };
-    if (!chrome) return { label: "Chrome のウィンドウが開いていません", tone: "warning" };
-    if (chrome.state === "blocked") return { label: "再開を待っています", tone: "warning" };
-    if (chrome.state === "listening") return { label: "字幕を出しています", tone: "live" };
-    return { label: "準備しています…", tone: "busy" };
+    if (chrome?.state === "missing") return { label: copy.status.needChrome, tone: "error" };
+    if (!chrome) return { label: copy.status.noWindow, tone: "warning" };
+    if (chrome.state === "blocked") return { label: copy.status.paused, tone: "warning" };
+    if (chromeProblem(chrome)) return { label: copy.status.stopped, tone: "error" };
+    if (chrome.state === "listening") return { label: copy.status.active, tone: "live" };
+    return { label: copy.status.preparing, tone: "busy" };
   }
 
   /** 今の状態のひとこと。上の帯と、ホームの状態の欄で同じものを出す */
   get status(): PanelStatus {
     // つながっていない間は、届いている状態が古い（アプリが終わっても、最後の「字幕を出しています」が残る）
-    if (this.server !== "open") return { label: "アプリに接続しています…", tone: "busy" };
-    if (!this.settings?.transcriptionEnabled) return { label: "停止中", tone: "idle" };
-    if (this.transcriptionError) return { label: "止まっています", tone: "error" };
+    if (this.server !== "open") return { label: copy.status.connecting, tone: "busy" };
+    if (!this.settings?.transcriptionEnabled) return { label: copy.status.idle, tone: "idle" };
+    if (this.transcriptionError) return { label: copy.status.stopped, tone: "error" };
     if (this.preparing) {
-      const gb = (bytes: number) => (bytes / 1e9).toFixed(1);
       const d = this.downloading;
       return {
-        label: d?.total
-          ? `ローカルのモデルをダウンロードしています（${gb(d.done)} / ${gb(d.total)} GB）…`
-          : "ローカルのモデルを準備しています（初回はダウンロードします）…",
+        label: d?.total ? copy.status.progress(gb(d.done), gb(d.total)) : copy.status.model,
         tone: "busy",
       };
     }
-    if (this.silent) return { label: "音が届いていません", tone: "warning" };
+    if (this.silent) return { label: copy.status.silent, tone: "warning" };
     if (chromeFinals(this.view!.running)) return this.chromeState;
-    if (this.level === undefined) return { label: "準備しています…", tone: "busy" };
-    return { label: "字幕を出しています", tone: "live" };
+    if (this.level === undefined) return { label: copy.status.preparing, tone: "busy" };
+    return { label: copy.status.active, tone: "live" };
   }
 
   /** タブを開いて、その中の欄まで送る */
-  show(tab: string, anchor: string) {
+  show(tab: Page, anchor: string) {
+    const target = this.tab === tab && document.getElementById(anchor);
+    if (target) return target.scrollIntoView({ block: "start" });
     this.anchor = anchor;
-    if (this.tab === tab) document.getElementById(anchor)?.scrollIntoView({ block: "start" });
     this.tab = tab;
   }
 
-  label = (code: string) => languageNames.of(NAME_CODE[code] ?? code) ?? code;
+  label = ui.language;
 
   start() {
     const tick = setInterval(() => (this.now = Date.now()), 500);
-    void this.run(async () => {
-      [this.view, this.languages] = await Promise.all([api.settings(), api.languages()]);
-    });
+
     void this.refreshDevices();
     // あとからつないだイヤホンも、操作パネルに戻ったときに拾う（OS の既定のマイクが替わる）
     const refreshDevices = () => void this.refreshDevices();
@@ -277,6 +293,7 @@ class Panel {
     if (msg.type === "glossary.updated") void loadGlossary();
     else if (msg.type === "transcription.status") {
       this.transcriptionError = msg.error ?? undefined;
+      if (this.transcriptionError) this.latestCaption = undefined;
       this.preparing = msg.preparing;
       this.downloading = msg.downloading ?? undefined;
     } else if (msg.type === "chrome.status") {
@@ -291,8 +308,25 @@ class Panel {
       this.stats = msg.stats;
     } else if (msg.type === "settings.changed") {
       void this.refreshSettings();
+    } else if (msg.type === "settings.saved") {
+      void this.syncSaved(msg.revision);
     } else if (msg.type === "segment.upsert") {
-      if (this.running) this.subtitled = true;
+      if (
+        this.running &&
+        msg.segment.stage !== "discarded" &&
+        !msg.segment.id.startsWith("demo-") &&
+        msg.segment.text.trim()
+      ) {
+        this.subtitled = true;
+        // 訳文の到着順は発話順とは限らない。
+        if (
+          msg.segment.stage === "enriched" &&
+          msg.segment.lang === this.settings?.micLanguage &&
+          msg.segment.startedAt >= (this.latestCaption?.startedAt ?? 0)
+        ) {
+          this.latestCaption = msg.segment;
+        }
+      }
     } else if (msg.type === "audio.level") {
       // 届き始めた（張り直しで途切れた後も）時点から数える
       const now = Date.now();
@@ -338,11 +372,21 @@ class Panel {
     this.serverModels = await api.serverModels().catch(() => undefined);
   }
 
+  // 保存した画面は RPC の応答で追いつく。別の画面で変わったときだけ取り直す。
+  private async syncSaved(revision: number) {
+    if ((this.view?.revision ?? -1) >= revision) return;
+    await this.saving;
+    if ((this.view?.revision ?? -1) < revision) await this.refreshSettings();
+  }
+
   /** 取っている間に設定を変えたら、古い応答で上書きしない */
   refreshSettings = async () => {
-    const id = this.updates;
-    const view = await api.settings().catch(() => undefined);
-    if (view && id === this.updates) this.view = view;
+    const id = ++this.updates;
+    const data = await Promise.all([
+      api.settings(),
+      this.languages.length ? this.languages : api.languages(),
+    ]).catch(() => undefined);
+    if (data && id === this.updates) [this.view, this.languages] = data;
   };
 
   /**
@@ -362,13 +406,15 @@ class Panel {
       // 取り直している途中の古い設定（refreshSettings）で、この変更を上書きさせない
       this.updates += 1;
       this.view = await api.updateSettings(patch);
+      this.updates += 1;
       // 始め直したときと、マイクを替えたときは、音が来たかを数え直す（前のマイクの音で、新しいマイクの無音を隠さない）
       if ("micDevice" in patch || patch.transcriptionEnabled !== undefined) {
         this.startedAt = Date.now();
         this.heard = false;
       }
       // 字幕を始める・止めるのは設定の変更ではないので、知らせない
-      if (patch.transcriptionEnabled === undefined) this.savedAt = Date.now();
+      if (this.view.unsaved) this.savedAt = 0;
+      else if (patch.transcriptionEnabled === undefined) this.savedAt = Date.now();
     });
 
   openChrome = () => this.run(api.openChrome);
@@ -376,7 +422,7 @@ class Panel {
   resetChrome = () =>
     this.run(async () => {
       await api.resetChrome();
-      toast.success("Chrome をリセットしました");
+      toast.success(copy.status.reset);
     });
 
   showMoreSessions() {
@@ -387,13 +433,13 @@ class Panel {
   forgetSession = (id: string) =>
     this.run(async () => {
       await api.forgetSession(id);
-      toast.success("回を削除しました");
+      toast.success(copy.status.sessionDeleted);
     });
 
   forgetStats = () =>
     this.run(async () => {
       await api.forgetStats();
-      toast.success("統計をすべて削除しました");
+      toast.success(copy.status.statsDeleted);
     });
 
   /** 鍵がないときの入口。押した人にだけ、Chrome のモードに切り替えて始める */
@@ -411,7 +457,7 @@ class Panel {
   setKey = async (provider: Provider, key: string) => {
     const saved = await this.run(async () => {
       this.view = await api.setKey({ provider, key });
-      toast.success(key ? "保存しました" : "削除しました");
+      toast.success(key ? copy.status.saved : copy.status.deleted);
     });
     if (!saved) this.view = await api.settings().catch(() => this.view);
     return saved;
@@ -491,7 +537,7 @@ class Panel {
    */
   downloadFont = async (family: string, target: FontTarget) => {
     const chosen = this.chosenFont(target);
-    const progress = toast.loading(`${family} をダウンロードしています`, {
+    const progress = toast.loading(copy.status.downloading(family), {
       duration: Number.POSITIVE_INFINITY,
     });
     this.downloadingFonts.add(family);
@@ -503,35 +549,72 @@ class Panel {
     this.downloadingFonts.delete(family);
     toast.dismiss(progress);
     if (!done) return;
-    toast.success(`${family} をダウンロードしました`);
+    toast.success(copy.status.downloaded(family));
     if (this.chosenFont(target) === chosen) await this.setFont(target, family);
   };
 
-  /** モードを選ぶ。ベータのコードが要るなら、変える前に同意を聞く（DESIGN.md 17.2） */
+  /** モードを選ぶ。無料ベータへの登録が必要なら、変える前に同意を聞く（DESIGN.md 17.2） */
   chooseMode = async (engines: Engines) => {
     const needsCode = this.view?.keys.beta.state !== "saved" && usesServer(engines);
     if (needsCode) this.betaOffer = engines;
     else await this.update({ engines });
   };
 
-  /** 同意したので、ベータのコードをもらって、待たせていた作り方にする。できたら true */
+  dismissBeta = () => {
+    this.betaOffer = undefined;
+    this.betaProblem = undefined;
+  };
+
+  /** 同意したので、無料ベータにサインインして、待たせていた作り方にする。できたら true */
   acceptBeta = async () => {
     const engines = this.betaOffer;
     if (!engines) return true;
-    const joined = await this.run(async () => {
-      const joined = await api.joinBeta();
-      if ("Err" in joined) throw new Error(betaRefusalText(joined.Err));
-    });
+    // ストアを読めないときは、復旧を確かめるだけ。登録内容を表示し、同意を待つ。
+    if (this.view?.keys.beta.state === "unreadable") {
+      this.betaProblem = undefined;
+      await this.refreshSettings();
+      return false;
+    }
+    const joined = await this.run(
+      async () => {
+        const result = await api.joinBeta();
+        if ("Err" in result) {
+          if (result.Err.error === "storage") await this.refreshSettings();
+          throw new Error(betaRefusalText(result.Err));
+        }
+        const status = result.Ok;
+        switch (status.state) {
+          case "active":
+            return;
+          case "limit":
+            throw new Error(copy.status.dailyLimit(copy.status.resetTime));
+          case "outdated":
+            throw new Error(copy.status.betaUpdate);
+          case "revoked":
+            throw new Error(copy.status.betaOff);
+          case "unreachable":
+            throw new Error(copy.status.unavailable(status.detail));
+          case "none":
+          case "unknown":
+            throw new Error(copy.status.betaRecovery);
+        }
+      },
+      (message) => {
+        this.betaProblem = message;
+      },
+    );
     if (!joined) return false;
-    this.betaOffer = undefined;
-    return this.update({ engines });
+    const saved = await this.update({ engines });
+    if (saved) this.dismissBeta();
+    else this.betaProblem = copy.beta.saveMode;
+    return saved;
   };
 
   /** 保存できたら true */
   setObsPassword = (password: string) =>
     this.run(async () => {
       this.view = await api.setObsPassword(password);
-      toast.success(password ? "保存しました" : "削除しました");
+      toast.success(password ? copy.status.saved : copy.status.deleted);
     });
 
   demo = () => this.run(api.demo);
@@ -540,113 +623,20 @@ class Panel {
   demoPurchase = () =>
     this.run(async () => {
       const sample = samplePurchase();
-      if (!sample)
-        throw new Error("ゲームのデータを読み込んでいます。少し待ってから、もう一度押してください");
+      if (!sample) throw new Error(copy.status.loadingGame);
       await api.showPurchase(sample);
     });
 
   /** 失敗したらサーバーの説明を出す。成功したら true */
-  private async run(action: () => Promise<void>) {
+  private async run(action: () => Promise<void>, report: (message: string) => void = toast.error) {
     try {
       await action();
       return true;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      report(e instanceof Error ? e.message : String(e));
       return false;
     }
   }
 }
 
 export const panel = new Panel();
-
-/** ベータのコードの 1 日の上限は UTC の日で区切る */
-export const LIMIT_RESET = "日本時間の朝 9 時（UTC の 0 時）にまた使えます";
-
-/** 字幕が止まった理由を文にする（サーバーは種類と中身だけを返す） */
-export function transcriptionErrorText(e: TranscriptionError): string {
-  switch (e.code) {
-    case "missingKey":
-      return `${keyNames([e.provider])}が設定されていません`;
-    case "betaLimit":
-      return `ベータ期間中の無料の提供の、今日の上限に達しました。${LIMIT_RESET}。ほかのモードなら、今すぐ使えます`;
-    case "betaRefused":
-      return "ベータのコードが使えなくなっています（無料の提供が止まっているか、終わっています）。ほかのモードを選ぶか、自分の API キーを入れてください";
-    case "betaOutdated":
-      return "この版のアプリでは、ベータ期間中の無料の提供を使えなくなりました。アプリを更新してください";
-    case "invalidKey":
-      return `${PROVIDER_NAMES[e.provider]} の API キーが使えません。キーを確かめてください`;
-    case "inputEnded":
-      return "マイクの入力が途切れました";
-    case "microphone":
-      return micErrorText(e);
-    case "failed":
-      return `エラーで止まりました: ${e.detail}`;
-    case "crashed":
-      return `内部エラーで止まりました: ${e.detail}`;
-    default:
-      return unknown(e);
-  }
-}
-
-function micErrorText(e: MicError): string {
-  switch (e.problem) {
-    case "listFailed":
-      return `マイクの一覧を取れません（${e.detail}）`;
-    case "noDevices":
-      return "マイクが見つかりません。マイクをつないでください";
-    case "notFound":
-      return `マイク「${e.name}」が見つかりません`;
-    case "noDefault":
-      return "既定のマイクがありません";
-    default:
-      return unknown(e);
-  }
-}
-
-/** 種類を足したら、ここで型エラーになる（版の違うサーバーから届いたときは中身を出す） */
-const unknown = (e: never) => `止まりました（${JSON.stringify(e)}）`;
-
-/** 有効なコードか。今日の上限は日が変われば戻るので、今は使えなくても有効 */
-/** ベータのコードをもらえなかった理由を文にする */
-export function betaRefusalText(e: BetaRefusal): string {
-  switch (e.error) {
-    case "closed":
-      return "ベータの無料の提供は終わりました。ほかのモードを選んでください";
-    case "tooMany":
-      return "今日はもう、ベータのコードを何度も受け取っています。明日また試してください";
-    case "full":
-      return "今日のベータの受け付けは終わりました。明日また試してください";
-    case "unreachable":
-      return `ベータのサーバーにつながりません（${e.detail}）`;
-    default:
-      return unknown(e);
-  }
-}
-
-/** ベータのコードで断られて、Chrome の作り方で続けていることを知らせる文 */
-export function fallbackText(e: TranscriptionError, ownKeys: boolean): string {
-  // 古い版は、始め直しても戻らない（更新が要る）
-  if (e.code === "betaOutdated") {
-    const how = ownKeys ? "自分の API キーで" : "Chrome の作り方で";
-    return `この版のアプリでは、ベータ期間中の無料の提供を使えなくなりました。字幕は止めずに、${how}続けています。アプリを更新すると、選んだモードに戻ります`;
-  }
-  const reason =
-    e.code === "betaLimit"
-      ? `今日の無料の分を使い切りました。${LIMIT_RESET}`
-      : "ベータ期間中の無料の提供が止まっています";
-  const how = ownKeys
-    ? "字幕は止めずに、自分の API キーで続けています（ここからの料金は、自分に請求されます）"
-    : "字幕は止めずに、Chrome の作り方で続けています";
-  return `${reason}。${how}。字幕を始め直すと、選んだモードの無料の分に戻ります`;
-}
-
-/** 「11/10（月）12:00」 */
-export function dateTime(ms: number): string {
-  return new Intl.DateTimeFormat("ja", {
-    month: "numeric",
-    day: "numeric",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(ms);
-}

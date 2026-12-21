@@ -4,13 +4,13 @@
 //!   --demo               ダミー字幕を流し続ける
 //!   --input-file PATH    マイクの代わりに WAV ファイルを実時間で流して字幕にする（検証用）
 //!
-//! 設定は操作パネル（http://127.0.0.1:4510/）で変える（Tauri アプリと同じ settings.json）。
+//! 設定は操作パネル（http://127.0.0.1:4510/）で変える（Tauri アプリと同じ data.db）。
 //! API キーは OS の資格情報ストア（操作パネルで設定）
 
 use std::net::{Ipv4Addr, SocketAddr};
 
 use anyhow::Context;
-use overlays_core::{default_data_dir, demo, port, runtime, server, settings, store::Store};
+use overlays_core::{default_data_dir, demo, port, runtime, server, store::Store};
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -33,9 +33,9 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
+    let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port()))).await?;
     let data_dir = default_data_dir();
-    let settings = settings::load(&data_dir, overlays_core::secrets::has_beta);
-    let store = Store::new(settings, data_dir);
+    let store = Store::open(data_dir);
     tokio::spawn(runtime::run(
         store.clone(),
         runtime::Options {
@@ -51,7 +51,8 @@ async fn main() -> anyhow::Result<()> {
         });
     }
 
-    let listener = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port()))).await?;
     tracing::info!("listening on http://{}", listener.local_addr()?);
-    Ok(server::serve(listener, store).await?)
+    let result = server::serve(listener, store.clone()).await;
+    store.flush_backup();
+    Ok(result?)
 }

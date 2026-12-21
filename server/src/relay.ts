@@ -51,10 +51,11 @@ export async function sent(
   c: Ctx,
   keys: RelayKey[],
   send: (key: string) => Promise<Response>,
+  rotateWhenBusy?: (response: Response) => boolean,
 ): Promise<Response | undefined> {
   const now = Date.now();
   let res: Response | undefined;
-  for (const key of keys) {
+  for (const [index, key] of keys.entries()) {
     const secret = await key.key().catch(() => undefined);
     res = secret === undefined ? undefined : await send(secret).catch(() => undefined);
     // 読めなかったキーと、キーのせいで断られたとき（その番号）だけ、次に回す
@@ -64,6 +65,7 @@ export async function sent(
     // 断られた応答は本文を読み切る（理由として覚える）。利用者には返さない
     const reason = await reasonOf(res);
     if (key.id) c.executionCtx.waitUntil(keyFailed(c.var.db, key.id, trouble, reason, now));
+    if (res?.status === 429 && index + 1 < keys.length && rotateWhenBusy && !rotateWhenBusy(res)) break;
   }
   return res;
 }

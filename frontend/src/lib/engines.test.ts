@@ -1,25 +1,35 @@
 import { expect, test } from "vitest";
 import {
+  engineCatalog,
+  canCheckTerms,
   BEST,
   BETA,
   CHROME,
   CLOUD,
-  ITEMS,
-  MODES,
-  keyNames,
-  modeOf,
-  modeStats,
+  LOCAL,
+  editableEngines,
   providers,
-  shown,
   unavailable,
   usesServer,
 } from "./engines";
+const { ITEMS, MODES, modeOf, keyNames, modeStats, shown } = engineCatalog.ja;
 
 test("モードの組み合わせは、そのモードとして見分ける", () => {
   for (const mode of MODES) expect(modeOf(mode.engines)?.name).toBe(mode.name);
 });
 
-test("翻訳が GPT なら用語も GPT が判定するので、用語の選択は選べず、モードも変わらない", () => {
+test("AI 判定の範囲を設定できるのは、対象言語でその工程が動く場合だけ", () => {
+  expect(canCheckTerms(BETA, "en", [])).toBe(true);
+  expect(canCheckTerms(BETA, "ro", ["ja"])).toBe(true);
+  expect(canCheckTerms(CHROME, "en", ["ja"])).toBe(false);
+  expect(canCheckTerms(LOCAL, "ja", [])).toBe(true);
+  expect(canCheckTerms(LOCAL, "en", ["ja"])).toBe(false);
+  expect(canCheckTerms(BEST, "ja", [])).toBe(true);
+  expect(canCheckTerms(BEST, "en", ["en"])).toBe(false);
+  expect(canCheckTerms(BEST, "en", ["ja"])).toBe(true);
+});
+
+test("GPT 翻訳では別の用語モデルを選ばず、保存した判定先があってもモードは変わらない", () => {
   const t = { ...BEST, terms: "decisions" } as const;
   expect(unavailable(t, "terms", "dictionary")).toBe(true);
   expect(modeOf(t)?.name).toBe("best");
@@ -119,4 +129,33 @@ test("サーバーの選択肢は、サーバーが今使っているモデル�
     const option = ITEMS[item].options.find((o) => o.value === "server")!;
     expect([option.accuracy, option.speed]).toEqual([undefined, undefined]);
   }
+});
+
+test("catalog languages preserve engine choices and disclose costs", () => {
+  const { en, ja } = engineCatalog;
+  expect(en.MODES.map((m) => m.engines)).toEqual(ja.MODES.map((m) => m.engines));
+  expect(en.MODES.filter((m) => m.hourlyUsd === 0).map((m) => m.name)).toEqual(
+    ja.MODES.filter((m) => m.hourlyUsd === 0).map((m) => m.name),
+  );
+  expect(en.keyNames(["qwen"])).toBe("Qwen API key");
+  expect(en.keyNames(["xai", "openai"])).toBe("xAI and OpenAI API keys");
+  expect(en.monthly(0.6)).toContain("$54");
+  expect(en.ITEMS.transcription.options.find((o) => o.value === "qwenAudio")?.price).toBe(
+    "≈$0.013/hr",
+  );
+  expect(en.modeOf(CHROME)?.label).toBe("Chrome");
+});
+
+test("Japanese-only options are unavailable for other speech languages", () => {
+  expect(unavailable(BETA, "transcription", "haasJa", "en")).toBe(true);
+  expect(unavailable(BETA, "transcription", "reazonSpeech", "zh-Hant")).toBe(true);
+  expect(unavailable(BETA, "transcription", "whisperTurbo", "en")).toBe(false);
+  expect(unavailable(BETA, "transcription", "haasJa", "ja")).toBe(false);
+});
+
+test("英語でローカルの工程を変えるときは Whisper を引き継ぎ、保存したモードは変えない", () => {
+  expect(editableEngines(LOCAL, "en")).toEqual({ ...LOCAL, live: "whisper" });
+  expect(editableEngines(LOCAL, "ja")).toBe(LOCAL);
+  expect(editableEngines(BETA, "en")).toBe(BETA);
+  expect(LOCAL.live).toBe("haasJa");
 });

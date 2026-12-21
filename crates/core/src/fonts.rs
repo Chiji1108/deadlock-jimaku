@@ -100,10 +100,7 @@ const LIMITS: Limits = Limits {
 fn client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .connect_timeout(Duration::from_secs(10))
-            .build()
-            .expect("valid client config")
+        crate::build_client(|| reqwest::Client::builder().connect_timeout(Duration::from_secs(10)))
     })
 }
 
@@ -1181,7 +1178,7 @@ mod tests {
 
     #[test]
     fn every_language_has_recommended_fonts() {
-        for language in crate::lang::LANGUAGES {
+        for language in crate::lang::LANGUAGES.iter() {
             let count = recommended(language.code).len();
             assert!(count >= 3, "{}: {count}", language.code);
             let few_fonts = matches!(language.code, "ko" | "zh-Hans" | "zh-Hant" | "th");

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 新しい版があることを、操作パネルに出し続ける（DESIGN.md 13.5）。起動したときのダイアログを「あとで」で閉じた人や、
   // 常駐させたまま起動し直さない人が、古い版のままにならないようにする。配信の途中でも見えるが、勝手には更新しない
   import DownloadIcon from "@lucide/svelte/icons/download";
@@ -16,7 +18,7 @@
     asking = true;
     try {
       await api.updateApp();
-      toast.success("更新を始めました。ダウンロードが終わると、アプリが再起動します");
+      toast.success(copy.about.updating);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -28,15 +30,15 @@
 {#if panel.view?.update}
   <Alert.Root>
     <DownloadIcon />
-    <Alert.Title>新しい版（{panel.view.update}）があります</Alert.Title>
+    <Alert.Title>{copy.about.updateAvailable(panel.view.update)}</Alert.Title>
     <Alert.Description class="flex flex-col gap-2">
       <span>
-        今の版は {panel.view.version} です。更新するとアプリが再起動します{panel.running
-          ? "（字幕は一度止まります）"
-          : ""}
+        {copy.about.updateHelp(panel.view.version)}{panel.running ? copy.about.interrupted : ""}
       </span>
       <span>
-        <Button size="sm" disabled={asking} onclick={update}><DownloadIcon />更新する</Button>
+        <Button size="sm" disabled={asking} onclick={update}
+          ><DownloadIcon />{copy.about.update}</Button
+        >
       </span>
     </Alert.Description>
   </Alert.Root>

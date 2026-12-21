@@ -5,7 +5,7 @@ import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm
 
 /**
  * 使う人（DESIGN.md 17.5）。Better Auth の表に、費用の上限を数える列を足したもの。払うまでは匿名（`isAnonymous`）で、
- * アプリが自動でサインインする。古い版のアプリ（0.14 まで）のコードにも、1 つずつ匿名の人がいる（`codes`）。
+ * アプリが自動でサインインする。古い版のアプリ（0.14 まで）のコードにも、1 つずつ匿名の人がいる（`anonymousCredentials`）。
  * `name`・`email`・`image` は Better Auth が要る列で、匿名の人には決まった名前と、届かないアドレスが入る
  */
 export const user = sqliteTable("user", {
@@ -91,11 +91,11 @@ export const verification = sqliteTable(
 );
 
 /**
- * ベータのコード（DESIGN.md 17.2）。0.14 までのアプリが自動でもらい、`Authorization: Bearer` で送る。コードごとに匿名の人が
- * 1 人いて、費用はその人に数える。0.15 からのアプリは、手元のコードを示して、その人としてサインインする（引き継ぎ）。
+ * 匿名の認証情報から利用者への対応（DESIGN.md 17.5）。0.14 までのコードは従来のハッシュ。
+ * 0.15 の新規利用者の端末鍵は `device:` に続けてハッシュを持ち、サインイン専用にする。
  * 表の名前が `codes` でないのは、0.14 までの `codes`（額も持っていた）を残したまま、新しい表を足せるようにするため（17.5）
  */
-export const codes = sqliteTable("user_codes", {
+export const anonymousCredentials = sqliteTable("user_codes", {
   codeHash: text().primaryKey(),
   userId: text()
     .notNull()

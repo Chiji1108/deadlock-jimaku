@@ -13,6 +13,17 @@ export const glossary = {
   entity(ref: string): Entity | undefined {
     return current?.entities[ref];
   },
+  /** 公式のゲーム名が全て英語と同じ言語。人名や追加の用語は判定から除く。 */
+  gameNamesInEnglish(code: string, dictionary = current) {
+    if (code === "en" || !dictionary?.languages.includes(code)) return false;
+    const game = Object.values(dictionary.entities).filter(
+      (entity) => entity.kind === "hero" || entity.kind === "ability" || entity.kind === "item",
+    );
+    return (
+      game.length > 0 &&
+      game.every((entity) => !entity.names[code] || entity.names[code] === entity.names.en)
+    );
+  },
   /** `class_name` から引く（ゲームの画面から読んだものは、参照ではなく `class_name` で届く） */
   named(kind: Entity["kind"], className: string): Entity | undefined {
     return Object.values(current?.entities ?? {}).find(
@@ -23,9 +34,9 @@ export const glossary = {
    * その書き方を、話す言語での名前としてもう持っているもの（`except` の参照は除く）。
    * 同じ書き方が 2 つあると、字幕でどちらを指すかが決まらない
    */
-  taken(name: string, lang: string, except?: string): Entity | undefined {
+  taken(name: string, lang: string, except?: string, dictionary = current): Entity | undefined {
     const wanted = name.trim().toLowerCase();
-    return Object.entries(current?.entities ?? {}).find(
+    return Object.entries(dictionary?.entities ?? {}).find(
       ([reference, entity]) => reference !== except && entity.names[lang]?.toLowerCase() === wanted,
     )?.[1];
   },

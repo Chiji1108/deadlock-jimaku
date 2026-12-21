@@ -10,7 +10,7 @@
   import type { RankStyle } from "../../generated/RankStyle";
   import { placeItems } from "../../lib/anchor";
   import { applyFontImports, fontImports } from "../../lib/overlay-fonts";
-  import { fitSource, rankBasis } from "../../lib/overlay-size";
+  import { fitCard, fitSource, rankBasis } from "../../lib/overlay-size";
   import RankBadge from "../../lib/RankBadge.svelte";
   import { api } from "../../lib/api";
   import { connect, inObs } from "../../lib/ws";
@@ -111,7 +111,12 @@
   {#if shown && content}
     <!-- バッジが変わったら作り直してアニメーションさせる -->
     {#key shown.badge}
-      <div class="card" in:scale={{ start: 0.8, duration: 400 }}>
+      <div
+        class="card"
+        use:fitCard
+        style:transform-origin={anchor.replace("-", " ")}
+        in:scale={{ start: 0.8, duration: 400 }}
+      >
         <RankBadge
           rank={shown}
           lang={(rank ? lang : sampleLang) ?? "en"}
@@ -131,7 +136,7 @@
     background: transparent;
     overflow: hidden;
   }
-  /* 中身が箱より大きくても、選んだ位置に寄せる（はみ出した分が切れる） */
+  /* 基準より長い言葉があっても、ソース上の選んだ位置を基準に縮める */
   .stage {
     position: fixed;
     inset: 0;
@@ -140,5 +145,7 @@
   }
   .card {
     display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
   }
 </style>

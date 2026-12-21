@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
   import Help from "./Help.svelte";
   import type { Snippet } from "svelte";
@@ -51,25 +53,26 @@
 
 <Field.Field>
   <div class="flex items-center justify-between">
-    <Field.Label
-      >文字の見た目<Help
-        >ボタンを押すと、その項目を変えられます。標準から変えてある項目には、印が付きます</Help
-      ></Field.Label
-    >
+    <Field.Label>{copy.style.text}<Help>{copy.style.editHint}</Help></Field.Label>
     <Button
       variant="ghost"
       size="sm"
       class="-my-1.5"
-      title="文字の見た目を標準に戻す"
+      title={copy.style.resetText}
       onclick={() => (confirming = true)}
     >
-      <RotateCcwIcon />標準に戻す
+      <RotateCcwIcon />{copy.style.reset}
     </Button>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <StyleTool label="色" name="文字の色" icon={BaselineIcon} changed={isSet(look.color)}>
+    <StyleTool
+      label={copy.style.color}
+      name={copy.style.textColor}
+      icon={BaselineIcon}
+      changed={isSet(look.color)}
+    >
       <ColorField
-        label="文字の色"
+        label={copy.style.textColor}
         description={colorHint}
         value={look.color}
         standard={standard.color}
@@ -77,12 +80,12 @@
       />
     </StyleTool>
     <StyleTool
-      label="縁取り"
+      label={copy.style.outline}
       icon={TypeOutlineIcon}
       changed={isSet(look.outline.width, look.outline.color)}
     >
       <StyleNumber
-        label="縁取りの幅"
+        label={copy.style.width}
         value={look.outline.width}
         standard={outlineWidth}
         presets={[0, 0.08, standard.outlineWidth, 0.3]}
@@ -91,24 +94,24 @@
         onchange={(width) => onchange({ outline: { width } })}
       />
       <ColorField
-        label="縁取りの色"
+        label={copy.style.outlineColor}
         value={look.outline.color}
         standard={standard.outlineColor}
         onchange={(color) => onchange({ outline: { color } })}
       />
     </StyleTool>
-    <StyleTool label="影" icon={LayersIcon} changed={shadowSet(look)}>
+    <StyleTool label={copy.style.shadow} icon={LayersIcon} changed={shadowSet(look)}>
       <Field.Field orientation="horizontal">
-        <Field.Label class="flex-1">影</Field.Label>
+        <Field.Label class="flex-1">{copy.style.shadow}</Field.Label>
         <Switch
-          aria-label="影"
+          aria-label={copy.style.shadow}
           checked={shadowOn(look)}
           onCheckedChange={(enabled) => onchange({ shadow: { enabled } })}
         />
       </Field.Field>
       {#if shadowOn(look)}
         <StyleNumber
-          label="影のぼかし"
+          label={copy.style.blur}
           value={look.shadow.blur}
           standard={standard.shadowBlur}
           presets={[0, 0.1, 0.3, 0.6]}
@@ -117,7 +120,7 @@
           onchange={(blur) => onchange({ shadow: { blur } })}
         />
         <ColorField
-          label="影の色"
+          label={copy.style.shadowColor}
           value={look.shadow.color}
           standard={standard.shadowColor}
           onchange={(color) => onchange({ shadow: { color } })}
@@ -130,9 +133,9 @@
 
 <ConfirmDialog
   bind:open={confirming}
-  title="文字の見た目を標準に戻しますか"
-  action="標準に戻す"
+  title={copy.style.confirm}
+  action={copy.style.reset}
   onconfirm={onreset}
 >
-  <p>フォント、色、縁取り、影などの設定を全部消します。</p>
+  <p>{copy.style.confirmHint}</p>
 </ConfirmDialog>

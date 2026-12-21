@@ -107,7 +107,7 @@
   </head>
   <body>
     <div class="text">
-      <div class="app"><img src="../public/favicon.svg" alt="" />Deadlock字幕<span class="version"></span></div>
+      <div class="app"><img src="../public/favicon.svg" alt="" /><span class="name">Deadlock字幕</span><span class="version"></span></div>
       <h1></h1>
       <ul></ul>
     </div>
@@ -117,6 +117,10 @@
       // LP の大きい見出しと同じフォント（Noto Sans JP の 900）。LP に置いてあるものは見出しに出る字だけなので、
       // 道具が取ってきた全部の字のフォントを使う
       document.fonts.add(new FontFace("Display", `url("${params.get("font")}")`, { weight: "100 900" }));
+      if (params.get("language") === "en") {
+        document.documentElement.lang = "en";
+        document.querySelector(".name").textContent = "Deadlock Jimaku";
+      }
       document.querySelector(".version").textContent = params.get("version");
       // 見出しは、`[ ]` で囲んだところに帯を引き、`|` で改行する
       const title = document.querySelector("h1");

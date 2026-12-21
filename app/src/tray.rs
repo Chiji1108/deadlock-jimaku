@@ -11,16 +11,12 @@ use tauri::{App, Manager, Window};
 use tauri_plugin_dialog::DialogExt;
 use tokio::sync::broadcast::error::RecvError;
 
-use crate::{show_window, toggle_subtitles};
+use crate::strings::Tray;
+use crate::{show_window, strings, toggle_subtitles};
 
 const OPEN: &str = "open";
 const TOGGLE: &str = "toggle";
 const QUIT: &str = "quit";
-
-#[cfg(target_os = "macos")]
-const NOTICE: &str = "Deadlock字幕は閉じても動き続けます。終了するときは、メニューバーのアイコンから「終了」を選んでください。";
-#[cfg(not(target_os = "macos"))]
-const NOTICE: &str = "Deadlock字幕は閉じても動き続けます。終了するときは、タスクバーの通知領域のアイコンから「終了」を選んでください。";
 
 /// トレイに出す状態。字幕が止まったことは、ウィンドウを閉じていてもここで分かるようにする
 #[derive(Clone, Copy, PartialEq)]
@@ -42,38 +38,37 @@ impl State {
         }
     }
 
-    fn toggle_label(self) -> &'static str {
+    fn toggle_label(self, labels: &Tray) -> &'static str {
         match self {
-            Self::Stopped => "字幕を始める",
-            Self::Running | Self::Failed => "字幕を止める",
+            Self::Stopped => labels.start,
+            Self::Running | Self::Failed => labels.stop,
         }
     }
 
-    fn tooltip(self) -> &'static str {
+    fn tooltip(self, labels: &Tray) -> &'static str {
         match self {
-            Self::Stopped => "Deadlock字幕（停止中）",
-            Self::Running => "Deadlock字幕（字幕を出しています）",
-            Self::Failed => "Deadlock字幕（字幕が止まっています）",
+            Self::Stopped => labels.idle,
+            Self::Running => labels.live,
+            Self::Failed => labels.failed,
         }
     }
 }
 
 pub fn install(app: &App, store: Arc<Store>) -> tauri::Result<()> {
+    let mut locale = store.settings().ui_language.resolve();
+    let labels = &strings::labels(locale).tray;
     let mut state = State::of(&store);
-    let toggle = MenuItem::with_id(app, TOGGLE, state.toggle_label(), true, None::<&str>)?;
+    let open = MenuItem::with_id(app, OPEN, labels.open, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT, labels.quit, true, None::<&str>)?;
+    let toggle = MenuItem::with_id(app, TOGGLE, state.toggle_label(labels), true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[
-            &MenuItem::with_id(app, OPEN, "開く", true, None::<&str>)?,
-            &toggle,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, QUIT, "終了", true, None::<&str>)?,
-        ],
+        &[&open, &toggle, &PredefinedMenuItem::separator(app)?, &quit],
     )?;
     let on_menu = store.clone();
     let tray = TrayIconBuilder::new()
         .icon(tauri::include_image!("icons/32x32.png"))
-        .tooltip(state.tooltip())
+        .tooltip(state.tooltip(labels))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id.as_ref() {
@@ -101,14 +96,25 @@ pub fn install(app: &App, store: Arc<Store>) -> tauri::Result<()> {
                 return;
             }
             let next = State::of(&store);
-            if next == state {
+            let language = store.settings().ui_language.resolve();
+            if next == state && language == locale {
                 continue;
             }
+            let labels = &strings::labels(language).tray;
+            if locale != language {
+                if let Err(e) = open
+                    .set_text(labels.open)
+                    .and_then(|_| quit.set_text(labels.quit))
+                {
+                    tracing::warn!("tray language: {e}");
+                }
+                locale = language;
+            }
             state = next;
-            if let Err(e) = toggle.set_text(state.toggle_label()) {
+            if let Err(e) = toggle.set_text(state.toggle_label(labels)) {
                 tracing::warn!("tray menu: {e}");
             }
-            if let Err(e) = tray.set_tooltip(Some(state.tooltip())) {
+            if let Err(e) = tray.set_tooltip(Some(state.tooltip(labels))) {
                 tracing::warn!("tray tooltip: {e}");
             }
         }
@@ -125,10 +131,11 @@ pub fn close(window: &Window) {
         return;
     }
     let shown = window.clone();
+    let labels = strings::current(window.app_handle());
     window
         .dialog()
-        .message(NOTICE)
-        .title("Deadlock字幕")
+        .message(labels.tray.close)
+        .title(labels.title)
         .parent(window)
         .show(move |_| {
             let patch = SettingsPatch {

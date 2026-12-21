@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackName, nameLanguages, nameSample, renamed } from "./names";
+import { firstPersonSample, fallbackName, nameLanguages, nameSample, renamed } from "./names";
 
 describe("nameLanguages", () => {
   it("lists the spoken language, English, then the targets, once each", () => {
@@ -47,7 +47,28 @@ describe("nameSample", () => {
       { t: "entity", ref: "term:w1" },
       { t: "text", text: ", отлично!" },
     ]);
-    // 言葉を持っていない言語は、名前と「!」だけ
-    expect(sample.enriched!.translations.tr![1]).toEqual({ t: "text", text: "!" });
+    expect(sample.enriched!.translations.tr![1]).toEqual({ t: "text", text: ", harika!" });
+  });
+});
+
+it("marks the English pronoun in the source only", () => {
+  const sample = firstPersonSample({ micLanguage: "en", translateTo: ["ja"] }, "person:a1", "me");
+  expect(sample.lang).toBe("en");
+  expect(sample.text).toBe("Follow me.");
+  expect(sample.enriched?.source[1]).toEqual({ t: "entity", ref: "person:a1", spoken: "me" });
+  expect(sample.enriched?.translations.ja).toEqual([{ t: "text", text: "私についてきて。" }]);
+});
+
+it("keeps a standalone pronoun short in every target", () => {
+  const segment = firstPersonSample(
+    { micLanguage: "ru", translateTo: ["en", "ja", "de"] },
+    "person:a1",
+    "Я",
+  );
+  expect(segment.text).toBe("Я!");
+  expect(segment.enriched?.translations).toEqual({
+    en: [{ t: "text", text: "Me!" }],
+    ja: [{ t: "text", text: "私！" }],
+    de: [{ t: "text", text: "Ich!" }],
   });
 });

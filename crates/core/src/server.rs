@@ -80,6 +80,8 @@ fn calls() -> Rpc {
         .call("downloadFont", download_font)
         .call("glossary", glossary)
         .call("standardWords", standard_words)
+        .call("termLibrary", crate::terms::review::library)
+        .call("checkTerms", crate::terms::review::check)
         .call("fetchPersonIcon", fetch_person_icon)
         .call("exportPeople", export_people)
         .call("rankSample", rank_sample)
@@ -139,16 +141,20 @@ fn allowed_host() -> Option<&'static str> {
 
 async fn view(store: &Store) -> SettingsView {
     let keys = blocking(secrets::status).await;
+    let (settings, revision, unsaved) = store.panel_settings();
     SettingsView {
         version: env!("CARGO_PKG_VERSION"),
-        settings: store.saved(),
+        revision,
+        locale: settings.ui_language.resolve(),
+        settings,
         running: store.settings().engines,
         fallback: store.fallback(),
         continues_with: store.continues_with(),
         keys,
         reads_window: cfg!(windows),
         update: store.update(),
-        unsaved: store.unsaved(),
+        unsaved,
+        storage_notices: store.storage_notices(),
     }
 }
 
@@ -164,11 +170,12 @@ async fn update_app(store: Arc<Store>, (): ()) -> Result<(), Failure> {
 
 async fn update_settings(store: Arc<Store>, patch: SettingsPatch) -> Result<SettingsView, Failure> {
     let people = patch.people.is_some();
-    store
-        .update_settings(patch)
+    let writer = store.clone();
+    blocking(move || writer.update_settings(patch))
+        .await
         .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
     // 人を消したり、アイコンを差し替えたりしたら、使わなくなった画像を消す
-    if people {
+    if people && store.can_save() {
         people::prune_icons(store.data_dir(), &store.saved().people).await;
     }
     Ok(view(&store).await)
@@ -189,6 +196,7 @@ async fn set_key(store: Arc<Store>, input: KeyInput) -> Result<SettingsView, Fai
         .await
         .map_err(internal)?;
     store.restart();
+    store.refresh_panel();
     Ok(view(&store).await)
 }
 
@@ -203,6 +211,7 @@ async fn set_obs_password(store: Arc<Store>, password: String) -> Result<Setting
         .await
         .map_err(internal)?;
     store.obs_password_changed();
+    store.refresh_panel();
     Ok(view(&store).await)
 }
 
@@ -229,8 +238,7 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
 /// サインインしない。0.14 までのコードを持っていれば、引き継ぐ。サインインできなければ、その理由
 async fn join_beta(store: Arc<Store>, (): ()) -> Result<Result<CodeStatus, BetaRefusal>, Failure> {
     let api = store.settings().api_base;
-    let session = crate::runtime::session(&store, &api, None).await;
-    Ok(session.map_err(internal)?.map(|(_, status)| status))
+    Ok(crate::runtime::enable_beta(&store, &api).await)
 }
 
 /// サーバーが仕事ごとに今使っているモデル。つながらなければ 502（操作パネルは、モデルの名前と数字を出さない）
@@ -265,22 +273,33 @@ async fn forget_session(store: Arc<Store>, id: String) -> Result<(), Failure> {
 }
 
 async fn forget(store: Arc<Store>, session: Option<String>) -> Result<(), Failure> {
+    let locale = store.locale();
     blocking(move || store.tally().forget(session.as_deref()))
         .await
         .map_err(|e| {
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                format!("統計を消せません（{e}）"),
+                format!(
+                    "{} ({e})",
+                    locale.text("統計を消せません", "Couldn’t delete statistics")
+                ),
             )
         })
 }
 
 /// 専用のプロファイルを消して、Chrome を始め直す
 async fn reset_chrome(store: Arc<Store>, (): ()) -> Result<(), Failure> {
+    let locale = store.locale();
     blocking(move || store.reset_chrome()).await.map_err(|e| {
         (
             StatusCode::INTERNAL_SERVER_ERROR,
-            format!("Chrome のデータを消せません（{e}）。少し待ってから、もう一度押してください"),
+            format!(
+                "{} ({e})",
+                locale.text(
+                    "Chrome のデータを消せません。少し待ってから、もう一度押してください",
+                    "Couldn’t reset Chrome. Wait a moment and try again."
+                )
+            ),
         )
     })
 }
@@ -368,12 +387,24 @@ async fn fonts(store: Arc<Store>, (): ()) -> Result<Vec<fonts::FontEntry>, Failu
 async fn download_font(store: Arc<Store>, family: String) -> Result<(), Failure> {
     let font = fonts::find(&family).ok_or((StatusCode::NOT_FOUND, String::new()))?;
     store.fonts().download(font).await.map_err(|e| match e {
-        fonts::DownloadError::Busy => (StatusCode::CONFLICT, "ダウンロード中です".to_owned()),
+        fonts::DownloadError::Busy => (
+            StatusCode::CONFLICT,
+            store
+                .locale()
+                .text("ダウンロード中です", "A download is already in progress.")
+                .to_owned(),
+        ),
         fonts::DownloadError::Failed(e) => {
             tracing::warn!("font download failed: {e:#}");
             (
                 StatusCode::BAD_GATEWAY,
-                "フォントをダウンロードできませんでした。時間をおいて試してください".to_owned(),
+                store
+                    .locale()
+                    .text(
+                        "フォントをダウンロードできませんでした。時間をおいて試してください",
+                        "Couldn’t download the font. Try again later.",
+                    )
+                    .to_owned(),
             )
         }
     })
@@ -758,6 +789,85 @@ mod tests {
         addr
     }
 
+    /// マイクや外部サービスを起動せず、配布用の画面・本物の設定移行・RPC・WebSocket を通す。
+    #[tokio::test]
+    #[ignore = "requires a built frontend and Chrome (mise run studio-smoke)"]
+    async fn studio_browser() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path();
+        let old = json!({
+            "format": 4, "micLanguage": "en", "translateTo": ["ja"],
+            "engines": crate::settings::Engines::CHROME,
+            "notesSeen": "0.14.3", "onboardingClosed": true,
+            "words": [{"id": "w03", "names": {"en": "Alley", "ja": "路地"}}]
+        });
+        std::fs::write(data.join("settings.json"), old.to_string()).unwrap();
+        let store = Store::open(data.to_owned());
+        assert!(data.join("settings.json.migrated").exists());
+        assert_eq!(store.saved().ui_language, crate::locale::UiLanguage::System);
+        assert!(store.storage_notices().is_none());
+        drop(store);
+        // 移行直後の控えだけで、更新の案内と辞書も含め復元できることを画面で確かめる。
+        std::fs::write(data.join(crate::db::FILE), "damaged fixture").unwrap();
+        let store = Store::open(data.to_owned());
+        assert_eq!(
+            store.storage_notices(),
+            Some(vec![crate::types::StorageNotice::Restored])
+        );
+        // マイクと Web Speech API はテストページが代行する。翻訳の往復と辞書の適用は本物を使う。
+        let mut glossary = crate::types::Glossary {
+            client_version: 1,
+            languages: vec!["ja".into(), "en".into(), "ko".into()],
+            entities: Default::default(),
+        };
+        glossary.entities = serde_json::from_value(json!({
+            "hero:2":{"kind":"hero","className":"seven","names":{"en":"Seven","ja":"セブン"}},
+            "hero:50":{"kind":"hero","className":"pocket","names":{"en":"Pocket","ja":"ポケット","ko":"포켓"}}
+        }))
+        .unwrap();
+        crate::vocabulary::apply(&mut glossary, &store.settings().words, &[]);
+        store.set_glossary(crate::assets::Loaded {
+            glossary: Arc::new(glossary),
+            requested: Vec::new(),
+            root: data.to_owned(),
+            aliases: Default::default(),
+        });
+        let captions = store.clone();
+        let pipeline = tokio::spawn(async move {
+            let mut settings = captions.watch_settings();
+            if settings.wait_for(|s| s.transcription_enabled).await.is_ok() {
+                let engine = crate::chrome::run(captions, crate::access::Accesses::default(), None);
+                tokio::select! {
+                    done = engine => done.unwrap(),
+                    _ = settings.wait_for(|s| !s.transcription_enabled) => {}
+                }
+            }
+        });
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(serve(listener, store));
+        let status = tokio::process::Command::new("node")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../frontend"))
+            .arg("scripts/studio-smoke.mjs")
+            .arg(format!("http://{addr}"))
+            .kill_on_drop(true)
+            .status()
+            .await
+            .unwrap();
+        server.abort();
+        assert!(status.success());
+        tokio::time::timeout(std::time::Duration::from_secs(2), pipeline)
+            .await
+            .expect("stopping captions should end the pipeline")
+            .unwrap();
+        let saved = crate::settings::load(data, || false).unwrap();
+        assert_eq!(saved.words[0].names["ja"], "路地");
+        assert_eq!(saved.ui_language, crate::locale::UiLanguage::En);
+        assert_eq!(saved.mic_language, "en");
+        assert_eq!(saved.translate_to, ["ja"]);
+        assert!(!saved.transcription_enabled);
+    }
+
     #[tokio::test]
     async fn each_window_gets_as_many_stats_sessions_as_it_asks_for() {
         let dir = tempfile::tempdir().unwrap().keep();
@@ -1042,7 +1152,11 @@ mod tests {
         let response = post_reset(&addr).await;
         assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
         let message = response.text().await.unwrap();
-        assert!(message.contains("Chrome のデータを消せません"), "{message}");
+        assert!(
+            message.contains("Chrome のデータを消せません")
+                || message.contains("Couldn’t reset Chrome"),
+            "{message}"
+        );
     }
 
     #[tokio::test]

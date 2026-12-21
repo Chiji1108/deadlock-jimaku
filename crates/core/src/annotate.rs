@@ -3,17 +3,20 @@
 //! 1 文 1ms ほどなので、文を受け取った場所で同期で呼び、文とトークンを同時に発話へ載せる。
 //! 何を付けるかは `Plan` の `Phase` で決まる。
 //! 翻訳は Chrome のページがするので、用語を英語の名前に置き換えた文（`Translatable`）も作る。
-//! 形態素解析の辞書は日本語だけなので、ほかの言語の文はそのまま返す
+//! 日本語は形態素と読み、それ以外は単語の境界で、話す言語の名前を探す。
 
 use std::sync::Arc;
 
 use tokio::sync::watch;
 
 use crate::assets::Loaded;
+use crate::decide::Proposal;
 use crate::people::{self, FirstPerson};
 use crate::reading::{Furigana, Morpheme, annotate};
-use crate::settings::{Phase, Settings};
+use crate::settings::{EmphasisSource, Phase, Settings};
 use crate::store::Store;
+use crate::terms::rules::{Assessment, TermRules};
+use crate::terms::words::{self, Words};
 use crate::terms::{Found, Term, Terms, ruby};
 use crate::types::{
     Entity, Glossary, LiveState, LiveStatus, RubySegment as Part, TermName, Token, Translatable,
@@ -25,7 +28,68 @@ pub struct Annotator {
     furigana: Option<&'static Furigana>,
     /// デッドロックモードのときだけ。辞書はあとから届いたり、読みが増えて作り直されたりする
     glossary: Option<watch::Receiver<Option<Loaded>>>,
-    terms: Terms,
+    language: String,
+    dictionary: Option<(Loaded, Dictionary)>,
+}
+
+pub(crate) struct Annotation {
+    pub tokens: Vec<Token>,
+    pub translate: Translatable,
+    pub review: Option<Review>,
+}
+
+/// 同じ文の途中で辞書が更新されても、言葉の位置・参照先・判定が食い違わないようにする。
+pub(crate) struct Review {
+    pub loaded: Loaded,
+    pub proposals: Vec<Proposal>,
+}
+
+pub(crate) enum Dictionary {
+    Japanese(Terms),
+    Other(Words),
+}
+
+impl Dictionary {
+    pub fn new(glossary: &Glossary, language: &str, furigana: Option<&Furigana>) -> Self {
+        if language == "ja" {
+            Self::Japanese(Terms::new(table_of(glossary, furigana)))
+        } else {
+            Self::Other(Words::new(glossary, language))
+        }
+    }
+
+    pub fn review(
+        &self,
+        language: &str,
+        text: &str,
+        morphemes: &[Morpheme],
+        context: &[String],
+        rules: &TermRules,
+    ) -> Vec<(Found<'_>, Assessment)> {
+        match self {
+            Self::Japanese(terms) => terms
+                .find(text, morphemes)
+                .into_iter()
+                .map(|hit| {
+                    let decision = rules.assess(language, text, &hit);
+                    (hit, decision)
+                })
+                .collect(),
+            Self::Other(words) => {
+                let hits = words.candidates(text);
+                let decisions =
+                    crate::terms::evidence::weigh(words, language, text, context, rules, &hits);
+                hits.into_iter().zip(decisions).collect()
+            }
+        }
+    }
+
+    pub fn prepare(&self, text: &str, settings: &Settings) -> String {
+        match self {
+            Self::Other(words) if settings.mic_language == "en" => words.correct(text, settings),
+            _ => text.to_owned(),
+        }
+    }
 }
 
 impl Annotator {
@@ -51,42 +115,99 @@ impl Annotator {
             store,
             furigana,
             glossary,
-            terms: Terms::new(Vec::new()),
+            language: settings.mic_language.clone(),
+            dictionary: None,
         }
     }
 
-    /// 確定した文の数字と句読点を整える（`tidy.rs`。日本語だけ。辞書がなければそのまま）
-    pub fn tidy(&self, text: &str) -> String {
-        match self.furigana {
-            Some(furigana) => crate::tidy::tidy(furigana, text),
-            None => text.to_owned(),
-        }
-    }
-
-    /// `phase` のとおりに読みと用語を付けた文と、翻訳に渡す文
-    pub fn annotate(&mut self, text: &str, phase: &Phase) -> (Vec<Token>, Translatable) {
+    fn refresh_dictionary(&mut self) {
         if let Some(glossary) = self
             .glossary
             .as_mut()
             .filter(|g| g.has_changed().unwrap_or(false))
         {
             let table = glossary.borrow_and_update();
-            let table = table.as_ref().map(|l| table_of(&l.glossary, self.furigana));
-            self.terms = Terms::new(table.unwrap_or_default());
+            self.dictionary = table.as_ref().map(|loaded| {
+                (
+                    loaded.clone(),
+                    Dictionary::new(&loaded.glossary, &self.language, self.furigana),
+                )
+            });
         }
+    }
+
+    /// 英語の聞き違いは途中の表示・用語・翻訳でも同じ表記にする。
+    /// 日本語の数字と句読点は、文が確定するまで整えない。
+    pub fn prepare(&mut self, text: String, is_final: bool) -> String {
+        if self.language == "en" {
+            self.refresh_dictionary();
+            if let Some((_, dictionary)) = &self.dictionary {
+                return dictionary.prepare(&text, &self.store.settings());
+            }
+        }
+        if is_final && let Some(furigana) = self.furigana {
+            return crate::tidy::tidy(furigana, &text);
+        }
+        text
+    }
+
+    /// `phase` のとおりに読みと用語を付けた文と、翻訳に渡す文
+    pub fn annotate(&mut self, text: &str, phase: &Phase) -> (Vec<Token>, Translatable) {
+        let annotation = self.annotate_with_context(text, phase, &[]);
+        (annotation.tokens, annotation.translate)
+    }
+
+    pub(crate) fn annotate_with_context(
+        &mut self,
+        text: &str,
+        phase: &Phase,
+        context: &[String],
+    ) -> Annotation {
+        self.refresh_dictionary();
         let with_terms = phase.local_terms();
         // ふりがなを LLM や判定モデルに直させるときも、まず辞書の読みを付ける（直らなかった語と、聞けなかった文に残る）
         let with_ruby = phase.ruby.is_some();
         let furigana = self.furigana.filter(|_| with_ruby || with_terms);
-        let terms = with_terms.then_some(&self.terms);
-        let (tokens, translate) = annotated(furigana, terms, with_ruby, text);
-        // 用語を強調するなら、自分を指す言葉（一人称）にもアイコンを付ける。翻訳に渡す文は変えない
-        let me = people::first_person(&self.store.settings().people);
-        let tokens = match (self.furigana.filter(|_| with_terms), me) {
-            (Some(furigana), Some(me)) => mark_first_person(furigana, text, tokens, &me),
-            _ => tokens,
+        let settings = self.store.settings();
+        let rules = &settings.term_rules;
+        let mut review = None;
+        let (tokens, translate) = match self.dictionary.as_ref().filter(|_| with_terms) {
+            Some((loaded, dictionary)) => {
+                let morphemes = furigana.map(|f| f.morphemes(text)).unwrap_or_default();
+                let assessed = dictionary.review(&self.language, text, &morphemes, context, rules);
+                if matches!(
+                    phase.emphasis,
+                    Some(EmphasisSource::Decisions | EmphasisSource::Chrome | EmphasisSource::Llm)
+                ) {
+                    review = Some(Review {
+                        loaded: loaded.clone(),
+                        proposals: assessed
+                            .iter()
+                            .map(|(hit, decision)| Proposal::occurrence(text, hit, decision))
+                            .collect(),
+                    });
+                }
+                let found = assessed
+                    .into_iter()
+                    .filter_map(|(hit, decision)| decision.include.then_some(hit))
+                    .collect::<Vec<_>>();
+                from_matches(text, &morphemes, &found, with_ruby)
+            }
+            None => annotated(furigana, None, with_ruby, text),
         };
-        (tokens, translate)
+        // 用語を強調するなら、自分を指す言葉（一人称）にもアイコンを付ける。翻訳に渡す文は変えない
+        let tokens = match with_terms
+            .then(|| people::first_person(&settings.people))
+            .flatten()
+        {
+            Some(me) => mark_first_person(&self.language, text, tokens, &me),
+            None => tokens,
+        };
+        Annotation {
+            tokens,
+            translate,
+            review,
+        }
     }
 }
 
@@ -104,8 +225,17 @@ fn annotated(
 ) -> (Vec<Token>, Translatable) {
     let morphemes = furigana.map(|f| f.morphemes(text)).unwrap_or_default();
     let found = terms.map(|t| t.find(text, &morphemes)).unwrap_or_default();
+    from_matches(text, &morphemes, &found, with_ruby)
+}
+
+fn from_matches(
+    text: &str,
+    morphemes: &[Morpheme],
+    found: &[Found],
+    with_ruby: bool,
+) -> (Vec<Token>, Translatable) {
     let translate = Translatable {
-        text: with_english_names(text, &found),
+        text: with_english_names(text, found),
         terms: found
             .iter()
             .map(|f| TermName {
@@ -114,7 +244,7 @@ fn annotated(
             })
             .collect(),
     };
-    let spoken = source_tokens(text, &morphemes, &found, with_ruby);
+    let spoken = source_tokens(text, morphemes, found, with_ruby);
     (spoken, translate)
 }
 
@@ -122,14 +252,24 @@ fn annotated(
 /// 翻訳に渡す文を作ったあとに呼ぶので、翻訳では名前に置き換わらない（"I" のまま）。
 /// 言葉の区切りで見るので、「私立」「下僕」「そのうち」には当たらない。意味は見ない（「私」「俺」は、ほぼ必ず自分を指す）
 pub fn mark_first_person(
-    furigana: &Furigana,
+    language: &str,
     text: &str,
     tokens: Vec<Token>,
     me: &FirstPerson,
 ) -> Vec<Token> {
-    let morphemes = furigana.morphemes(text);
-    let is_word = |m: &&Morpheme| me.words.iter().any(|word| *word == text[m.start..m.end]);
-    let words: Vec<&Morpheme> = morphemes.iter().filter(is_word).collect();
+    let words = if language == "ja" {
+        let Some(furigana) = Furigana::shared() else {
+            return tokens;
+        };
+        furigana
+            .morphemes(text)
+            .into_iter()
+            .filter(|m| me.words.iter().any(|word| *word == text[m.start..m.end]))
+            .map(|m| m.start..m.end)
+            .collect()
+    } else {
+        words::pronouns(text, &me.words)
+    };
     if words.is_empty() {
         return tokens;
     }
@@ -152,7 +292,7 @@ pub fn mark_first_person(
             marked.push(Token::Text { text: part, ruby });
             continue;
         }
-        let inside: Vec<&&Morpheme> = (words.iter())
+        let inside: Vec<_> = (words.iter())
             .filter(|m| start <= m.start && m.end <= end)
             .collect();
         // ふりがなの付いた所は、まるごと一人称のときだけ（「私」に「わたし」）
@@ -213,7 +353,7 @@ fn source_tokens(
         tokens.push(Token::Entity {
             reference: f.term.reference.clone(),
             spoken: Some(spoken.to_owned()),
-            ruby: ruby(f.term, spoken).filter(|_| with_ruby),
+            ruby: with_ruby.then(|| ruby(f.term, spoken)).flatten(),
         });
         pos = f.end;
     }
@@ -395,7 +535,7 @@ mod tests {
         let marked = |text: &str, with_ruby: bool| {
             let (tokens, translate) = annotated(Some(furigana), None, with_ruby, text);
             assert_eq!(translate.text, text);
-            mark_first_person(furigana, text, tokens, &me)
+            mark_first_person("ja", text, tokens, &me)
         };
         let words = |tokens: &[Token]| -> Vec<String> {
             let entity = |token: &Token| match token {
@@ -582,6 +722,125 @@ mod tests {
             Token::Entity { ruby, .. } => ruby.is_none(),
         }));
         assert!(matches!(tokens[0], Token::Entity { .. }));
+    }
+
+    #[tokio::test]
+    async fn english_uses_the_spoken_name_without_a_japanese_dictionary() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut settings = Settings {
+            mic_language: "en".into(),
+            translate_to: vec!["fr".into()],
+            ..Settings::default()
+        };
+        settings.people.push(crate::people::Person {
+            id: "a1".into(),
+            me: true,
+            names: [("en".into(), "Nora".into())].into(),
+            aliases: vec!["Nori".into()],
+            first_person: vec!["I".into()],
+            icon: None,
+        });
+        let mut glossary = magazine(None);
+        glossary.languages = vec!["en".into()];
+        for e in glossary.entities.values_mut() {
+            e.names.remove("ja");
+        }
+        let template = glossary.entities["item:1548066885"].clone();
+        for (key, name, kind) in [
+            ("hero:13", "Haze", EntityKind::Hero),
+            ("ability:731943444", "Bullet Dance", EntityKind::Ability),
+            ("hero:15", "Bebop", EntityKind::Hero),
+            ("hero:20", "Ivy", EntityKind::Hero),
+            ("term:664285540", "Parry", EntityKind::Term),
+            ("hero:18", "Mo & Krill", EntityKind::Hero),
+        ] {
+            glossary.entities.insert(
+                key.into(),
+                Entity {
+                    kind,
+                    names: [("en".into(), name.into())].into(),
+                    ..template.clone()
+                },
+            );
+        }
+        crate::people::apply(&mut glossary, &settings.people);
+        crate::vocabulary::apply(&mut glossary, &[], &["term:deny".into()]);
+        let store = Store::new(Ok(settings.clone()), dir.path().to_owned());
+        let mut annotator = Annotator::new(store.clone(), &settings).await;
+        assert!(annotator.furigana.is_none());
+        store.set_glossary(Loaded {
+            glossary: Arc::new(glossary),
+            requested: Vec::new(),
+            root: std::path::PathBuf::new(),
+            aliases: Default::default(),
+        });
+        for is_final in [false, true] {
+            let corrected = annotator.prepare("Beboop just hooked Ivy".to_owned(), is_final);
+            assert_eq!(corrected, "Bebop just hooked Ivy");
+            let (_, translated) = annotator.annotate(&corrected, &settings.plan().partial);
+            assert_eq!(translated.terms.len(), 2);
+        }
+        let text = "I deny nori’s EXTENDED Magazine. Gank!";
+        let plan = settings.plan();
+        for phase in [plan.partial, plan.finals] {
+            let (tokens, translate) = annotator.annotate(text, &phase);
+            assert_eq!(translate.text, "I deny Nora’s Extended Magazine. Gank!");
+            assert_eq!(
+                translate
+                    .terms
+                    .iter()
+                    .map(|term| term.reference.as_str())
+                    .collect::<Vec<_>>(),
+                ["person:a1", "item:1548066885", "term:gank"]
+            );
+            assert_eq!(crate::markup::plain(&tokens), text);
+            assert!(matches!(&tokens[0], Token::Entity { spoken: Some(word), .. } if word == "I"));
+        }
+        // 公開した Qwen の認識結果をそのまま使い、翻訳前の用語の順番まで確かめる。
+        #[derive(serde::Deserialize)]
+        struct Snapshot {
+            lines: Vec<Sample>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Sample {
+            text: String,
+            source: String,
+        }
+        let snapshot: Snapshot = serde_json::from_str(include_str!(
+            "../../../experiments/results/english-015.json"
+        ))
+        .unwrap();
+        assert_eq!(snapshot.lines.len(), 5);
+        for sample in snapshot.lines {
+            let expected = sample
+                .source
+                .split('[')
+                .skip(1)
+                .map(|part| part.split_once(']').unwrap().0)
+                .collect::<Vec<_>>();
+            for (is_final, phase) in [
+                (false, settings.plan().partial),
+                (true, settings.plan().finals),
+            ] {
+                let heard = annotator.prepare(sample.text.clone(), is_final);
+                let (tokens, translate) = annotator.annotate(&heard, &phase);
+                assert_eq!(crate::markup::plain(&tokens), sample.text);
+                assert_eq!(
+                    translate
+                        .terms
+                        .iter()
+                        .map(|t| t.reference.as_str())
+                        .collect::<Vec<_>>(),
+                    expected,
+                    "{}",
+                    sample.text
+                );
+            }
+        }
+        settings.deadlock_mode = false;
+        let (_, translate) = annotator.annotate(text, &settings.plan().finals);
+        assert_eq!(translate.text, text);
+        assert!(translate.terms.is_empty());
     }
 
     #[tokio::test]

@@ -11,6 +11,9 @@
 //!
 //! 訳文は先に書かせて（`schema`）、書きかけのうちから字幕に出す（`draft`）。
 
+mod constraints;
+pub(crate) use constraints::Constraints;
+
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -103,10 +106,23 @@ impl Enricher {
         text: &str,
         context: &[String],
         glossary: Option<&Glossary>,
+        on_draft: impl FnMut(Translations),
+    ) -> anyhow::Result<Option<(Vec<Span>, Translations)>> {
+        self.complete(text, context, glossary, Constraints::Free, on_draft)
+            .await
+    }
+
+    pub(crate) async fn complete(
+        &self,
+        text: &str,
+        context: &[String],
+        glossary: Option<&Glossary>,
+        constraints: Constraints<'_>,
         mut on_draft: impl FnMut(Translations),
     ) -> anyhow::Result<Option<(Vec<Span>, Translations)>> {
         let glossary = glossary.filter(|_| self.deadlock_mode);
-        let Some(question) = self.question(text, context, glossary) else {
+        let Some(question) = self.constrained_question(text, context, glossary, &constraints)
+        else {
             return Ok(None);
         };
         let mut last = Translations::new();
@@ -138,7 +154,8 @@ impl Enricher {
             on_text,
         )
         .await?;
-        self.read(text, glossary, answer).map(Some)
+        self.read_answer(text, glossary, answer, &constraints)
+            .map(Some)
     }
 
     /// 用語と翻訳の問い合わせ。辞書も翻訳先もなければ聞くことがない。
@@ -150,13 +167,28 @@ impl Enricher {
         glossary: Option<&Glossary>,
     ) -> Option<Question> {
         let glossary = glossary.filter(|_| self.deadlock_mode);
-        if glossary.is_none() && self.targets.is_empty() {
+        self.constrained_question(text, context, glossary, &Constraints::Free)
+    }
+
+    fn constrained_question(
+        &self,
+        text: &str,
+        context: &[String],
+        glossary: Option<&Glossary>,
+        constraints: &Constraints<'_>,
+    ) -> Option<Question> {
+        let dictionary = matches!(constraints, Constraints::Dictionary(_));
+        if self.targets.is_empty() && (glossary.is_none() || dictionary) {
             return None;
+        }
+        let mut user = json!({ "context": context, "transcript": text });
+        if let Some(parts) = constraints.input(text) {
+            user["fixed"] = Value::Array(parts);
         }
         Some(Question {
             system: self.system(glossary),
-            user: json!({ "context": context, "transcript": text }).to_string(),
-            schema: self.schema(),
+            user: user.to_string(),
+            schema: self.schema(!dictionary),
         })
     }
 
@@ -167,19 +199,45 @@ impl Enricher {
         glossary: Option<&Glossary>,
         answer: Value,
     ) -> anyhow::Result<(Vec<Span>, Translations)> {
+        self.read_answer(text, glossary, answer, &Constraints::Free)
+    }
+
+    fn read_answer(
+        &self,
+        text: &str,
+        glossary: Option<&Glossary>,
+        answer: Value,
+        constraints: &Constraints<'_>,
+    ) -> anyhow::Result<(Vec<Span>, Translations)> {
         let glossary = glossary.filter(|_| self.deadlock_mode);
         let analysis: Analysis = serde_json::from_value(answer)?;
-        let spans = if self.deadlock_mode {
-            analysis.spans(text, glossary)
-        } else {
-            vec![Span::Text(text.to_owned())]
+        let spans = match constraints {
+            Constraints::Dictionary(local) => local.to_vec(),
+            _ if self.deadlock_mode => constraints.apply(text, analysis.spans(text, glossary)),
+            _ => vec![Span::Text(text.to_owned())],
         };
-        Ok((spans, analysis.translations(&self.targets, glossary)))
+        let translations = analysis.translations(&self.targets, &spans);
+        Ok((spans, translations))
     }
 
     fn system(&self, glossary: Option<&Glossary>) -> Arc<str> {
         // 同じ版でも、言語を足して作り直した辞書は名前が違う
-        let version = glossary.map(|g| (g.client_version, g.languages.clone()));
+        let version = glossary.map(|g| GlossaryKey {
+            version: g.client_version,
+            languages: g.languages.clone(),
+            personal: g
+                .entities
+                .iter()
+                .filter(|(_, e)| matches!(e.kind, EntityKind::Person | EntityKind::Term))
+                .map(|(id, e)| {
+                    (
+                        id.clone(),
+                        e.names.get(&self.source_lang).cloned(),
+                        e.names.get("en").cloned(),
+                    )
+                })
+                .collect(),
+        });
         let mut cached = self.system.lock().unwrap();
         match &*cached {
             Some((v, system)) if *v == version => system.clone(),
@@ -196,7 +254,7 @@ impl Enricher {
         }
     }
 
-    fn schema(&self) -> Value {
+    fn schema(&self, classify: bool) -> Value {
         let segments = json!({
             "type": "array",
             "items": {
@@ -234,7 +292,7 @@ impl Enricher {
                 "properties": translations,
             }),
         );
-        if self.deadlock_mode {
+        if self.deadlock_mode && classify {
             required.push("segments");
             properties.insert("segments".into(), segments);
         }
@@ -254,8 +312,13 @@ pub struct Question {
     pub schema: Value,
 }
 
-/// どの辞書から作った system か（版と、名前のある言語）
-type GlossaryKey = (u32, Vec<LangCode>);
+/// ゲームの版や言語が同じでも、人名・カスタム用語・標準用語のオンオフは変わる。
+#[derive(PartialEq)]
+struct GlossaryKey {
+    version: u32,
+    languages: Vec<LangCode>,
+    personal: Vec<(String, Option<String>, Option<String>)>,
+}
 
 /// LLM の答え
 #[derive(Debug, Deserialize)]
@@ -306,16 +369,13 @@ impl Analysis {
 
     /// 頼んでいない言語は捨て、訳文の `⟦参照⟧` をエンティティに戻す。
     /// 戻すのは原文の区切りで見つけた用語だけ（原文にない用語を訳文にだけ出さない）
-    fn translations(
-        self,
-        targets: &[LangCode],
-        glossary: Option<&Glossary>,
-    ) -> BTreeMap<LangCode, Vec<Token>> {
-        let terms: Vec<&str> = self
-            .segments
+    fn translations(self, targets: &[LangCode], spans: &[Span]) -> BTreeMap<LangCode, Vec<Token>> {
+        let terms: Vec<&str> = spans
             .iter()
-            .filter_map(|s| s.reference.as_deref())
-            .filter(|r| known(glossary, r))
+            .filter_map(|s| match s {
+                Span::Entity { reference, .. } => Some(reference.as_str()),
+                Span::Text(_) => None,
+            })
             .collect();
         self.translations
             .iter()
@@ -545,6 +605,10 @@ fn system_prompt(source_lang: &str, glossary: Option<&Glossary>) -> String {
          The only exception is the English possessive 's, which reads naturally: \"⟦hero:13⟧'s ⟦ability:1⟧\".\n\
          4. Keep common gamer words natural (ult, farm, push, gank).\n\
          \n\
+         5. When \"fixed\" is present, it partitions this transcript in order. Each explicit \"ref\" is binding for that occurrence \
+         in both the source and translations. A null ref means ordinary text to translate normally. Only segments without a ref field \
+         are open to interpretation. If only translations are requested, use exactly the supplied segments.\n\
+         \n\
          Glossary (id | kind | name | English name | owner of an ability):\n{}\n",
         lines.join("\n")
     )
@@ -639,7 +703,7 @@ mod tests {
 
     #[test]
     fn schema_asks_for_the_translation_first() {
-        let schema = enricher(&["en"]).schema();
+        let schema = enricher(&["en"]).schema(true);
         let keys: Vec<&String> = schema["properties"].as_object().unwrap().keys().collect();
         assert_eq!(keys, ["translations", "segments"]);
     }
@@ -703,7 +767,8 @@ mod tests {
             &[("ヘイズ", Some("hero:13")), ("勝ち", None)],
             &[("en", "⟦hero:13⟧ wins⟦ability:8⟧"), ("ru", "ignored")],
         );
-        let t = a.translations(&["en".into()], Some(&glossary()));
+        let spans = a.spans("ヘイズ勝ち", Some(&glossary()));
+        let t = a.translations(&["en".into()], &spans);
         assert_eq!(t.len(), 1);
         // 原文で見つけていない用語（ability:8）は訳文にも出さない
         assert_eq!(t["en"], [ent("hero:13"), text(" wins")]);
@@ -749,26 +814,112 @@ mod tests {
     }
 
     #[test]
+    fn editing_a_person_or_custom_term_refreshes_the_prompt() {
+        let e = enricher(&["en"]);
+        let mut g = glossary();
+        let mut entry = g.entities["hero:13"].clone();
+        entry.kind = EntityKind::Term;
+        let _ = e.system(Some(&g));
+        g.entities.insert("term:w1".into(), entry);
+        assert!(e.system(Some(&g)).contains("term:w1 | term | ヘイズ"));
+        g.entities
+            .get_mut("term:w1")
+            .unwrap()
+            .names
+            .insert("ja".into(), "新しい呼び方".into());
+        assert!(e.system(Some(&g)).contains("新しい呼び方"));
+        g.entities.remove("term:w1");
+        assert!(!e.system(Some(&g)).contains("term:w1"));
+    }
+
+    #[test]
+    fn combined_translation_respects_fixed_occurrences_and_keeps_the_rest() {
+        let e = enricher(&["en"]);
+        let g = glossary();
+        let transcript = "ヘイズ、ヘイズのウルト。";
+        let fixed = Constraints::Fixed(vec![(0..9, None), (12..21, Some("hero:13"))]);
+        let q = e
+            .constrained_question(transcript, &[], Some(&g), &fixed)
+            .unwrap();
+        let input: Value = serde_json::from_str(&q.user).unwrap();
+        assert_eq!(
+            input["fixed"],
+            json!([
+                {"text":"ヘイズ","ref":null}, {"text":"、"}, {"text":"ヘイズ","ref":"hero:13"},{"text":"のウルト。"}
+            ])
+        );
+        // 最初の指定には逆らい、2 箇所目を周りとまとめた答えでも原文を復元する。
+        let answer = json!({
+            "segments":[{"text":"ヘイズ","ref":"hero:13"},{"text":"、ヘイズの","ref":"item:1"},{"text":"ウルト","ref":"ability:8"},{"text":"。","ref":null}],
+            "translations":{"en":"Haze, ⟦hero:13⟧'s ⟦ability:8⟧."}
+        });
+        let (source, translations) = e.read_answer(transcript, Some(&g), answer, &fixed).unwrap();
+        assert_eq!(
+            source,
+            [
+                Span::Text("ヘイズ、".into()),
+                entity("hero:13", "ヘイズ"),
+                Span::Text("の".into()),
+                entity("ability:8", "ウルト"),
+                Span::Text("。".into()),
+            ]
+        );
+        assert_eq!(
+            translations["en"],
+            [
+                text("Haze, "),
+                ent("hero:13"),
+                text("'s "),
+                ent("ability:8"),
+                text(".")
+            ]
+        );
+    }
+
+    #[test]
+    fn local_scope_only_requests_translation_and_never_retags_the_source() {
+        let e = enricher(&["en"]);
+        let local = [entity("hero:13", "ヘイズ"), Span::Text("が勝った".into())];
+        let fixed = Constraints::Dictionary(&local);
+        let transcript = "ヘイズが勝った";
+        let g = glossary();
+        let q = e
+            .constrained_question(transcript, &[], Some(&g), &fixed)
+            .unwrap();
+        assert_eq!(q.schema["required"], json!(["translations"]));
+        assert!(q.schema["properties"].get("segments").is_none());
+        let answer = json!({"translations":{"en":"⟦hero:13⟧ won"}});
+        let (source, translations) = e.read_answer(transcript, Some(&g), answer, &fixed).unwrap();
+        assert_eq!(source, local);
+        assert_eq!(translations["en"], [ent("hero:13"), text(" won")]);
+        assert!(
+            enricher(&[])
+                .constrained_question(transcript, &[], Some(&g), &fixed)
+                .is_none()
+        );
+    }
+
+    #[test]
     fn targets_exclude_source_and_unknown_languages() {
         assert_eq!(enricher(&["en", "ja", "xx"]).targets, ["en"]);
     }
 
     #[test]
     fn schema_asks_translations_only_with_targets() {
-        let schema = enricher(&["en"]).schema();
+        let schema = enricher(&["en"]).schema(true);
         assert_eq!(schema["required"], json!(["translations", "segments"]));
         assert_eq!(
             schema["properties"]["translations"]["required"],
             json!(["en"])
         );
-        assert_eq!(enricher(&[]).schema()["required"], json!(["segments"]));
+        assert_eq!(enricher(&[]).schema(true)["required"], json!(["segments"]));
     }
 
     #[test]
     fn schema_asks_only_translations_when_the_mode_is_off() {
         let mut e = enricher(&["en"]);
         e.deadlock_mode = false;
-        assert_eq!(e.schema()["required"], json!(["translations"]));
+        assert_eq!(e.schema(true)["required"], json!(["translations"]));
     }
 
     #[tokio::test]

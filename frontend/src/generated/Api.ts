@@ -11,11 +11,14 @@ import type { Mic } from "./Mic";
 import type { Purchase } from "./Purchase";
 import type { RankSampleInput } from "./RankSampleInput";
 import type { RankState } from "./RankState";
+import type { ReviewedText } from "./ReviewedText";
 import type { ScreenStatus } from "./ScreenStatus";
 import type { ServerModel } from "./ServerModel";
 import type { SettingsPatch } from "./SettingsPatch";
 import type { SettingsView } from "./SettingsView";
 import type { StandardWord } from "./StandardWord";
+import type { TermLibrary } from "./TermLibrary";
+import type { TermTest } from "./TermTest";
 
 /** 画面が呼べる関数。名前ごとの、入力と出力の型 */
 export type Api = {
@@ -34,6 +37,8 @@ export type Api = {
   downloadFont: { input: string; output: null };
   glossary: { input: null; output: Glossary | null };
   standardWords: { input: null; output: Array<StandardWord> };
+  termLibrary: { input: string; output: TermLibrary };
+  checkTerms: { input: TermTest; output: Array<ReviewedText> };
   fetchPersonIcon: { input: IconSource; output: Fetched };
   exportPeople: { input: null; output: string };
   rankSample: { input: RankSampleInput; output: RankState };
@@ -62,6 +67,8 @@ export const CALLS = [
   "downloadFont",
   "glossary",
   "standardWords",
+  "termLibrary",
+  "checkTerms",
   "fetchPersonIcon",
   "exportPeople",
   "rankSample",

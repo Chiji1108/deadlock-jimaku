@@ -33,3 +33,10 @@ jobs:
       - run: pnpm --dir web build
       - run: pnpm --dir admin build
       - run: mise run check
+      - run: mise run account-smoke
+      - run: mise run studio-smoke
+      - run: node frontend/scripts/site-smoke.mjs
+      - run: node experiments/beta-capacity.mts 60 10
+      - run: python3 experiments/english_eval.py --verify
+      - run: python3 experiments/term_eval.py
+      - run: python3 experiments/decision_capacity.py

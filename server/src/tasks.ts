@@ -224,9 +224,12 @@ const TRANSCRIBERS = {
     path: "/api/v1/services/aigc/multimodal-generation/generation",
     body: ({ wav, language, hints }) => {
       let context = "";
+      let remaining = HINT_CHARS;
       for (const hint of hints) {
-        if (context.length + hint.length + 1 > HINT_CHARS) break;
-        context += `${hint}、`;
+        const piece = language === "ja" || language === "zh" ? `${hint}、` : context ? `, ${hint}` : hint;
+        remaining -= [...piece].length;
+        if (remaining < 0) break;
+        context += piece;
       }
       const audio = { type: "input_audio", input_audio: { data: `data:audio/wav;base64,${wav}` } };
       return {

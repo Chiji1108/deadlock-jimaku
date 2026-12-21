@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 人のアイコン。丸いアイコンそのものがボタンで、押すとメニューが開き、どこから持ってくるかを選ぶ
   // （画像のファイル、Twitch・YouTube のチャンネル、自分なら Steam）。URL は、選んでから入力欄を出す
   import CameraIcon from "@lucide/svelte/icons/camera";
@@ -63,8 +65,8 @@
         {...props}
         type="button"
         class="group relative size-16 shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-        aria-label="アイコンを変える"
-        title="アイコンを変える"
+        aria-label={copy.profiles.editIcon}
+        title={copy.profiles.editIcon}
         disabled={busy}
       >
         <span
@@ -94,25 +96,23 @@
           if (value) choose(() => onurl(value));
         }}
       >
-        <label class="text-sm font-medium" for="person-icon-url"
-          >Twitch か YouTube のチャンネルの URL</label
-        >
+        <label class="text-sm font-medium" for="person-icon-url">{copy.profiles.channelUrl}</label>
         <Input id="person-icon-url" placeholder="https://www.twitch.tv/…" bind:value={url} />
         <div class="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="sm" onclick={() => (asking = false)}
-            >戻る</Button
+            >{copy.profiles.back}</Button
           >
-          <Button type="submit" size="sm" disabled={!url.trim()}>アイコンを取る</Button>
+          <Button type="submit" size="sm" disabled={!url.trim()}>{copy.profiles.getIcon}</Button>
         </div>
       </form>
     {:else}
-      {@render item(ImageIcon, "画像のファイルを選ぶ", () => choose(() => input?.click()))}
-      {@render item(LinkIcon, "Twitch・YouTube のチャンネルから", () => (asking = true))}
+      {@render item(ImageIcon, copy.profiles.chooseImage, () => choose(() => input?.click()))}
+      {@render item(LinkIcon, copy.profiles.channel, () => (asking = true))}
       {#if onsteam}
-        {@render item(UserIcon, "Steam のアイコンを使う", () => choose(onsteam))}
+        {@render item(UserIcon, copy.profiles.steam, () => choose(onsteam))}
       {/if}
       {#if icon}
-        {@render item(TrashIcon, "アイコンを外す", () => choose(onremove))}
+        {@render item(TrashIcon, copy.profiles.removeIcon, () => choose(onremove))}
       {/if}
     {/if}
   </Popover.Content>

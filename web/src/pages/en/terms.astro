@@ -1,0 +1,36 @@
+---
+import Policy from "../../layouts/Policy.astro";
+import unidic from "../../../../notices/unidic.txt?raw";
+---
+
+<Policy title="Terms of use" description="Terms for using the Deadlock Jimaku desktop application and its free beta.">
+  <p>Please read these terms before using Deadlock Jimaku (the app). By using the app, you agree to these terms.</p>
+  <h2>Fees and services</h2>
+  <ul>
+    <li>The app is free.</li>
+    <li>The developer pays the API costs of Recommended mode during the free beta. A daily limit applies. The beta may change or end without notice.</li>
+    <li>GPT mode uses OpenAI for transcription and translation. If you choose individual engines under Caption mode, Grok uses xAI, Qwen models use Alibaba Cloud, OpenRouter models use OpenRouter and Jev uses TypeSafe AI. The owner of the API key pays the provider’s fees.</li>
+    <li>Chrome, Chrome+, Recommended and GPT use Google Chrome speech recognition for interim captions. Chrome mode also uses Chrome for final captions and translation. Chrome sends audio to Google. If Google changes or discontinues these services, Chrome speech recognition and Chrome mode may become unavailable.</li>
+    <li>The app displays estimated costs. Check each provider’s usage page for actual charges.</li>
+  </ul>
+  <h2>Prohibited uses</h2>
+  <ul>
+    <li>Using someone else’s API key without permission.</li>
+    <li>Overloading the server or accessing it without authorization.</li>
+    <li>Using the app in violation of applicable law or the terms of OpenAI or xAI.</li>
+  </ul>
+  <h2>Warranty and liability</h2>
+  <ul>
+    <li>The app is provided as is. The developer does not guarantee that the app will work or that captions and translations will be accurate.</li>
+    <li>To the extent permitted by law, the developer is not liable for damages arising from the use of the app.</li>
+    <li>This unofficial app is independent of Valve. Follow Valve’s terms when using Deadlock.</li>
+  </ul>
+  <h2>Software and dictionaries</h2>
+  <p>Furigana and Japanese dictionary matching use vibrato (Apache License 2.0) and the UniDic dictionary of contemporary spoken Japanese, a work of the National Institute for Japanese Language and Linguistics under the modified BSD license. The app includes a version of the dictionary compiled for vibrato.</p>
+  <details class="mt-4">
+    <summary class="cursor-pointer">UniDic license</summary>
+    <pre class="mt-2 overflow-x-auto text-xs whitespace-pre-wrap">{unidic}</pre>
+  </details>
+  <h2>Changes</h2>
+  <p>These terms may change. The date at the top of this page will reflect any updates.</p>
+</Policy>

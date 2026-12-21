@@ -74,9 +74,10 @@ test("太さは faces.css から読み、読めなければ reject", async () =>
   vi.unstubAllGlobals();
 });
 
+const css = (min: number, max: number) =>
+  `@font-face { font-family: "A"; font-weight: ${min} ${max}; font-display: swap; src: url("A"); }`;
+
 test("faces.css から太さを読む", () => {
-  const css = (min: number, max: number) =>
-    `@font-face { font-family: "A"; font-weight: ${min} ${max}; font-display: swap; src: url("A"); }`;
   expect(faceWeights([css(400, 400), css(700, 700)].join("\n"))).toEqual([400, 700]);
   expect(faceWeights(css(350, 350))).toEqual([350]);
   expect(faceWeights(css(250, 620))).toEqual([300, 400, 500, 600]);

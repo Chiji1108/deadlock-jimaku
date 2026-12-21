@@ -6,88 +6,66 @@
 
 use std::path::Path;
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, TransactionBehavior, params};
 use serde_json::{Map, Value};
 
 pub const FILE: &str = "data.db";
 
-/// 1 件ごとに行にする項目（設定の JSON では配列）。行の `id` は、中身の `id`
-const LISTS: [&str; 2] = ["people", "words"];
+mod legacy;
+pub(crate) mod snapshot;
+#[cfg(test)]
+mod tests;
 
-/// テーブルの形を変えたら上げて、`migrate` に足す
-const SCHEMA: i32 = 1;
+pub(crate) use legacy::{archive, move_stats};
+
+const LISTS: [&str; 2] = ["people", "words"];
+const SCHEMA: i32 = 2;
+pub(crate) type Document = Map<String, Value>;
 
 pub fn open(data_dir: &Path) -> anyhow::Result<Connection> {
     std::fs::create_dir_all(data_dir)?;
-    Ok(migrate(Connection::open(data_dir.join(FILE))?)?)
+    migrate(Connection::open(data_dir.join(FILE))?, Some(data_dir))
 }
 
-/// メモリの中だけのデータベース（ファイルを開けないときも、統計を数え続ける）
 pub fn in_memory() -> Connection {
-    migrate(Connection::open_in_memory().expect("in-memory sqlite")).expect("in-memory schema")
+    migrate(
+        Connection::open_in_memory().expect("in-memory sqlite"),
+        None,
+    )
+    .expect("in-memory schema")
 }
 
-fn migrate(conn: Connection) -> rusqlite::Result<Connection> {
+// 未来の版は開くだけでも記録方式やスキーマを変えない。ファイル破損とも区別する。
+fn version(conn: &Connection) -> anyhow::Result<i32> {
+    let v = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    anyhow::ensure!((0..=SCHEMA).contains(&v), "unsupported data.db version {v}");
+    Ok(v)
+}
+
+fn migrate(mut conn: Connection, dir: Option<&Path>) -> anyhow::Result<Connection> {
+    let v = version(&conn)?;
     conn.pragma_update(None, "journal_mode", "WAL")?;
-    // WAL なら、落ちても壊れない。書くたびにディスクを待たない
     conn.pragma_update(None, "synchronous", "NORMAL")?;
     conn.pragma_update(None, "foreign_keys", true)?;
-    let version: i32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version < 1 {
-        // 設定の表だけを先に作った開発中の版があるので、あるものは作らない
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS settings (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            ) STRICT;
-            CREATE TABLE IF NOT EXISTS people (
-                id TEXT PRIMARY KEY,
-                position INTEGER NOT NULL,
-                value TEXT NOT NULL
-            ) STRICT;
-            CREATE TABLE IF NOT EXISTS words (
-                id TEXT PRIMARY KEY,
-                position INTEGER NOT NULL,
-                value TEXT NOT NULL
-            ) STRICT;
-            -- 字幕を始めてから止めるまでの 1 回。id は乱数（PC の間で合わせても重ならない）
-            CREATE TABLE IF NOT EXISTS sessions (
-                id TEXT PRIMARY KEY,
-                started_at INTEGER NOT NULL,
-                ended_at INTEGER NOT NULL,
-                utterances INTEGER NOT NULL DEFAULT 0,
-                characters INTEGER NOT NULL DEFAULT 0,
-                words INTEGER NOT NULL DEFAULT 0
-            ) STRICT;
-            CREATE INDEX IF NOT EXISTS sessions_started_at ON sessions (started_at);
-            CREATE TABLE IF NOT EXISTS session_names (
-                session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
-                ref TEXT NOT NULL,
-                count INTEGER NOT NULL,
-                PRIMARY KEY (session_id, ref)
-            ) STRICT;
-            -- 確定した字幕ごとに 1 行。started_at は話し始めた時刻（epoch ms）
-            CREATE TABLE IF NOT EXISTS utterances (
-                session_id TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
-                started_at INTEGER NOT NULL,
-                lang TEXT NOT NULL,
-                characters INTEGER NOT NULL,
-                words INTEGER NOT NULL
-            ) STRICT;
-            CREATE INDEX IF NOT EXISTS utterances_session_id ON utterances (session_id, started_at);",
-        )?;
-    }
-    // 新しい版で作った DB を古い版で開いても、版の印は戻さない（戻すと、また新しい版で移し直して失敗する）
-    if version < SCHEMA {
-        conn.pragma_update(None, "user_version", SCHEMA)?;
+    if v < SCHEMA {
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let v = version(&tx)?;
+        if v == 0 {
+            // 開発版に設定の表だけある場合も引き継ぐ。
+            tx.execute_batch(include_str!("db/v1.sql"))?;
+        }
+        if v < 2 {
+            tx.execute_batch("CREATE TABLE legacy_imports (source TEXT PRIMARY KEY) STRICT;")?;
+            if v == 1
+                && let Some(dir) = dir
+            {
+                legacy::remember_v1(&tx, dir)?;
+            }
+        }
+        tx.pragma_update(None, "user_version", SCHEMA)?;
+        tx.commit()?;
     }
     Ok(conn)
-}
-
-/// 開けないのではなく、ファイルの中身が壊れている
-pub fn corrupt(e: &rusqlite::Error) -> bool {
-    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
-    matches!(e.sqlite_error_code(), Some(NotADatabase | DatabaseCorrupt))
 }
 
 /// 保存してある設定を、1 つの JSON にまとめたもの。まだ何も保存していなければ None。
@@ -101,9 +79,6 @@ pub fn read(conn: &Connection) -> rusqlite::Result<Option<Map<String, Value>>> {
         if let Ok(value) = serde_json::from_str(&value) {
             doc.insert(key, value);
         }
-    }
-    if doc.is_empty() {
-        return Ok(None);
     }
     for list in LISTS {
         let mut rows = conn.prepare(&format!("SELECT value FROM {list} ORDER BY position"))?;
@@ -119,122 +94,98 @@ pub fn read(conn: &Connection) -> rusqlite::Result<Option<Map<String, Value>>> {
             doc.insert(list.into(), items.into());
         }
     }
-    Ok(Some(doc))
+    Ok((!doc.is_empty()).then_some(doc))
 }
 
-/// 0.14 までの統計（`stats.db`）を移す。回の id は、連番から乱数に替える。全部移せなければ、何も移さない。
-/// 始めた時刻が同じ回がもうあれば移さない（移したあとでファイルの名前を変えられず、もう一度呼ばれても増えない）
-pub fn import_stats(conn: &mut Connection, old: &Path) -> rusqlite::Result<()> {
-    conn.execute("ATTACH DATABASE ?1 AS old", params![old.to_string_lossy()])?;
-    let imported = (|| {
-        let tx = conn.transaction()?;
-        tx.execute_batch(
-            "CREATE TEMP TABLE moved AS
-                SELECT id AS old_id, lower(hex(randomblob(16))) AS id FROM old.sessions
-                WHERE started_at NOT IN (SELECT started_at FROM main.sessions);
-            INSERT INTO sessions (id, started_at, ended_at, utterances, characters, words)
-                SELECT moved.id, started_at, ended_at, utterances, characters, words
-                FROM old.sessions s JOIN moved ON moved.old_id = s.id ORDER BY s.id;
-            INSERT INTO session_names (session_id, ref, count)
-                SELECT moved.id, ref, count FROM old.session_names n
-                JOIN moved ON moved.old_id = n.session_id;
-            INSERT INTO utterances (session_id, started_at, lang, characters, words)
-                SELECT moved.id, started_at, lang, characters, words FROM old.utterances u
-                JOIN moved ON moved.old_id = u.session_id ORDER BY u.rowid;
-            DROP TABLE moved;",
-        )?;
-        tx.commit()
-    })();
-    conn.execute("DETACH DATABASE old", [])?;
-    imported
+/// 初回の引き継ぎや明示的な置き換え。比較と変更を同じトランザクションで行う。
+pub fn write(conn: &mut Connection, doc: &Document) -> anyhow::Result<()> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let before = read(&tx)?.unwrap_or_default();
+    apply(&tx, &before, doc)?;
+    tx.commit()?;
+    Ok(())
 }
 
-/// 設定を `doc` の中身に置き換える。途中で失敗したら、前のまま
-pub fn write(conn: &mut Connection, doc: &Map<String, Value>) -> rusqlite::Result<()> {
-    let tx = conn.transaction()?;
-    tx.execute_batch("DELETE FROM settings; DELETE FROM people; DELETE FROM words;")?;
-    for (key, value) in doc {
-        match value {
-            Value::Array(items) if LISTS.contains(&key.as_str()) => {
-                let mut insert = tx.prepare(&format!(
-                    "INSERT OR REPLACE INTO {key} (id, position, value) VALUES (?1, ?2, ?3)"
-                ))?;
-                for (position, item) in items.iter().enumerate() {
-                    let id = item.get("id").and_then(Value::as_str).unwrap_or_default();
-                    insert.execute(params![id, position, item.to_string()])?;
-                }
+/// 通常の保存では、最後に保存できた設定との差だけを書き込む。
+/// 古い画面が知らない設定、読み込み時に取り除かれた項目、無関係な辞書の行には触れない。
+pub(crate) fn update(
+    conn: &mut Connection,
+    before: &Document,
+    after: &Document,
+) -> anyhow::Result<()> {
+    if before == after {
+        return Ok(());
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    apply(&tx, before, after)?;
+    tx.commit()?;
+    Ok(())
+}
+
+fn apply(tx: &Connection, before: &Document, after: &Document) -> anyhow::Result<()> {
+    for key in before.keys().filter(|key| !after.contains_key(*key)) {
+        if !LISTS.contains(&key.as_str()) || !before[key].is_array() {
+            tx.execute("DELETE FROM settings WHERE key = ?1", [key])?;
+        }
+    }
+    for (key, value) in after {
+        if before.get(key) == Some(value) {
+            continue;
+        }
+        if LISTS.contains(&key.as_str()) && value.is_array() {
+            if before.get(key).is_some_and(|old| !old.is_array()) {
+                tx.execute("DELETE FROM settings WHERE key = ?1", [key])?;
             }
-            _ => {
-                tx.execute(
-                    "INSERT INTO settings (key, value) VALUES (?1, ?2)",
-                    params![key, value.to_string()],
-                )?;
+            continue;
+        }
+        tx.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value
+             WHERE settings.value != excluded.value",
+            params![key, value.to_string()],
+        )?;
+    }
+    for table in LISTS {
+        if before.get(table) == after.get(table) {
+            continue;
+        }
+        let old = indexed(before.get(table))?;
+        let new = indexed(after.get(table))?;
+        let mut remove = tx.prepare_cached(&format!("DELETE FROM {table} WHERE id = ?1"))?;
+        for id in old.keys().filter(|id| !new.contains_key(**id)) {
+            remove.execute([id])?;
+        }
+        let mut save = tx.prepare_cached(&format!(
+            "INSERT INTO {table} (id, position, value) VALUES (?1, ?2, ?3)
+             ON CONFLICT(id) DO UPDATE SET position = excluded.position, value = excluded.value"
+        ))?;
+        for (id, entry) in new {
+            if old.get(id) != Some(&entry) {
+                save.execute(params![id, entry.0, entry.1.to_string()])?;
             }
         }
     }
-    tx.commit()
+    Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    fn doc(value: Value) -> Map<String, Value> {
-        serde_json::from_value(value).unwrap()
+fn indexed(
+    value: Option<&Value>,
+) -> anyhow::Result<std::collections::HashMap<&str, (usize, &Value)>> {
+    let mut result = std::collections::HashMap::new();
+    if let Some(Value::Array(items)) = value {
+        for (index, item) in items.iter().enumerate() {
+            let Some(id) = item
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|v| !v.is_empty())
+            else {
+                anyhow::bail!("missing dictionary entry ID");
+            };
+            anyhow::ensure!(
+                result.insert(id, (index, item)).is_none(),
+                "duplicate dictionary entry ID"
+            );
+        }
     }
-
-    #[test]
-    fn nothing_is_saved_at_first() {
-        let dir = tempfile::tempdir().unwrap();
-        let conn = open(&dir.path().join("first-run")).unwrap();
-        assert_eq!(read(&conn).unwrap(), None);
-    }
-
-    #[test]
-    fn settings_come_back_as_they_were_saved() {
-        let dir = tempfile::tempdir().unwrap();
-        let saved = doc(json!({
-            "format": 4,
-            "micLanguage": "en",
-            "subtitleDisplay": { "fontSize": 40 },
-            "people": [{ "id": "b", "names": { "ja": "び" } }, { "id": "a", "names": { "ja": "あ" } }],
-            "words": [{ "id": "w1", "names": { "en": "gank" } }],
-        }));
-        write(&mut open(dir.path()).unwrap(), &saved).unwrap();
-        // 開き直しても同じ。人と用語は、並べた順のまま
-        assert_eq!(read(&open(dir.path()).unwrap()).unwrap(), Some(saved));
-    }
-
-    #[test]
-    fn saving_again_replaces_everything() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut conn = open(dir.path()).unwrap();
-        let before = doc(json!({ "format": 4, "micLanguage": "en", "people": [{ "id": "a" }] }));
-        write(&mut conn, &before).unwrap();
-        // 既定値に戻した項目と、消した人は残らない
-        let after = doc(json!({ "format": 4 }));
-        write(&mut conn, &after).unwrap();
-        assert_eq!(read(&conn).unwrap(), Some(after));
-    }
-
-    #[test]
-    fn people_are_one_row_each() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut conn = open(dir.path()).unwrap();
-        let saved = doc(json!({ "format": 4, "people": [{ "id": "a" }, { "id": "b" }] }));
-        write(&mut conn, &saved).unwrap();
-        let ids: Vec<String> = conn
-            .prepare("SELECT id FROM people ORDER BY position")
-            .unwrap()
-            .query_map([], |row| row.get(0))
-            .unwrap()
-            .collect::<Result<_, _>>()
-            .unwrap();
-        assert_eq!(ids, ["a", "b"]);
-        let keys: i64 =
-            (conn.query_row("SELECT COUNT(*) FROM settings", [], |row| row.get(0))).unwrap();
-        assert_eq!(keys, 1);
-    }
+    Ok(result)
 }

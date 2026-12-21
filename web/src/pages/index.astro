@@ -7,7 +7,8 @@ import statsTotals from "../assets/stats-totals.webp?url";
 import purchases from "../assets/purchases.webp?url";
 import { siTwitch } from "simple-icons";
 import Layout from "../layouts/Layout.astro";
-import { MODES, price } from "../../../frontend/src/lib/engines";
+import { engineCatalog } from "../../../frontend/src/lib/engines";
+const { MODES, price } = engineCatalog.ja;
 import RankBadge from "../../../frontend/src/lib/RankBadge.svelte";
 import BrandIcon from "../components/BrandIcon.astro";
 import LiveDemo from "../components/LiveDemo.svelte";
@@ -18,55 +19,29 @@ import { fetchCards } from "../lib/cards";
 import { LINES, RANK } from "../lib/demo";
 import { STREAMERS } from "../lib/streamers";
 import { DISCORD, REPO, TWITCH } from "../site";
-/** 最新のリリースのファイルを直接落とす（ファイル名に版の番号を付けないので、いつも最新版になる） */
-const file = (name: string) => `${REPO}/releases/latest/download/${name}`;
-const downloads = [
-  {
-    os: "windows",
-    name: "Windows",
-    note: "Windows 10 / 11",
-    href: file("deadlock-jimaku_x64-setup.exe"),
-    label: "Windows 版をダウンロード",
-    help: "初めて開くと「Windows によって PC が保護されました」と出ることがあります。「詳細情報」→「実行」で進めてください",
-  },
-  {
-    os: "mac",
-    name: "macOS",
-    note: "macOS 11 以降（Apple シリコン・Intel）",
-    href: file("deadlock-jimaku_universal.dmg"),
-    label: "Mac 版をダウンロード",
-    help: "dmg を開いて、アプリを「アプリケーション」にドラッグします。初めて字幕を始めるときに、マイクの使用を許可してください",
-  },
-  {
-    os: "linux",
-    name: "Linux",
-    note: "AppImage（どのディストリビューションでも）",
-    href: file("deadlock-jimaku_amd64.AppImage"),
-    label: "AppImage をダウンロード",
-    help: "AppImage は、ファイルのプロパティで「プログラムとして実行」を許可してから開きます（chmod +x でも可）。Ubuntu などは .deb、Fedora などは .rpm も使えます",
-    more: [
-      { label: ".deb", href: file("deadlock-jimaku_amd64.deb") },
-      { label: ".rpm", href: file("deadlock-jimaku.x86_64.rpm") },
-    ],
-  },
-] as const;
+import Downloads from "../components/Downloads.astro";
+import LanguageDemo from "../components/LanguageDemo.svelte";
 
 const steps = [
   { title: "ダウンロード", body: "Windows・Mac・Linux 用のアプリを入れます。" },
   {
     title: "OBS に追加",
-    body: "アプリの画面のボタンを OBS にドラッグするだけです。OBS は 31 以降に対応しています。",
+    body: "「スタジオ」で話す言語と必要な翻訳先を選び、「OBS にドラッグ」を OBS 31 以降のプレビューにドロップします。",
   },
   {
     title: "字幕を始める",
-    body: "まずは無料の Chrome のモードで始まります（Google Chrome が必要です）。「モード」のタブで「おすすめ」を選ぶと、キーなしで、もっと正確な字幕と翻訳になります。",
+    body: "マイクを選び、「字幕を開始」を押します。初めは無料の Chrome モードです。Chrome の小窓は開いたままにしてください。",
   },
 ];
 
 const faqs = [
   {
     q: "日本語以外で話しても使えますか？",
-    a: "使えます。話す言語は操作画面で選べます。ふりがなは日本語のときだけ付きます。",
+    a: "v0.15 から、画面の言語を日本語と英語に切り替えられます。話す言語と翻訳先は別々に選べます。29 言語の見本とゲーム用語の辞書があり、翻訳は同時に 4 言語までです。音声認識や翻訳の対応範囲と精度はモードごとに異なります。ふりがなは日本語だけです。",
+  },
+  {
+    q: "日常の言葉がゲーム用語として表示されたら？",
+    a: "「用語」の判定テストで文章を試し、番号の付いた言葉を選ぶと理由がわかります。その場でルールを追加したり、組み込みの除外条件を変更したりできます。用語から外した言葉も字幕に残ります。試した文章を AI や OBS に送ることはありません。",
   },
   {
     q: "お金はかかりますか？",
@@ -74,7 +49,7 @@ const faqs = [
   },
   {
     q: "「おすすめ」のモードは、配信の途中で止まりませんか？",
-    a: "止まりません。「おすすめ」のモードには 1 日に使える量の上限がありますが、届いても字幕は消えず、Chrome のモードと同じ作り方に切り替わって続きます。ベータ期間中の無料の提供は、予告なく変えたり終えたりすることがあります。",
+    a: "1 日の上限に届くと、無料の Chrome モードで字幕を続けます。登録した有料の API キーには切り替わりません。混雑で翻訳が間に合わないときは、届いた訳だけを出し、訳がないときは原文を残します。ベータ期間中の無料の提供は、予告なく変えたり終えたりすることがあります。",
   },
   {
     q: "字幕はどこで作っていますか？",
@@ -152,7 +127,7 @@ const jsonLd = {
       "@type": "WebSite",
       name: "Deadlock字幕",
       // 「デドロ字幕」は 0.12 までの名前。前の名前で探す人にも、同じサイトだと伝える
-      alternateName: ["Deadlock 字幕", "デドロ字幕", "deadlock-jimaku"],
+      alternateName: ["Deadlock Jimaku", "Deadlock 字幕", "デドロ字幕", "deadlock-jimaku"],
       url: site,
       inLanguage: "ja",
     },
@@ -213,7 +188,7 @@ const jsonLd = {
         <span class="band">高精度な</span>文字起こし
       </h2>
       <p class="reveal mt-5 text-lg leading-relaxed text-muted">
-        「おすすめ」のモードでは、ゲームの用語や略した呼び方も、正しく書きます。
+        「おすすめ」では、ゲームの用語や略した呼び方を、前後の文脈から判定します。
       </p>
     </div>
     <div class="reveal plate relative h-64 overflow-hidden">
@@ -365,7 +340,7 @@ const jsonLd = {
       OBS に<span class="band">ドラッグで追加</span>
     </h2>
     <p class="reveal mx-auto mt-5 max-w-2xl text-lg text-muted">
-      見せ方はアプリの画面で変えられます。一度追加すれば、貼り直す必要はありません。
+      見せ方はアプリの画面で変えられます。一度追加すれば、貼り直す必要はありません。動画は旧バージョンの画面です。
     </p>
     <video
       data-play-in-view
@@ -380,6 +355,17 @@ const jsonLd = {
       preload="none"
       aria-label="操作パネルの「ここを OBS にドラッグして追加」を OBS にドラッグして字幕のソースを足し、位置を動かす画面録画"
     ></video>
+  </section>
+
+  <section id="languages" class="mx-auto mt-24 max-w-6xl px-4">
+    <div class="grid items-center gap-8 md:grid-cols-[2fr_3fr]">
+      <div>
+        <h2 class="text-3xl font-black tracking-tight sm:text-4xl">話す言語と、<br />届けたい言語。</h2>
+        <p class="mt-4 leading-relaxed text-muted">v0.15 では画面を日本語と英語で切り替えられます。配信で話す言語と翻訳先は、画面の言語に関係なく選べます。</p>
+        <p class="mt-3 text-sm leading-relaxed text-muted">29 言語の見本を試せます。実際の認識・翻訳の対応言語はモードにより異なります。一部のゲーム内の名前は英語で表示されます。</p>
+      </div>
+      <LanguageDemo client:visible locale="ja" compact />
+    </div>
   </section>
 
   <section id="modes" class="mx-auto mt-28 max-w-6xl px-4 sm:mt-40">
@@ -450,7 +436,7 @@ const jsonLd = {
         STREAMERS.map((s) => (
           <li class="flex items-start gap-3">
             <a href={s.url} target="_blank" rel="noopener" class="shrink-0">
-              <img src={s.icon} alt="" width="40" height="40" loading="lazy" class="size-10 rounded-full border border-line bg-white" />
+              <img src={s.icon} alt={`${s.name} の Twitch チャンネル`} width="40" height="40" loading="lazy" class="size-10 rounded-full border border-line bg-white" />
             </a>
             <div>
               <a
@@ -487,35 +473,7 @@ const jsonLd = {
     </ol>
   </section>
 
-  <section id="download" class="mx-auto mt-28 max-w-6xl px-4 sm:mt-40">
-    <h2 class="display reveal text-[clamp(2.1rem,5.4vw,4.25rem)]">ダウンロード</h2>
-    <div class="mt-10 grid gap-4 md:grid-cols-3">
-      {
-        downloads.map((d) => (
-          <div class="download reveal rounded-[20px] border border-line bg-panel p-6" data-os={d.os}>
-            <h3 class="text-2xl font-black">{d.name}</h3>
-            <p class="mt-1 text-sm text-muted">{d.note}</p>
-            <a href={d.href} class="pill mt-5 w-full px-4 py-3 text-sm">
-              {d.label}
-            </a>
-            {"more" in d && (
-              <p class="mt-3 flex gap-4 text-sm">
-                {d.more.map((m) => (
-                  <a href={m.href} class="text-muted underline hover:text-ink">
-                    {m.label}
-                  </a>
-                ))}
-              </p>
-            )}
-            <p class="mt-4 text-sm leading-relaxed text-muted">{d.help}</p>
-          </div>
-        ))
-      }
-    </div>
-    <p class="mt-6 text-sm text-muted">
-      ほかの版や変更点は <a href={`${REPO}/releases`} class="underline hover:text-ink">GitHub のリリース</a> にあります。
-    </p>
-  </section>
+  <Downloads />
 
   <section id="faq" class="mx-auto mt-28 max-w-6xl px-4 sm:mt-40">
     <h2 class="display reveal text-[clamp(2.1rem,5.4vw,4.25rem)]">よくある質問</h2>
@@ -546,29 +504,5 @@ const jsonLd = {
     </div>
   </section>
 
-  <script>
-    // 動画は見えている間だけ再生する（OS の「動きを減らす」では再生しない）
-    const videos = new IntersectionObserver((entries) => {
-      for (const { isIntersecting, target } of entries) {
-        const video = target as HTMLVideoElement;
-        if (isIntersecting) void video.play().catch(() => {});
-        else video.pause();
-      }
-    });
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      for (const video of document.querySelectorAll("[data-play-in-view]")) videos.observe(video);
 
-    // 見ている OS の欄を目立たせる。iPad は Mac と同じ UA を名乗るので、タッチで見分ける。
-    // Linux の AppImage は x86_64 用なので、ほかの CPU では目立たせない
-    const ua = navigator.userAgent;
-    const touch = navigator.maxTouchPoints > 1;
-    const rules: [boolean, string][] = [
-      [/Android|iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && touch), ""],
-      [/Windows/.test(ua), "windows"],
-      [/Macintosh/.test(ua), "mac"],
-      [/Linux x86_64/.test(ua), "linux"],
-    ];
-    const os = rules.find(([match]) => match)?.[1];
-    if (os) document.querySelector(`.download[data-os="${os}"]`)?.classList.add("current");
-  </script>
 </Layout>

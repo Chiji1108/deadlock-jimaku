@@ -9,6 +9,24 @@ use super::*;
 /// 確定に添える用語は、前の発話の文として渡す。400 文字まで（越えた分は切られる）
 const CONTEXT_CHARS: usize = 400;
 
+fn hint_text(language: &str, keywords: &[String]) -> String {
+    let mut context = String::new();
+    let mut remaining = CONTEXT_CHARS;
+    for word in keywords {
+        let piece = match language {
+            "ja" | "zh" => format!("{word}、"),
+            _ if context.is_empty() => word.clone(),
+            _ => format!(", {word}"),
+        };
+        let Some(rest) = remaining.checked_sub(piece.chars().count()) else {
+            break;
+        };
+        context.push_str(&piece);
+        remaining = rest;
+    }
+    context
+}
+
 /// 送り先の根元（`https://…`）。鍵の送り先は OpenAI 互換の口なので、その手前まで
 fn root(access: &Access) -> String {
     let base = access.url("");
@@ -24,14 +42,7 @@ pub(super) async fn transcribe(
     req: BatchRequest<'_>,
 ) -> anyhow::Result<String> {
     let mut content = Vec::new();
-    let mut context = String::new();
-    for keyword in &req.hints.keywords {
-        if context.chars().count() + keyword.chars().count() + 1 > CONTEXT_CHARS {
-            break;
-        }
-        context += keyword;
-        context += "、";
-    }
+    let context = hint_text(&req.hints.language, &req.hints.keywords);
     if !context.is_empty() {
         content.push(json!({ "type": "input_text", "text": context }));
     }
@@ -218,6 +229,20 @@ async fn connect(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hints_use_spoken_language_punctuation_and_keep_whole_terms() {
+        let terms = ["Haze".into(), "Bebop".into()];
+        assert_eq!(hint_text("en", &terms), "Haze, Bebop");
+        assert_eq!(hint_text("ja", &terms), "Haze、Bebop、");
+        assert_eq!(hint_text("zh", &terms), "Haze、Bebop、");
+        let full = "🦀".repeat(394);
+        assert_eq!(
+            hint_text("en", &[full.clone(), "Haze".into(), "Ivy".into()]),
+            format!("{full}, Haze")
+        );
+        assert_eq!(hint_text("en", &["Z".repeat(401)]), "");
+    }
 
     #[test]
     fn a_sentence_keeps_the_time_of_each_word_and_its_punctuation() {

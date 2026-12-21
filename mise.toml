@@ -14,6 +14,15 @@ CF_SEND_TELEMETRY = "false"
 description = "Tauri アプリを開発モードで起動する（Vite の HMR 付き）"
 run = "frontend/node_modules/.bin/tauri dev"
 
+[tasks.studio-smoke]
+description = "日英の操作画面と29言語の字幕を一時データで確認する（Chrome が必要）"
+run = ["pnpm --dir frontend build", "cargo test -p overlays-core studio_browser -- --ignored --nocapture"]
+
+[tasks.account-smoke]
+description = "Rust から手元の Worker と D1 に接続して、無料ベータと旧データの引き継ぎを確かめる"
+env = { JIMAKU_ACCOUNT_SMOKE = "1" }
+run = "pnpm --dir server exec vitest run tests/desktop.test.mjs"
+
 [tasks.headless]
 description = "Tauri なしで中核だけ起動し、ダミー字幕を流し続ける"
 run = ["pnpm --dir frontend build", "cargo run -p overlays-core --bin overlays-headless -- --demo"]

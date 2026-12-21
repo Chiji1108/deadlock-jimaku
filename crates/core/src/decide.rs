@@ -6,6 +6,19 @@
 //! 候補は多めに出し、本当にその用語か（ふつうの言葉ではないか、どのスキルか）を文ごとに選ばせる。
 //! PC の中の LLM（Gemma 4 E4B）にも、同じ問いを選択肢の記号 1 文字で答えさせられる
 
+#[cfg(test)]
+mod english_eval;
+#[cfg(test)]
+mod evaluation;
+#[cfg(test)]
+mod global_eval;
+#[cfg(test)]
+mod multilingual_tests;
+mod repeat;
+mod selection;
+use crate::terms::rules::TermRules;
+use selection::Lexicon;
+pub(crate) use selection::Proposal;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -20,6 +33,7 @@ use crate::enrich::Span;
 use crate::llama::{self, Llama, Prompt};
 use crate::relay;
 use crate::secrets::Provider;
+use crate::types::{CheckResult, TermAudit, TermCheck};
 use crate::types::{ChromeChoice, ChromeQuestion, ChromeQuestions, EntityKind, Glossary, LangCode};
 use crate::usage::{Meter, Tokens, Use};
 
@@ -62,7 +76,7 @@ pub struct Decider {
 pub struct Asker {
     source_lang: LangCode,
     /// 辞書と別名から作った索引（辞書が差し替わったら作り直す）
-    index: Mutex<Option<(Loaded, Arc<Index>)>>,
+    index: Mutex<Option<(Loaded, Arc<Lexicon>)>>,
 }
 
 /// 名前と別名 → 指しうる用語。長い名前を先に当てる
@@ -89,6 +103,11 @@ impl Candidate {
     fn end(&self) -> usize {
         self.start + self.spoken.len()
     }
+}
+
+pub(crate) struct Judgment {
+    pub spans: Vec<Span>,
+    pub audit: TermAudit,
 }
 
 impl Decider {
@@ -131,19 +150,42 @@ impl Decider {
         context: &[String],
         loaded: &Loaded,
     ) -> anyhow::Result<Vec<Span>> {
-        let Some(asked) = self.ask(text, context, loaded) else {
-            return Ok(vec![Span::Text(text.to_owned())]);
+        self.terms_with_rules(http, text, context, loaded, &TermRules::default(), None)
+            .await
+            .map(|j| j.spans)
+    }
+
+    pub(crate) async fn terms_with_rules(
+        &self,
+        http: &reqwest::Client,
+        text: &str,
+        context: &[String],
+        loaded: &Loaded,
+        rules: &TermRules,
+        reviewed: Option<Vec<Proposal>>,
+    ) -> anyhow::Result<Judgment> {
+        let Some(asked) =
+            self.asker
+                .ask_reviewed(self.model(), text, context, loaded, rules, reviewed)
+        else {
+            return Ok(Judgment {
+                spans: vec![Span::Text(text.to_owned())],
+                audit: TermAudit::Local,
+            });
         };
+        if !asked.needs_answers() {
+            return Ok(asked.resolve(|_| None));
+        }
         let (access, model) = match &self.judge {
             Judge::Api { access, model } => (access, *model),
             Judge::Server(server) => {
                 let (state, questions) = (&asked.request["input"], &asked.request["questions"]);
                 let chosen = ask_server(http, server, "/decide", state, questions).await?;
-                return Ok(asked.spans(|name| chosen.get(name).cloned()));
+                return Ok(asked.resolve(|name| chosen.get(name).cloned()));
             }
             Judge::Local(llama) => {
                 let chosen = asked.ask_local(llama, &self.meter).await?;
-                return Ok(asked.spans(|name| chosen.get(name).cloned()));
+                return Ok(asked.resolve(|name| chosen.get(name).cloned()));
             }
         };
         // OpenAI は Decisions API、ほかの会社は Jev と同じ形の口（OpenRouter も同じ形で中継する）
@@ -161,18 +203,21 @@ impl Decider {
             purpose: Use::Translate,
         };
         let answers = answers(request, &asking).await?;
-        Ok(asked.spans(|name| choice(&answers, name)))
+        Ok(asked.resolve(|name| choice(&answers, name)))
     }
 
     /// 文の候補と、それを確かめる問い合わせ。候補がなければ None（聞かなくてよい）
     pub fn ask(&self, text: &str, context: &[String], loaded: &Loaded) -> Option<Asked> {
-        let model = match &self.judge {
+        self.asker.ask(self.model(), text, context, loaded)
+    }
+
+    fn model(&self) -> &str {
+        match &self.judge {
             Judge::Api { model, .. } => model,
             // モデルはサーバーが決める
             Judge::Server(_) => "",
             Judge::Local(_) => llama::GEMMA,
-        };
-        self.asker.ask(model, text, context, loaded)
+        }
     }
 }
 
@@ -192,16 +237,84 @@ impl Asker {
         context: &[String],
         loaded: &Loaded,
     ) -> Option<Asked> {
-        let index = self.index(loaded);
-        let candidates = candidates(text, context, &index, &loaded.glossary);
-        (!candidates.is_empty()).then(|| Asked {
-            request: question(model, text, context, &candidates, &loaded.glossary),
+        self.ask_with_rules(model, text, context, loaded, &TermRules::default())
+    }
+
+    pub(crate) fn ask_with_rules(
+        &self,
+        model: &str,
+        text: &str,
+        context: &[String],
+        loaded: &Loaded,
+        rules: &TermRules,
+    ) -> Option<Asked> {
+        self.ask_reviewed(model, text, context, loaded, rules, None)
+    }
+
+    /// 実況では途中表示と同じ候補・同じローカル判定を引き継ぐ。日本語だけは略称などを補う。
+    pub(crate) fn ask_reviewed(
+        &self,
+        model: &str,
+        text: &str,
+        context: &[String],
+        loaded: &Loaded,
+        rules: &TermRules,
+        reviewed: Option<Vec<Proposal>>,
+    ) -> Option<Asked> {
+        let extract = || {
+            self.index(loaded)
+                .propose(&self.source_lang, text, context, &loaded.glossary, rules)
+        };
+        let proposed = match reviewed {
+            None => extract(),
+            Some(local) if self.source_lang == "ja" => selection::supplement(local, extract()),
+            Some(local) => local,
+        };
+        self.build(model, text, context, loaded, proposed)
+    }
+
+    fn build(
+        &self,
+        model: &str,
+        text: &str,
+        context: &[String],
+        loaded: &Loaded,
+        proposed: Vec<selection::Proposal>,
+    ) -> Option<Asked> {
+        if proposed.is_empty() {
+            return None;
+        }
+        let mut candidates = Vec::new();
+        let mut fallback = Vec::new();
+        let mut fixed = Vec::new();
+        for p in proposed {
+            if p.ask && candidates.len() < 40 {
+                candidates.push(p.candidate);
+                fallback.push(p.local);
+            } else if let Some(local) = p.local {
+                fixed.push((p.candidate, local));
+            }
+        }
+        let (request, targets) = question(
+            model,
+            text,
+            context,
+            &candidates,
+            &loaded.glossary,
+            &self.source_lang,
+        );
+        Some(Asked {
+            request,
+            targets,
             text: text.to_owned(),
             candidates,
+            fixed,
+            fallback,
+            japanese: self.source_lang == "ja",
         })
     }
 
-    fn index(&self, loaded: &Loaded) -> Arc<Index> {
+    fn index(&self, loaded: &Loaded) -> Arc<Lexicon> {
         let mut cached = self.index.lock().unwrap();
         match &*cached {
             Some((from, index))
@@ -211,7 +324,7 @@ impl Asker {
                 index.clone()
             }
             _ => {
-                let index = Arc::new(index(loaded, &self.source_lang));
+                let index = Arc::new(Lexicon::new(loaded, &self.source_lang));
                 *cached = Some((loaded.clone(), index.clone()));
                 index
             }
@@ -316,13 +429,21 @@ pub(crate) fn choice(answers: &Value, name: &str) -> Option<String> {
 
 /// 1 つの文の候補と、Decisions API への問い合わせ
 pub struct Asked {
-    /// `POST /v1/decisions` の本文。問いは候補ごとに 1 つ
+    /// `POST /v1/decisions` の本文。各問の答えは `targets` で元の箇所へ戻す。
     pub request: Value,
+    targets: Vec<repeat::Target>,
     text: String,
     candidates: Vec<Candidate>,
+    fixed: Vec<(Candidate, String)>,
+    fallback: Vec<Option<String>>,
+    japanese: bool,
 }
 
 impl Asked {
+    pub(crate) fn needs_answers(&self) -> bool {
+        !self.candidates.is_empty()
+    }
+
     /// Chrome のページに送る形（`id` は発話）。問いごとに、選択肢とその説明
     pub fn for_chrome(&self, id: String) -> ChromeQuestions {
         let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
@@ -390,16 +511,42 @@ impl Asked {
 
     /// 答えを当てはめた、文の区切り。`choice` は問いの名前から、選ばれた値を返す
     pub fn spans(self, choice: impl Fn(&str) -> Option<String>) -> Vec<Span> {
-        let chosen = self
-            .candidates
-            .into_iter()
-            .enumerate()
-            .filter_map(|(i, c)| {
-                let choice = choice(&name(i))?;
-                let reference = c.refs.iter().find(|r| **r == choice)?.clone();
-                Some((c, reference))
+        self.resolve(choice).spans
+    }
+
+    pub(crate) fn resolve(self, choice: impl Fn(&str) -> Option<String>) -> Judgment {
+        let mut checks = Vec::with_capacity(self.candidates.len());
+        let mut chosen = self.fixed;
+        let answers = repeat::expand(&self.candidates, &self.targets, choice);
+        for ((c, local), answer) in self.candidates.into_iter().zip(self.fallback).zip(answers) {
+            // 明示的な「普通の言葉」と未回答を区別し、壊れた答えではその箇所だけ辞書へ戻す。
+            let (picked, result) = match answer {
+                Some(value) if value == "none" => (None, CheckResult::Plain),
+                Some(value) if c.refs.contains(&value) => (Some(value), CheckResult::Game),
+                _ => (local, CheckResult::Unanswered),
+            };
+            let start = self.text[..c.start].encode_utf16().count() as u32;
+            checks.push(TermCheck {
+                start,
+                end: start + c.spoken.encode_utf16().count() as u32,
+                result,
             });
-        spans(&self.text, without_echoes(chosen.collect()).into_iter())
+            if let Some(reference) = picked {
+                chosen.push((c, reference));
+            }
+        }
+        chosen.sort_by_key(|(c, _)| c.start);
+        if self.japanese {
+            chosen = without_echoes(chosen);
+        }
+        Judgment {
+            spans: spans(&self.text, chosen.into_iter()),
+            audit: if checks.is_empty() {
+                TermAudit::Local
+            } else {
+                TermAudit::Decisions { checks }
+            },
+        }
     }
 }
 
@@ -719,6 +866,51 @@ fn ability_word(rest: &str) -> Option<(u8, usize, bool)> {
     Some((slot, first.len_utf8() + counter, true))
 }
 
+fn english_other_meaning(candidate: &Candidate) -> &'static str {
+    if candidate.guessed {
+        return "A real person, pet or any non-game use. Choose this unless the name clearly describes gameplay.";
+    }
+    match candidate.spoken.to_ascii_lowercase().as_str() {
+        "seven" => "The number 7, including a quantity, score, level, duration or time.",
+        "kelvin" => "A unit or scale of temperature, especially after a number, or a real person.",
+        "pocket" => {
+            "A pocket in clothing, carrying things, money, a common phrase, or another everyday use."
+        }
+        "silver" => "A material, color, medal, rank, common phrase or other everyday use.",
+        _ => "An ordinary word, a real person, a use outside gameplay or an unclear reference.",
+    }
+}
+
+fn instructions(language: &str, text: &str, c: &Candidate) -> String {
+    let (left, right) = (&text[..c.start], &text[c.end()..]);
+    match language {
+        "ja" => format!(
+            "In the transcript, right after \"{}\", the streamer says \"{}\". What do they mean by it? \
+             Speech recognition may have misheard it, and streamers use nicknames and abbreviations. \
+             An ability is called by its number or \"ult\" (ability 4) after its hero; use the context to tell whose it is.",
+            left, c.spoken
+        ),
+        "en" => {
+            // 他の出現箇所に引きずられないよう、この箇所を含む節を切り出す。前後の文は state に残す。
+            let boundary = ['.', ',', '!', '?', ';', '\n'];
+            let before = left
+                .rsplit(boundary)
+                .next()
+                .unwrap_or_default()
+                .trim_start();
+            let after = right.split(boundary).next().unwrap_or_default().trim_end();
+            format!(
+                "In this phrase, what does ⟦{}⟧ mean? \"{}⟦{}⟧{}\". Judge this occurrence alone. Only choose a game term for an in-game reference. Allow misheard names.",
+                c.spoken, before, c.spoken, after
+            )
+        }
+        _ => format!(
+            "What does the marked expression mean here? {}⟦{}⟧{}. Judge only that occurrence. Choose none for a number, unit or ordinary word. Allow speech recognition errors.",
+            left, c.spoken, right
+        ),
+    }
+}
+
 /// 候補ごとに「どの用語か、どれでもないか」を選ばせる問い合わせ
 fn question(
     model: &str,
@@ -726,7 +918,8 @@ fn question(
     context: &[String],
     candidates: &[Candidate],
     glossary: &Glossary,
-) -> Value {
+    language: &str,
+) -> (Value, Vec<repeat::Target>) {
     let describe = |reference: &String| {
         let e = &glossary.entities[reference];
         let name = |lang: &str| e.names.get(lang).map_or("", String::as_str);
@@ -752,43 +945,54 @@ fn question(
             .map_or(String::new(), |(h, slot)| {
                 format!(", ability {slot} of {h}")
             });
-        format!("{} ({}): Deadlock {kind}{owner}", name("en"), name("ja"))
+        let english = name("en");
+        let spoken = name(language);
+        if spoken == english || spoken.is_empty() {
+            format!("{english}: Deadlock {kind}{owner}")
+        } else {
+            format!("{english} ({spoken}): Deadlock {kind}{owner}")
+        }
     };
-    let questions: Vec<Value> = candidates
+    let targets = repeat::group(language, candidates);
+    let questions: Vec<Value> = targets
         .iter()
         .enumerate()
-        .map(|(i, c)| {
+        .map(|(i, target)| {
+            let c=match *target {
+                repeat::Target::Single(n)=>&candidates[n],
+                repeat::Target::Pair(a,b)=>return repeat::question(i,text,&candidates[a],&candidates[b],glossary),
+            };
             let mut choices: Vec<Value> = c
                 .refs
                 .iter()
                 .map(|r| json!({ "value": r, "description": describe(r) }))
                 .collect();
-            choices.push(json!({
-                "value": "none",
-                "description": "None of these: an ordinary word, part of another word, or it cannot be told which one is meant",
-            }));
+            let ordinary = if language=="en" {
+                english_other_meaning(c)
+            } else {
+                "None of these: an ordinary word, part of another word, or it cannot be told which one is meant"
+            };
+            choices.push(json!({ "value": "none", "description":ordinary }));
+            let instructions = instructions(language, text, c);
             json!({
                 "type": "choice",
                 "name": name(i),
-                "instructions": format!(
-                    "In the transcript, right after \"{}\", the streamer says \"{}\". What do they mean by it? \
-                     Speech recognition may have misheard it, and streamers use nicknames and abbreviations. \
-                     An ability is called by its number or \"ult\" (ability 4) after its hero; use the context to tell whose it is.",
-                    &text[..c.start], c.spoken
-                ),
+                "instructions":instructions,
                 "choices": choices,
             })
         })
         .collect();
-    json!({
+    let source = match language {
+        "ja" => "Live commentary from a Japanese streamer playing the video game Deadlock, written by speech recognition.".to_owned(),
+        "en" => "English speech recognition from a Deadlock livestream. The speaker switches between gameplay and daily conversation. Repeated words may have different meanings.".to_owned(),
+        _ => format!("Live commentary in {} from a streamer playing the video game Deadlock, written by speech recognition.",crate::lang::english_name(language)),
+    };
+    let request = json!({
         "model": model,
-        "input": format!(
-            "Live commentary from a Japanese streamer playing the video game Deadlock, written by speech recognition.\n\
-             Previous utterances (context only): {}\nTranscript: {text}",
-            json!(context)
-        ),
+        "input": format!("{source}\nPrevious utterances (context only): {}\nTranscript: {text}",json!(context)),
         "questions": questions,
-    })
+    });
+    (request, targets)
 }
 
 /// 名前が似ているだけの言葉が、同じ文でもう呼ばれている用語を指したら、用語にしない
@@ -838,7 +1042,7 @@ mod tests {
     use super::*;
     use crate::assets::Aliases;
 
-    fn loaded() -> Loaded {
+    pub(super) fn loaded() -> Loaded {
         let glossary: Glossary = serde_json::from_value(json!({
             "clientVersion": 1, "languages": ["ja", "en"],
             "entities": {
@@ -1226,12 +1430,13 @@ mod tests {
         let loaded = loaded();
         let text = "ポケットのウルト避けて。";
         let candidates = candidates(text, &[], &index(&loaded, "ja"), &loaded.glossary);
-        let body = question(
+        let (body, _) = question(
             "gpt-6-luna",
             text,
             &["前の発話".to_owned()],
             &candidates,
             &loaded.glossary,
+            "ja",
         );
         assert_eq!(body["model"], "gpt-6-luna");
         let questions = body["questions"].as_array().unwrap();

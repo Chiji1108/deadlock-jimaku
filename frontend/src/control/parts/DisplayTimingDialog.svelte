@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import * as Field from "$lib/components/ui/field";
   import { Input } from "$lib/components/ui/input";
   import type { SubtitleDisplayPatch } from "../../generated/SubtitleDisplayPatch";
@@ -6,36 +8,36 @@
   import SettingsDialog from "./SettingsDialog.svelte";
 
   // 字幕をどれだけ出しておくかを決める秒数（範囲はサーバーと同じ）
-  const FIELDS = [
+  const FIELDS = $derived([
     {
       key: "holdSeconds",
-      label: "消すまでの時間",
-      hint: "翻訳が届いてから消すまでの時間です。既定は 6 秒",
+      label: copy.captions.hold,
+      hint: copy.captions.holdHelp,
       min: 2,
       max: 30,
     },
     {
       key: "perCharSeconds",
-      label: "長い文に足す時間（1 文字あたり）",
-      hint: "長い文ほど長く出します。既定は 0.15 秒",
+      label: copy.captions.perCharacter,
+      hint: copy.captions.characterHelp,
       min: 0,
       max: 1,
     },
     {
       key: "minReadSeconds",
-      label: "翻訳を読む時間",
-      hint: "出す数を超えても、翻訳が届いてからこの間は字幕を残します。既定は 3 秒",
+      label: copy.captions.read,
+      hint: copy.captions.readHelp,
       min: 1,
       max: 30,
     },
     {
       key: "maxWaitSeconds",
-      label: "次の字幕を待たせる上限",
-      hint: "読み終わっていない字幕があっても、この時間で次の字幕に切り替えます（「翻訳を読む時間」より優先します）。0 ならすぐ切り替えます。既定は 6 秒",
+      label: copy.captions.delay,
+      hint: copy.captions.delayHelp,
       min: 0,
       max: 30,
     },
-  ] as const;
+  ] as const);
   type Key = (typeof FIELDS)[number]["key"];
   const read = () =>
     Object.fromEntries(
@@ -65,9 +67,9 @@
 </script>
 
 <SettingsDialog
-  trigger="詳しく設定"
-  title="字幕の表示時間"
-  description="出す数を超えたら、読み終えた字幕から消します。読み終えた字幕がなければ、次の字幕を待たせます"
+  trigger={copy.captions.timingButton}
+  title={copy.captions.timing}
+  description={copy.captions.timingHelp}
   {valid}
   onopen={open}
   onsave={save}
@@ -76,7 +78,7 @@
     {#each FIELDS as f (f.key)}
       <Field.Field>
         <div class="flex items-center gap-4">
-          <Field.Label for={f.key} class="flex-1">{f.label}（秒）</Field.Label>
+          <Field.Label for={f.key} class="flex-1">{copy.captions.timeField(f.label)}</Field.Label>
           <Input
             id={f.key}
             type="number"

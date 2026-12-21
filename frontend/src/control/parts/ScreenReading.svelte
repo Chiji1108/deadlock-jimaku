@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 買ったアイテムのタブの「読み取りの状態」（DESIGN.md 18.5）。読めていなくても、配信の間は何も出ないだけで
   // 気づけないので、配信の前にここを見れば分かるようにする。読むのは、オーバーレイが OBS につながっている間だけで、
   // ここは、その結果を見せるだけ（タブを開いただけでは、ゲームの画面を読み始めない）
@@ -6,7 +8,7 @@
   import type { ScreenStatus } from "../../generated/ScreenStatus";
   import { entityName, glossary } from "../../lib/glossary.svelte";
   import { clock } from "../../lib/purchase-stats";
-  import { obsProblem } from "../../lib/screen-status";
+  import { obsProblem } from "../status";
   import { connect } from "../../lib/ws";
   import { STATUS_DOTS, panel } from "../panel.svelte";
   import Help from "./Help.svelte";
@@ -46,24 +48,23 @@
   const summary = $derived.by((): { tone: keyof typeof STATUS_DOTS; label: string } => {
     switch (status.state) {
       case "off":
-        return { tone: "idle", label: "読んでいません（OBS に追加すると、読み始めます）" };
+        return { tone: "idle", label: copy.obs.idle };
       case "preparing":
-        return { tone: "busy", label: "見本の画像を用意しています（初めは 13 MB ほど取ります）" };
+        return { tone: "busy", label: copy.obs.preparing };
       case "noWindow":
-        return { tone: "idle", label: "Deadlock が開いていません" };
+        return { tone: "idle", label: copy.obs.noGame };
       case "noObs":
       case "obsPassword":
       case "noInput":
       case "failed":
         return { tone: "error", label: obsProblem(status)! };
       case "reading":
-        if (nothing) return { tone: "warning", label: "試合の画面が読めていません" };
+        if (nothing) return { tone: "warning", label: copy.obs.noMatch };
         // 観戦中は、左下が相手の持ち物になるので、買ったと数えない
-        if (status.spectating)
-          return { tone: "live", label: "読めています（観戦中。買ったアイテムは出しません）" };
+        if (status.spectating) return { tone: "live", label: copy.obs.spectating };
         return {
           tone: "live",
-          label: status.shop ? "読めています（ショップを開いています）" : "読めています",
+          label: status.shop ? copy.obs.shop : copy.obs.reading,
         };
     }
   });
@@ -72,10 +73,7 @@
 <Card.Root>
   <Card.Header>
     <Card.Title class="flex items-center gap-1.5"
-      >読み取りの状態<Help
-        >いま読めているヒーローとアイテムです。ゲームの画面と見比べて、合っていれば動いています。オーバーレイを
-        OBS に追加して、サンドボックスに入れば、配信の前に試せます</Help
-      ></Card.Title
+      >{copy.obs.status}<Help>{copy.obs.verify}</Help></Card.Title
     >
   </Card.Header>
   <Card.Content class="flex flex-col gap-4">
@@ -86,35 +84,35 @@
     {#if status.state === "noWindow"}
       <!-- ゲーム用と配信用の PC を分けている人は、ここで止まる。開いていないのではなく、この PC にないと伝える -->
       <p class="text-sm text-muted-foreground">
-        ゲーム用と配信用の PC を分けているときは、下の「2 PC 配信の方へ」で、OBS
-        に映っているゲームの画面から読むようにしてください
+        {copy.obs.twoComputers}
       </p>
     {/if}
     {#if status.state === "reading"}
       {#if nothing}
         <div class="text-sm text-muted-foreground">
-          <p>試合やサンドボックスの中なら、次のどれかかもしれません</p>
+          <p>{copy.obs.possible}</p>
           <ul class="mt-1 list-disc pl-5">
-            <li>ヒーローやアイテム、HUD の見た目を変える MOD を入れている</li>
-            <li>ゲームの設定で、HUD の大きさを変えている</li>
-            <li>スコアボードやメニューなど、ほかの画面が重なっている</li>
-            <li>ゲームのアップデートで、画面の見た目が変わった</li>
+            <li>{copy.obs.mods}</li>
+            <li>{copy.obs.hud}</li>
+            <li>{copy.obs.obscured}</li>
+            <li>{copy.obs.patch}</li>
           </ul>
         </div>
       {:else}
         <div class="flex flex-col gap-1.5">
           <p class="text-xs text-muted-foreground">
-            上部バーのヒーロー（上の段が左のチーム、下の段が右のチーム。読めない枠は「?」）
+            {copy.obs.heroes}
           </p>
           <ul class="grid w-fit grid-cols-6 gap-1">
             {#each heroes as hero, slot (slot)}
               <li
                 class="flex size-9 items-center justify-center overflow-hidden rounded-md border bg-muted/40 text-xs text-muted-foreground"
-                title={hero ? entityName(hero, lang) : "読めない枠"}
+                title={hero ? entityName(hero, lang) : copy.obs.unknown}
               >
                 {#if hero?.icon}
                   <img
                     class="size-full object-cover"
+                    data-game-icon="hero"
                     src={hero.icon}
                     alt={entityName(hero, lang)}
                   />
@@ -127,31 +125,34 @@
         </div>
         <!-- 購入率は自分のヒーローの数字、「早い」「遅い」は試合の時計から出す。どちらも読めないと出ない -->
         <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-sm">
-          <dt class="text-xs text-muted-foreground">自分のヒーロー</dt>
+          <dt class="text-xs text-muted-foreground">{copy.obs.player}</dt>
           <dd class="flex items-center gap-1.5">
             {#if own}
-              {#if own.icon}<img class="size-6 rounded" src={own.icon} alt="" />{/if}
+              {#if own.icon}<img
+                  class="size-6 rounded"
+                  data-game-icon={own.kind}
+                  src={own.icon}
+                  alt=""
+                />{/if}
               {entityName(own, lang)}
             {:else}
-              <span class="text-muted-foreground"
-                >まだ分かりません（アビリティを取ると分かります）</span
-              >
+              <span class="text-muted-foreground">{copy.obs.chooseAbility}</span>
             {/if}
           </dd>
-          <dt class="text-xs text-muted-foreground">試合の時計</dt>
+          <dt class="text-xs text-muted-foreground">{copy.obs.clock}</dt>
           <dd class="tabular-nums">
             {#if status.clock != null}
               {clock(status.clock)}
             {:else}
-              <span class="text-muted-foreground">読めていません</span>
+              <span class="text-muted-foreground">{copy.obs.unavailable}</span>
             {/if}
           </dd>
         </dl>
         <div class="flex flex-col gap-1.5">
           <p class="text-xs text-muted-foreground">
-            {status.spectating
-              ? "観戦している相手のアイテム"
-              : "持っているアイテム"}（{items.length} 個）
+            {status.spectating ? copy.obs.watched : copy.obs.inventory}{copy.obs.total(
+              items.length,
+            )}
           </p>
           <ul class="flex min-h-9 flex-wrap gap-1">
             {#each items as item (item.className)}
@@ -166,7 +167,7 @@
       {/if}
       {#if status.height !== CHECKED_HEIGHT}
         <p class="text-xs text-muted-foreground">
-          この画面の大きさ（{status.width} × {status.height}）は、まだ十分に確かめていません。上のヒーローとアイテムが合っていれば、動いています
+          {copy.obs.size(status.width, status.height)}
         </p>
       {/if}
     {/if}

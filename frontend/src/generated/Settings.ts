@@ -13,6 +13,8 @@ import type { Region } from "./Region";
 import type { Segmentation } from "./Segmentation";
 import type { SubtitleDisplay } from "./SubtitleDisplay";
 import type { SubtitleStyle } from "./SubtitleStyle";
+import type { TermRules } from "./TermRules";
+import type { UiLanguage } from "./UiLanguage";
 import type { Word } from "./Word";
 
 export type Settings = { 
@@ -20,6 +22,10 @@ export type Settings = {
  * 設定ファイルの形の番号。前の版のファイルを読み替えるときに、まだ読み替えていないかを見分ける（`parse`）
  */
 format: number, 
+/**
+ * 画面と OS の通知に使う言語（話す言語とは別）
+ */
+uiLanguage: UiLanguage, 
 /**
  * マイクを字幕にするか（操作パネルの開始・停止）
  */
@@ -52,6 +58,10 @@ words: Array<Word>,
  * 切ってある標準の用語の参照（`term:{id}`）
  */
 wordsOff: Array<string>, 
+/**
+ * 発話の言語ごとの用語の例外と、確定時に判定モデルに渡す範囲。
+ */
+termRules: TermRules, 
 /**
  * 自分で足した用語と、切った標準の用語を、開発者のサーバーに送って、標準の用語の改善に協力する（DESIGN.md 8.7）
  */

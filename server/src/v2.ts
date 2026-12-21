@@ -6,11 +6,12 @@ import { eq, sql } from "drizzle-orm";
 import { betaClosed, betaMinVersion, betaProviders, betaRelayKeys, network, reserveBeta, settleBeta, type Work } from "./beta";
 import { bearerUser } from "./auth";
 import { appVersion, day, olderThan, refusal, seen, todayUsd, USER_DAILY_USD, type User } from "./db";
-import { language } from "./lang";
+import { language, languageCount } from "./lang";
 import { tokensOf } from "./price";
 import { betaGrants, sharedWords } from "./schema";
 import { openrouterUsd, parsed, sent, usdOf, type App, type Ctx } from "./relay";
 import { allTasks, MAX_TRANSLATION_TOKENS, openTasks, taskOf, type Model, type TaskName } from "./tasks";
+import { translationRetries } from "./translation-retry";
 import { chat, openrouter, perplexity, qwen, wait } from "./upstream";
 
 export const v2 = new Hono<App>();
@@ -117,12 +118,10 @@ function priced(usage: unknown, model: Model) {
 
 /** 1 回に訳す文の長さの上限（文字数）。1 発話は長くても 13 秒ほどで、200 文字に届かない */
 const MAX_TEXT = 1000;
-/** 翻訳先の数の上限（アプリは 3 つまで選べる） */
+/** 翻訳先の数の上限（アプリも 4 つまで選べる） */
 const MAX_TARGETS = 4;
 /** 訳し方の指示文の長さ（文字数。見積もりに足す） */
 const PROMPT_CHARS = 500;
-/** 回数の上限（429）で断られたら、待って送り直す（訳が遅れても、抜けるよりよい） */
-const RETRY_AFTER_MS = [700, 1500];
 
 /**
  * 翻訳。用語を `⟦英語名⟧` で囲んだ文を、翻訳先ごとに訳す。翻訳先ごとに 1 回ずつ、同時に外に聞く。
@@ -157,6 +156,7 @@ v2.post("/translate", async (c) => {
   const now = Date.now();
   if (!(await reserveBeta(db, user.id, estimate, now))) return refuse(c, "limit");
 
+  const retries = translationRetries(model.timeoutMs);
   const asked = await Promise.all(
     targets.map(async (target) => {
       let reached = false;
@@ -164,12 +164,7 @@ v2.post("/translate", async (c) => {
         reached = true;
         return chat(model.provider, key, model.body({ text, source, target }), model.timeoutMs);
       };
-      let res = await sent(c, keys, send);
-      for (const ms of RETRY_AFTER_MS) {
-        if (res?.status !== 429) break;
-        await wait(ms);
-        res = await sent(c, keys, send);
-      }
+      const res = await retries.request((rotate) => sent(c, keys, send, rotate), wait);
       const answer = res?.ok ? await res.json<Answer>().catch(() => undefined) : undefined;
       const translated = answer?.choices?.[0]?.message?.content;
       return {
@@ -187,8 +182,9 @@ v2.post("/translate", async (c) => {
   return c.json({ translations });
 });
 
-/** 選ばせる・文字起こしの答えを待つ時間（ミリ秒）。アプリは、これより長くは待たない */
-const ANSWER_TIMEOUT_MS = 15_000;
+/** アプリの判定待ちは 3 秒。往復に 1 秒残し、混雑中は同じ発話を再送しない。 */
+const DECISION_TIMEOUT_MS = 2_000;
+const TRANSCRIPTION_TIMEOUT_MS = 15_000;
 
 /** 選ばせる本文の上限（文字数）。アプリは 1 発話で、多くて 10 ほどの問い（1 問 1,000 文字ほど）を送る */
 const MAX_DECISION_BODY = 32_000;
@@ -236,7 +232,12 @@ const choose = (name: "decide" | "read") => async (c: Ctx) => {
     user,
     work,
     estimate,
-    () => sent(c, keys, (key) => (model.provider === "perplexity" ? perplexity : openrouter)(model.path, key, body, ANSWER_TIMEOUT_MS)),
+    () => sent(
+      c,
+      keys,
+      (key) => (model.provider === "perplexity" ? perplexity : openrouter)(model.path, key, body, DECISION_TIMEOUT_MS),
+      () => false,
+    ),
     // OpenRouter は料金を答えに入れる。Perplexity は入れないので、トークンの数と単価から数える
     (answer) => openrouterUsd(answer.usage) ?? (answer.usage === undefined ? undefined : priced(answer.usage, model)),
   );
@@ -292,7 +293,7 @@ v2.post("/transcribe", async (c) => {
     user,
     work,
     estimate,
-    () => sent(c, keys, (key) => qwen(model.path, key, body, ANSWER_TIMEOUT_MS)),
+    () => sent(c, keys, (key) => qwen(model.path, key, body, TRANSCRIPTION_TIMEOUT_MS)),
     (answer) => (answer.usage === undefined ? undefined : priced(answer.usage, model)),
   );
   if (answer instanceof Response) return answer;
@@ -305,8 +306,6 @@ v2.post("/transcribe", async (c) => {
   return said === undefined ? c.json({ error: "upstream" }, 502) : c.json({ text: said.trim() });
 });
 
-/** 用語の共有の本文の上限（文字数）。100 個の用語（1 つ 40 文字までの書き方がいくつか）で、これに届かない */
-const MAX_WORDS_BODY = 64_000;
 /** 1 人が送れる用語の数と、切った標準の用語の数（どちらも、アプリが保存できる数と同じ） */
 const MAX_SHARED = 100;
 /**
@@ -317,12 +316,11 @@ export const NEW_SHARERS_PER_DAY = 300;
 /** その日に受けた新しい番号を数える行（`beta_grants` の `place`。新しい人を受けた数と同じ表で数える） */
 const NEW_SHARERS = "words";
 /** 1 つの用語の書き方の数（言語の数）と、書き方の長さ（文字数。アプリと同じ） */
-const MAX_NAMES = 8;
 const NAME_CHARS = { min: 2, max: 40 };
+/** 1 言語あたり最大 40 文字（UTF-16 で 80）、言語コードと区切り、番号と無効にした用語の分も含む。 */
+const MAX_WORDS_BODY = MAX_SHARED * (languageCount * (NAME_CHARS.max * 2 + 16) + 100) + 128;
 /** アプリが作る番号（16 バイトを 16 進で） */
 const INSTALL = /^[0-9a-f]{32}$/;
-/** アプリの言語の名前（"ja"、"zh-Hans"、"es-419"） */
-const LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$/;
 const TERM = /^term:[\w-]{1,59}$/;
 /** D1 は 1 つの文に 100 個までしか値を渡せない（1 行に 4 個） */
 const ROWS_PER_INSERT = 20;
@@ -333,9 +331,9 @@ function spelled(word: unknown): string | undefined {
   const listed = names !== null && typeof names === "object" ? Object.entries(names) : [];
   const valid = listed.every(([lang, name]) => {
     const chars = text(name) ? [...name].length : 0;
-    return LANG.test(lang) && chars >= NAME_CHARS.min && chars <= NAME_CHARS.max;
+    return !!language(lang) && chars >= NAME_CHARS.min && chars <= NAME_CHARS.max;
   });
-  if (listed.length === 0 || listed.length > MAX_NAMES || !valid) return undefined;
+  if (listed.length === 0 || listed.length > languageCount || !valid) return undefined;
   return JSON.stringify(Object.fromEntries(listed.sort(([a], [b]) => (a < b ? -1 : 1))));
 }
 
@@ -350,12 +348,11 @@ v2.put("/words", async (c) => {
   const received = await c.req.text();
   if (received.length > MAX_WORDS_BODY) return c.json({ error: "invalid" }, 400);
   const { install, words, off } = parsed<Record<string, unknown>>(received) ?? {};
-  const added = Array.isArray(words) ? words.map(spelled) : undefined;
+  const added = Array.isArray(words) && words.length <= MAX_SHARED ? words.map(spelled) : undefined;
   if (
     !text(install) ||
     !INSTALL.test(install) ||
     !added ||
-    added.length > MAX_SHARED ||
     !added.every(text) ||
     !Array.isArray(off) ||
     off.length > MAX_SHARED ||

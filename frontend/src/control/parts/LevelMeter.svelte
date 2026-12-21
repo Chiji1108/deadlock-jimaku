@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import { panel } from "../panel.svelte";
 
   const FLOOR = -60;
@@ -13,7 +15,7 @@
     <div
       class="relative h-3 flex-1 overflow-hidden rounded-full bg-muted"
       role="meter"
-      aria-label="入力レベル"
+      aria-label={copy.audio.level}
       aria-valuemin={FLOOR}
       aria-valuemax={0}
       aria-valuenow={panel.level ?? FLOOR}

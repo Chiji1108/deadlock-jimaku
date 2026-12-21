@@ -58,6 +58,38 @@ pub enum Token {
 pub struct Enriched {
     pub source: Vec<Token>,
     pub translations: Translations,
+    /// 判定結果の内訳。字幕には使わず、操作パネルで配信時と試算の違いを説明する。
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "termAudit")]
+    #[ts(optional, rename = "termAudit")]
+    pub term_audit: Option<TermAudit>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "camelCase")]
+#[ts(export)]
+pub enum TermAudit {
+    Local,
+    Decisions { checks: Vec<TermCheck> },
+    Translation,
+    Fallback,
+}
+
+/// 確定した原文の UTF-16 上の範囲。文そのもの、問い合わせ、API の生の応答は複製しない。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TermCheck {
+    pub start: u32,
+    pub end: u32,
+    pub result: CheckResult,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum CheckResult {
+    Game,
+    Plain,
+    Unanswered,
 }
 
 /// 言語ごとの訳文
@@ -101,6 +133,8 @@ pub struct Segment {
 #[ts(export)]
 pub enum Topic {
     Subtitle,
+    /// 操作パネルの iframe だけが購読する字幕見本
+    Preview,
     /// 辞書が作り直されたことの通知。オーバーレイは `/api/rpc/glossary` を取り直す
     Glossary,
     Rank,
@@ -155,6 +189,8 @@ pub enum ServerMsg {
     Snapshot { segments: Vec<Segment> },
     #[serde(rename = "segment.upsert")]
     SegmentUpsert { segment: Segment },
+    #[serde(rename = "caption.sample")]
+    CaptionSample { segment: Segment },
     #[serde(rename = "glossary.updated", rename_all = "camelCase")]
     GlossaryUpdated { client_version: u32 },
     /// None はランクを表示しない（アカウントが外された）
@@ -203,7 +239,10 @@ pub enum ServerMsg {
     /// OBS の中でつながっているオーバーレイ（OBS に出ているもの）
     #[serde(rename = "obs.status")]
     ObsStatus { overlays: Vec<Overlay> },
-    /// 操作パネル以外（OBS の字幕オーバーレイ、トレイ）で設定が変わった。パネルは取り直す
+    /// 別の操作パネル（OBS ドックなど）でも設定を取り直す。自分で保存した変更は無視できる。
+    #[serde(rename = "settings.saved")]
+    SettingsSaved { revision: u32 },
+    /// トレイや字幕、アプリの更新状態などが変わった。操作パネルと Chrome の両方が取り直す
     #[serde(rename = "settings.changed")]
     SettingsChanged,
     /// ゲームの画面から、アイテムを買ったと読めた
@@ -288,6 +327,12 @@ pub enum LiveState {
     Blocked,
     /// Google Chrome を起動できない。インストールを案内する
     Missing,
+    /// 起動した Chrome のウィンドウが閉じられた
+    Closed,
+    /// Chrome を起動したが接続できない
+    Unreachable,
+    /// Chrome のページが落ちた。再読み込みできれば解消する
+    Crashed,
     /// 起動できない、または途中で止まった
     Failed,
 }
@@ -447,6 +492,12 @@ pub enum TranscriptionError {
     BetaLimit,
     /// ベータのコードが使えない（止められた、なくなった）
     BetaRefused,
+    /// 同じ利用者として復帰できない
+    BetaRecovery,
+    /// 端末の資格情報を読み書きできない
+    BetaStorage,
+    /// 復帰を短時間に繰り返した
+    BetaBusy,
     /// この版のアプリでは、もうベータの中継を使えない（更新が要る）
     BetaOutdated,
     /// API キーを断られた
@@ -473,6 +524,13 @@ impl std::fmt::Display for TranscriptionError {
 impl std::error::Error for TranscriptionError {}
 
 impl TranscriptionError {
+    pub(crate) fn can_continue_with_own_keys(&self) -> bool {
+        matches!(
+            self,
+            Self::BetaLimit | Self::BetaRefused | Self::BetaOutdated
+        )
+    }
+
     pub fn from_error(e: &anyhow::Error) -> Self {
         if let Some(error) = e.downcast_ref::<Self>() {
             return error.clone();
@@ -492,9 +550,11 @@ impl ServerMsg {
     pub fn topic(&self) -> Topic {
         match self {
             Self::Snapshot { .. } | Self::SegmentUpsert { .. } => Topic::Subtitle,
+            Self::CaptionSample { .. } => Topic::Preview,
             Self::GlossaryUpdated { .. } => Topic::Glossary,
             Self::RankUpdate { .. } => Topic::Rank,
             Self::TranscriptionStatus { .. }
+            | Self::SettingsSaved { .. }
             | Self::SettingsChanged
             | Self::LiveStatus { .. }
             | Self::ChromeStatus { .. }
@@ -576,6 +636,18 @@ pub struct Entity {
     pub aliases: Vec<String>,
 }
 
+impl Entity {
+    /// 日本語の読み辞書は日本語の名前だけを使う。それ以外は未翻訳の名前を英語で補う。
+    pub fn spoken_name(&self, language: &str) -> Option<&String> {
+        let localized = self.names.get(language);
+        if language == "ja" {
+            localized
+        } else {
+            localized.or_else(|| self.names.get("en"))
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct RubySegment {
@@ -651,13 +723,30 @@ pub struct PurchaseCardsView {
     pub show_rate: bool,
 }
 
+/// いつもどおり使えるときは表示しない、ローカルの保存・引き継ぎのお知らせ。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum StorageNotice {
+    Recovered,
+    Restored,
+    Reset,
+    SettingsReset,
+    StatisticsPending,
+    StopPending,
+    BackupUnavailable,
+}
+
 /// 操作パネルに返す設定。API キーはどこから読んだかだけ（キーそのものは返さない）
 #[derive(Clone, Debug, Serialize, TS)]
 #[ts(export)]
 pub struct SettingsView {
     /// アプリの版（操作パネルに出す）
     pub version: &'static str,
+    pub revision: u32,
     pub settings: crate::settings::Settings,
+    /// 自動のときも OS の言語を解決して返す
+    pub locale: crate::locale::Locale,
     /// 今の字幕を作っている工程。ふだんは設定と同じ。ベータのコードで断られている間は Chrome のモード
     pub running: crate::settings::Engines,
     /// ベータのコードで断られた理由（断られたあとも、字幕は止めずに続けている）
@@ -679,6 +768,9 @@ pub struct SettingsView {
     /// 設定ファイルを読めない理由（OS のエラー）。そのときは変更をこの起動の間だけ当て、保存しない
     #[ts(optional)]
     pub unsaved: Option<String>,
+    #[ts(optional)]
+    #[serde(rename = "storageNotices", skip_serializing_if = "Option::is_none")]
+    pub storage_notices: Option<Vec<StorageNotice>>,
 }
 
 #[cfg(test)]

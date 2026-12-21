@@ -1,5 +1,6 @@
 /* フォントの行の見本に使う。Tailwind より低い layer なので <html lang> のフォントは画面のもの（--font-sans）のまま */
 @import "../lib/lang.css" layer(lang);
+@import "../lib/game-icon.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn-svelte/tailwind.css";
@@ -9,60 +10,60 @@
 /* 配色は LP（web/src/styles/global.css）と同じ色から作る: 紙色（paper）、墨（ink）、枠の線（line）、金（gold）。
    明るいときは紙色の地に墨の文字、暗いときは墨の地に紙色の文字。暗いときの主なボタンは金にする（LP の見出しの帯の色） */
 :root {
-  --paper: #f1efe9;
-  --ink: #12110e;
-  --gold: #ffcf33;
+  --paper: #f6f6f3;
+  --ink: #191b1f;
+  --gold: #ffd34c;
 
   --background: var(--paper);
   --foreground: var(--ink);
-  --card: #fbfaf7;
+  --card: #ffffff;
   --card-foreground: var(--ink);
-  --popover: #fbfaf7;
+  --popover: #ffffff;
   --popover-foreground: var(--ink);
   --primary: var(--ink);
   --primary-foreground: var(--paper);
-  --secondary: #e6e3da;
+  --secondary: #eeeee9;
   --secondary-foreground: var(--ink);
-  --muted: #e6e3da;
-  --muted-foreground: #6d695f;
-  --accent: #e6e3da;
+  --muted: #eeeee9;
+  --muted-foreground: #62645f;
+  --accent: #eeeee9;
   --accent-foreground: var(--ink);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #dcd8cd;
-  --input: #dcd8cd;
-  --ring: #6d695f;
+  --destructive: #a91f2b;
+  --border: #dedfd9;
+  --input: #dedfd9;
+  --ring: #62645f;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: #ebe8e0;
+  --sidebar: #eeefeb;
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--ink);
   --sidebar-primary-foreground: var(--paper);
-  --sidebar-accent: #e6e3da;
+  --sidebar-accent: #eeeee9;
   --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: #dcd8cd;
-  --sidebar-ring: #6d695f;
+  --sidebar-border: #dedfd9;
+  --sidebar-ring: #62645f;
 }
 
 .dark {
-  --background: var(--ink);
+  --background: #17191d;
   --foreground: var(--paper);
-  --card: #1c1a16;
+  --card: #24262b;
   --card-foreground: var(--paper);
-  --popover: #1c1a16;
+  --popover: #24262b;
   --popover-foreground: var(--paper);
   --primary: var(--gold);
   --primary-foreground: var(--ink);
-  --secondary: #2b2923;
+  --secondary: #33363d;
   --secondary-foreground: var(--paper);
-  --muted: #2b2923;
-  --muted-foreground: #a8a396;
-  --accent: #2b2923;
+  --muted: #33363d;
+  --muted-foreground: #b4b7c1;
+  --accent: #33363d;
   --accent-foreground: var(--paper);
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: #ffacb3;
   --border: rgb(241 239 233 / 12%);
   --input: rgb(241 239 233 / 16%);
   --ring: #8a8474;
@@ -71,11 +72,11 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #171612;
+  --sidebar: #1d1f24;
   --sidebar-foreground: var(--paper);
   --sidebar-primary: var(--gold);
   --sidebar-primary-foreground: var(--ink);
-  --sidebar-accent: #2b2923;
+  --sidebar-accent: #33363d;
   --sidebar-accent-foreground: var(--paper);
   --sidebar-border: rgb(241 239 233 / 12%);
   --sidebar-ring: #8a8474;
@@ -131,7 +132,26 @@
   body {
     @apply bg-background text-foreground;
   }
+  button:enabled,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
   html {
     @apply font-sans;
+  }
+}
+
+@layer components {
+  .studio-card {
+    @apply flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-4 shadow-xs lg:p-5;
+  }
+  .studio-card h2 {
+    @apply text-[15px] font-semibold tracking-tight;
+  }
+  .studio-select {
+    @apply block h-9 w-full min-w-0 cursor-pointer appearance-none truncate rounded-lg border border-input bg-card px-2.5 pr-9 text-sm font-medium text-foreground shadow-xs transition-colors hover:border-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none;
+  }
+  .field-label {
+    @apply flex min-w-0 flex-col gap-1.5 text-xs font-medium text-muted-foreground;
   }
 }

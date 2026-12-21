@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RubySegment } from "../generated/RubySegment";
   import { entityName, glossary } from "./glossary.svelte";
+  import "./game-icon.css";
   import Ruby from "./Ruby.svelte";
 
   let {
@@ -36,6 +37,7 @@
 {#if entity}<span class="entity {entity.kind} {entity.slot ?? ''}" class:fresh
     >{#if entity.icon}<img
         class="icon"
+        data-game-icon={entity.kind}
         src={entity.icon}
         alt=""
       />{/if}{#if ruby}{#each ruby as seg, i (i)}<Ruby
@@ -51,7 +53,9 @@
      基本用語（`term`）も、普通の言葉が多いので色を付けない */
   .entity {
     color: var(--entity-color, inherit);
-    white-space: nowrap;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .hero {
     color: var(--hero-color, #ff7ab6);
@@ -69,6 +73,9 @@
     object-fit: cover;
     border-radius: 50%;
   }
+  .hero .icon {
+    aspect-ratio: 1;
+  }
   .weapon {
     color: var(--weapon-color, #ffb35c);
   }
@@ -84,7 +91,11 @@
     /* アイテムのアイコンは色付きの四角なので、前の文字にくっつかないよう左右に空ける */
     margin: 0 0.16em 0 0.2em;
     vertical-align: -0.18em;
+  }
+  .icon[data-game-icon="item"] {
     border-radius: 0.18em;
+  }
+  .icon:not([data-game-icon="hero"], [data-game-icon="ability"]) {
     /* 文字の縁取り（-webkit-text-stroke）がかからないので影で浮かせる */
     filter: drop-shadow(0 0 0.06em rgb(0 0 0 / 0.9));
   }

@@ -1,5 +1,8 @@
+import { ui } from "../lib/locale.svelte";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  availability,
+  prepare,
   chosenMic,
   DEFAULT_MIC,
   findMics,
@@ -10,14 +13,16 @@ import {
   supported,
 } from "./speech";
 
-class FakeRecognizer {
+class FakeRecognizer extends EventTarget {
   static last: FakeRecognizer;
   static started = 0;
   lang = "";
   continuous = false;
   interimResults = false;
   onresult: (event: unknown) => void = () => {};
-  onerror: (event: unknown) => void = () => {};
+  fail(detail: { error: string }) {
+    this.dispatchEvent(Object.assign(new Event("error"), detail));
+  }
   onend = () => {};
   onstart = () => {};
   onaudiostart = () => {};
@@ -25,6 +30,7 @@ class FakeRecognizer {
   abort = vi.fn();
 
   constructor() {
+    super();
     FakeRecognizer.last = this;
   }
   start = vi.fn((_track?: unknown) => {
@@ -43,6 +49,7 @@ const options = () => ({
 });
 
 beforeEach(() => {
+  ui.locale = "ja";
   vi.useFakeTimers();
   vi.stubGlobal("window", { SpeechRecognition: FakeRecognizer });
   FakeRecognizer.started = 0;
@@ -51,6 +58,44 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+test("starts recognition even if this Chrome has no translator", async () => {
+  expect(await availability("en", [])).toEqual({ state: "available", targets: [] });
+  expect(await availability("en", ["ja"])).toEqual({ state: "available", targets: [] });
+  vi.stubGlobal("window", {});
+  expect(await availability("en", [])).toEqual({ state: "unavailable", targets: [] });
+});
+
+test("keeps the available targets if Chrome rejects one language pair", async () => {
+  const check = vi.fn(async ({ targetLanguage }: { targetLanguage: string }) => {
+    if (targetLanguage === "de") throw new Error("pair rejected");
+    if (targetLanguage === "uk") return "unavailable";
+    return targetLanguage === "es" ? "downloadable" : "available";
+  });
+  vi.stubGlobal("window", {
+    SpeechRecognition: FakeRecognizer,
+    Translator: { availability: check },
+  });
+  expect(await availability("en", [])).toEqual({ state: "available", targets: [] });
+  expect(check).not.toHaveBeenCalled();
+  expect(await availability("en", ["ja", "uk", "de", "es"])).toEqual({
+    state: "downloadable",
+    targets: ["ja", "es"],
+  });
+  expect(await availability("en", ["de"])).toEqual({ state: "available", targets: [] });
+});
+
+test("keeps successful models when another target cannot finish downloading", async () => {
+  const create = vi.fn(async ({ targetLanguage }: { targetLanguage: string }) => {
+    if (targetLanguage === "ru") throw new Error("download failed");
+    return { translate: vi.fn() };
+  });
+  vi.stubGlobal("window", { Translator: { create } });
+  const ready = prepare("en", ["ja", "ru", "de"], vi.fn());
+  await vi.runAllTimersAsync();
+  expect([...(await ready).keys()]).toEqual(["ja", "de"]);
+  expect(create).toHaveBeenCalledTimes(5);
 });
 
 test("認識の形を設定する", () => {
@@ -230,7 +275,7 @@ test("再開のたびに作り直し、古いインスタンスの遅れた知�
 
   o.onText.mockClear();
   old.say("遅れた文", false);
-  old.onerror({ error: "not-allowed" });
+  old.fail({ error: "not-allowed" });
   old.onend();
   vi.advanceTimersByTime(5000);
   expect(o.onText).not.toHaveBeenCalled();
@@ -282,7 +327,7 @@ test("マイクのエラーでは止まらず、続いたら知らせて聞き�
   const o = options();
   listen("ja", o);
   for (let i = 0; i < 3; i++) {
-    FakeRecognizer.last.onerror({ error: "audio-capture" });
+    FakeRecognizer.last.fail({ error: "audio-capture" });
     FakeRecognizer.last.onend();
     vi.advanceTimersToNextTimer();
   }
@@ -296,7 +341,7 @@ test("マイクのエラーでは止まらず、続いたら知らせて聞き�
 test("知らない種類のエラーでも止まらない", () => {
   const o = options();
   listen("ja", o);
-  FakeRecognizer.last.onerror({ error: "phrases-not-supported" });
+  FakeRecognizer.last.fail({ error: "phrases-not-supported" });
   FakeRecognizer.last.onend();
   vi.advanceTimersByTime(2000);
   expect(o.onFatal).not.toHaveBeenCalled();
@@ -308,7 +353,7 @@ test.each(["not-allowed", "service-not-allowed", "language-not-supported"])(
   (error) => {
     const o = options();
     listen("ja", o);
-    FakeRecognizer.last.onerror({ error });
+    FakeRecognizer.last.fail({ error });
     expect(o.onFatal).toHaveBeenCalledExactlyOnceWith(error);
   },
 );
@@ -331,7 +376,7 @@ test("終わったトラックは渡さず、既定のマイクに戻す", () =>
 
 test("聞き直しを待っている間は作り直さない", () => {
   listen("ja", options());
-  FakeRecognizer.last.onerror({ error: "no-speech" });
+  FakeRecognizer.last.fail({ error: "no-speech" });
   FakeRecognizer.last.onend();
   vi.advanceTimersByTime(1000);
   expect(FakeRecognizer.started).toBe(2);
@@ -403,7 +448,7 @@ test("無音で終わって再開するのを、止まったとみなさない",
     const recognizer = FakeRecognizer.last;
     recognizer.onstart();
     vi.advanceTimersByTime(10_000);
-    recognizer.onerror({ error: "no-speech" });
+    recognizer.fail({ error: "no-speech" });
     recognizer.onend();
     expect(recognizer.abort).not.toHaveBeenCalled();
   }
@@ -454,7 +499,7 @@ test("トラックで結果が届いたら、黙っていても既定のマイ�
 
 test("切れたら始め直す", () => {
   listen("ja", options());
-  FakeRecognizer.last.onerror({ error: "no-speech" });
+  FakeRecognizer.last.fail({ error: "no-speech" });
   FakeRecognizer.last.onend();
   vi.advanceTimersByTime(1000);
   expect(FakeRecognizer.started).toBe(2);
@@ -473,7 +518,7 @@ test("止めたら途中の文を捨て、始め直さない", () => {
 test("マイクを使えなければ知らせて止まる", () => {
   const o = options();
   listen("ja", o);
-  FakeRecognizer.last.onerror({ error: "not-allowed" });
+  FakeRecognizer.last.fail({ error: "not-allowed" });
   FakeRecognizer.last.onend();
   vi.advanceTimersByTime(5000);
   expect(o.onFatal).toHaveBeenCalledWith("not-allowed");
@@ -482,7 +527,7 @@ test("マイクを使えなければ知らせて止まる", () => {
 
 /** 通信のエラーで終わる認識を、次の認識が始まるまで進める */
 function failNetwork() {
-  FakeRecognizer.last.onerror({ error: "network" });
+  FakeRecognizer.last.fail({ error: "network" });
   FakeRecognizer.last.onend();
   vi.advanceTimersToNextTimer();
 }
@@ -524,9 +569,10 @@ test("間に正常に終わった認識があれば、失敗を続けて数え�
   expect(o.onTrouble).not.toHaveBeenCalled();
 });
 
+const withBrand = (brand: string) =>
+  vi.stubGlobal("navigator", { userAgentData: { brands: [{ brand }] } });
+
 test("Google Chrome のほかは使えない", () => {
-  const withBrand = (brand: string) =>
-    vi.stubGlobal("navigator", { userAgentData: { brands: [{ brand }] } });
   withBrand("Google Chrome");
   expect(supported()).toBe(true);
   withBrand("Microsoft Edge");
@@ -900,4 +946,15 @@ test("localStorage が使えなくても、選択なしとして続ける", () =
     },
   });
   expect(chosenMic("A")).toBeUndefined();
+});
+
+test("microphone notices follow the interface language, independently of speech", () => {
+  ui.locale = "en";
+  expect(micNotice({ name: "Studio", problem: { type: "ended" } })).toContain(
+    "“Studio” disconnected",
+  );
+  ui.locale = "ja";
+  expect(micNotice({ name: "Studio", problem: { type: "ended" } })).toContain(
+    "『Studio』が切れました",
+  );
 });

@@ -41,13 +41,15 @@
     },
     "windows": {
       "nsis": {
+        "languages": ["English", "Japanese"],
         "installerHooks": "windows/hooks.nsh"
       }
     },
     "linux": {
       "deb": {
         "depends": [
-          "libasound2t64 | libasound2"
+          "libasound2t64 | libasound2",
+          "ca-certificates"
         ],
         "replaces": [
           "dedoro-jimaku"
@@ -58,7 +60,8 @@
       },
       "rpm": {
         "depends": [
-          "alsa-lib"
+          "alsa-lib",
+          "ca-certificates"
         ],
         "obsoletes": [
           "dedoro-jimaku"

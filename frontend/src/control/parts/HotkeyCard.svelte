@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // どのアプリが前にあっても字幕を始める・止めるキー（設定の `toggleHotkey`）。
   // 登録するのはデスクトップアプリで、押した結果は OS の通知で返る（DESIGN.md 13.6）
   import Help from "./Help.svelte";
@@ -39,10 +41,9 @@
       event.shiftKey && "Shift",
       event.metaKey && "Super",
     ].filter((name) => name !== false);
-    if (!KEY.test(event.code)) return void (hint = "英字・数字・F1〜F24 のキーを使ってください");
+    if (!KEY.test(event.code)) return void (hint = copy.audio.invalidKey);
     // 文字のキーだけだと、ゲームやチャットで打つたびに切り替わる
-    if (!modifiers.length && !event.code.startsWith("F"))
-      return void (hint = "Ctrl や Shift と一緒に押してください（F1〜F24 は 1 つでも使えます）");
+    if (!modifiers.length && !event.code.startsWith("F")) return void (hint = copy.audio.modifier);
     listening = false;
     void panel.update({ toggleHotkey: [...modifiers, event.code].join("+") });
   }
@@ -51,9 +52,8 @@
 <Card.Root>
   <Card.Header>
     <Card.Title class="flex items-center gap-1.5"
-      >ホットキー<Help>
-        ゲームをしたまま、キーで字幕を始めたり止めたりできます。押すと、始めたか止めたかを OS
-        の通知で知らせます。デスクトップアプリが動いている間だけ効きます
+      >{copy.audio.shortcut}<Help>
+        {copy.audio.shortcutHint}
       </Help></Card.Title
     >
   </Card.Header>
@@ -62,25 +62,28 @@
       <Button
         variant="outline"
         class="min-w-40 justify-start tabular-nums"
-        aria-label="ホットキーを決める"
+        aria-label={listening
+          ? copy.audio.press
+          : (label ?? copy.audio.record) + " · " + copy.audio.shortcut}
+        title={copy.audio.setShortcut}
         onclick={listen}
         {onkeydown}
         onblur={() => (listening = false)}
       >
         {#if listening}
-          キーを押してください…
+          {copy.audio.press}
         {:else}
-          {label ?? "キーを決める"}
+          {label ?? copy.audio.record}
         {/if}
       </Button>
       {#if key && !listening}
         <Button variant="ghost" size="sm" onclick={() => panel.update({ toggleHotkey: "" })}>
-          外す
+          {copy.audio.clear}
         </Button>
       {/if}
     </div>
     {#if listening}
-      <p class="text-xs text-muted-foreground">{hint || "Esc でやめます"}</p>
+      <p class="text-xs text-muted-foreground">{hint || copy.audio.escape}</p>
     {/if}
   </Card.Content>
 </Card.Root>

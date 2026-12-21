@@ -1,0 +1,53 @@
+import type { Locale } from "../../generated/Locale";
+
+const ja = {
+  left: "左寄せ",
+  center: "中央",
+  right: "右寄せ",
+  number: "数値で指定",
+  range: (min: number, max: number, unit: string) => `${min}〜${max}${unit} で決めます`,
+  percent: "（%）",
+  custom: (value: number, unit: string) => `数値で指定しています（${value}${unit}）`,
+  modified: (label: string) => `${label}（変更中）`,
+  text: "文字の見た目",
+  editHint: "ボタンを押すと、その項目を変えられます。標準から変えてある項目には、印が付きます",
+  resetText: "文字の見た目を標準に戻す",
+  reset: "標準に戻す",
+  color: "色",
+  textColor: "文字の色",
+  outline: "縁取り",
+  width: "縁取りの幅",
+  outlineColor: "縁取りの色",
+  shadow: "影",
+  blur: "影のぼかし",
+  shadowColor: "影の色",
+  confirm: "文字の見た目を標準に戻しますか",
+  confirmHint: "フォント、色、縁取り、影などの設定を全部消します。",
+};
+
+const en: typeof ja = {
+  left: "Left",
+  center: "Center",
+  right: "Right",
+  number: "Custom",
+  range: (min, max, unit) => `Choose between ${min} and ${max}${unit}.`,
+  percent: " (%)",
+  custom: (value, unit) => `Custom (${value}${unit})`,
+  modified: (label) => `${label} (modified)`,
+  text: "Text style",
+  editHint: "Select a control to edit it. A dot marks settings you’ve changed.",
+  resetText: "Reset text style",
+  reset: "Reset",
+  color: "Color",
+  textColor: "Text color",
+  outline: "Outline",
+  width: "Outline width",
+  outlineColor: "Outline color",
+  shadow: "Shadow",
+  blur: "Shadow blur",
+  shadowColor: "Shadow color",
+  confirm: "Reset text style?",
+  confirmHint: "Your font, color, outline and shadow settings will be cleared.",
+};
+
+export const style = { ja, en } satisfies Record<Locale, typeof ja>;

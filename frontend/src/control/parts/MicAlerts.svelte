@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // マイクの警告。どのタブでも、いちばん上（Control.svelte の警告の並び）に出す。
   // 直す場所は「マイク」なので、ほかのタブではそこへ送るボタンを付ける
   import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
@@ -9,7 +11,9 @@
 
 {#snippet choose()}
   {#if panel.tab !== "audio"}
-    <Button variant="outline" size="sm" onclick={() => (panel.tab = "audio")}>マイクを選ぶ</Button>
+    <Button variant="outline" size="sm" onclick={() => (panel.tab = "audio")}
+      >{copy.audio.choose}</Button
+    >
   {/if}
 {/snippet}
 
@@ -18,10 +22,9 @@
 {#if panel.bluetoothMic}
   <Alert.Root variant="destructive">
     <TriangleAlertIcon />
-    <Alert.Title>マイクが Bluetooth のイヤホンになっています</Alert.Title>
+    <Alert.Title>{copy.audio.bluetooth}</Alert.Title>
     <Alert.Description class="flex flex-col items-start gap-2">
-      このまま字幕を始めると、イヤホンやヘッドホンから聞こえる音が悪くなります（Bluetooth
-      は、マイクを使うと通話用の音に切り替わります）。配信で使っているマイクを選んでください
+      {copy.audio.bluetoothHelp}
       {@render choose()}
     </Alert.Description>
   </Alert.Root>
@@ -32,11 +35,9 @@
 {#if panel.chromeMissed}
   <Alert.Root variant="destructive">
     <TriangleAlertIcon />
-    <Alert.Title>Chrome が別のマイクを使っています</Alert.Title>
+    <Alert.Title>{copy.audio.different}</Alert.Title>
     <Alert.Description>
-      Chrome が『{panel.chromeMissed}』を使えず、『{panel.chromeMic
-        ?.label}』で聞き取っています。字幕に使う Chrome のウィンドウでマイクを選ぶか、OS
-      の既定のマイクを『{panel.chromeMissed}』にしてください
+      {copy.audio.differentHelp(panel.chromeMissed, panel.chromeMic?.label, panel.chromeMissed)}
     </Alert.Description>
   </Alert.Root>
 {/if}
@@ -45,10 +46,9 @@
 {#if panel.silent}
   <Alert.Root variant="destructive">
     <TriangleAlertIcon />
-    <Alert.Title>音が届いていません</Alert.Title>
+    <Alert.Title>{copy.audio.silent}</Alert.Title>
     <Alert.Description class="flex flex-col items-start gap-2">
-      マイクの選択と、OS のマイクの許可（macOS: システム設定 → プライバシーとセキュリティ →
-      マイク）を確認してください
+      {copy.audio.silentHelp}
       {@render choose()}
     </Alert.Description>
   </Alert.Root>

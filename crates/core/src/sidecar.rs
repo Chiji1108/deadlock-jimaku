@@ -86,8 +86,5 @@ pub fn free_port() -> anyhow::Result<u16> {
 /// この PC の中の口に送る。プロキシの設定があっても通さない
 pub fn client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-    CLIENT.get_or_init(|| {
-        let client = reqwest::Client::builder().no_proxy();
-        client.build().expect("valid client config")
-    })
+    CLIENT.get_or_init(|| crate::build_client(|| reqwest::Client::builder().no_proxy()))
 }

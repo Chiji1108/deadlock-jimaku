@@ -9,9 +9,11 @@
   let {
     segments,
     empty,
+    targets,
     children,
   }: {
     segments: Segment[];
+    targets?: string[];
     /** 見本がないときに出す言葉 */
     empty: string;
     /** 見本の下の説明 */
@@ -19,6 +21,7 @@
   } = $props();
 
   const s = $derived(panel.settings!);
+  const languages = $derived(targets ?? s.translateTo);
   const [SOURCE, TRANSLATION] = [30, 20];
   const display = $derived({
     ...s.subtitleDisplay,
@@ -29,19 +32,23 @@
   // 枠の高さは、行の数に合わせる（翻訳先が多いと、上の字幕が枠からはみ出して隠れる）。
   // 1 行の高さは文字の 1.6 倍と見ておく（行間と、字幕どうしのすき間。翻訳先 4 つ・字幕 2 つで実測して収まる）
   const height = $derived(
-    Math.max(192, segments.length * (SOURCE + TRANSLATION * s.translateTo.length) * 1.6 + 32),
+    Math.max(192, segments.length * (SOURCE + TRANSLATION * languages.length) * 1.6 + 32),
   );
 </script>
 
 <figure class="flex flex-col gap-1.5">
   <div
     style:height="{height}px"
-    class="relative overflow-hidden rounded-lg border bg-[radial-gradient(ellipse_at_30%_20%,#3b4a5e,#11151c_70%)]"
+    class="relative overflow-hidden rounded-lg border bg-[#172b32] bg-[url(/skyline.svg)] bg-cover bg-center"
   >
     {#if segments.length}
-      <Captions {segments} {display} look={s.subtitleStyle} targets={s.translateTo} />
+      <Captions {segments} {display} look={s.subtitleStyle} targets={languages} />
     {:else}
-      <p class="absolute inset-0 flex items-center justify-center text-sm text-white/70">{empty}</p>
+      <p
+        class="absolute inset-0 flex items-center justify-center bg-black/35 px-6 text-center text-sm font-medium text-white"
+      >
+        {empty}
+      </p>
     {/if}
   </div>
   <figcaption class="text-xs text-muted-foreground">{@render children()}</figcaption>

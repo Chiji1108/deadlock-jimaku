@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { helper as messages } from "./helper-messages";
+  import { ui } from "../lib/locale.svelte";
+
   // Chrome の品のページ。アプリが起動し、認識した文を core に送り、頼まれた文を訳す（DESIGN.md 9.6）
   import { onMount } from "svelte";
   import type { ChromeMic } from "../generated/ChromeMic";
@@ -27,15 +30,15 @@
   import { chromeFinals, usesChrome } from "../lib/engines";
 
   /** ブロックしたあとは確認が出ない。OS で止めていても同じエラーになる */
-  const MIC_DENIED =
-    "マイクを使えません。Chrome の確認でブロックしたなら、操作パネルの「マイク」にある「Chrome をリセット」を押すと、もう一度確認が出ます。許可しているなら、OS の設定で Google Chrome のマイクを許可してください";
+  const t = $derived(messages[ui.locale]);
+  const MIC_DENIED = $derived(t.denied);
   /** 認識を続けられない理由ごとの案内 */
-  const FATAL: Record<string, string> = {
+  const FATAL: Record<string, string> = $derived({
     "not-allowed": MIC_DENIED,
     "service-not-allowed": MIC_DENIED,
-    "audio-capture": "マイクが見つかりません。つないでから、字幕を始め直してください",
-    "language-not-supported": "この言語は Chrome の音声認識に対応していません",
-  };
+    "audio-capture": t.noMic,
+    "language-not-supported": t.unsupportedLanguage,
+  });
   /** core が閉じた理由: 新しいページに聞く役を渡した（crates/core/src/server.rs と同じ値） */
   const REPLACED = 4001;
   /** 翻訳先が複数あると、2 つ目以降はやり直しが要る */
@@ -44,13 +47,12 @@
   const REDIAL_MS = 1000;
   /** アプリが落ちても Chrome を残さない */
   const ORPHAN_MS = 5000;
-  const UNSUPPORTED = "この Chrome では使えません。Google Chrome を最新にしてください";
+  const UNSUPPORTED = $derived(t.unsupported);
   /** 続いているエラーの案内。聞き直しは続けている */
-  const TROUBLE: Record<string, string> = {
-    network: "音声認識につながりません。回線が戻ると自動で再開します",
-    "audio-capture": "マイクの音を取れません。つなぎ直すと自動で再開します",
-  };
-  const names = new Intl.DisplayNames(["ja"], { type: "language" });
+  const TROUBLE: Record<string, string> = $derived({
+    network: t.network,
+    "audio-capture": t.disconnected,
+  });
 
   const usable = supported();
   /** このページの状態。操作パネルにも知らせる */
@@ -85,9 +87,9 @@
   /** ダウンロードに続けて失敗した回数。上限のあとは手で押してもらう */
   let failures = 0;
   /** 訳せない言語の案内。聞いている間ずっと出す */
-  let notice: string | undefined;
+  let missingTargets: string[] = [];
   /** 選んだマイクを使えない案内 */
-  let micTrouble: string | undefined;
+  let micTrouble: (() => string) | undefined;
   /** 自動で見つからないときに選べるマイク。空なら選択欄を出さない */
   let micChoices = $state<MicChoice[]>([]);
   /** 選択欄のマイクの ID。空なら Chrome の既定のマイク。開き直したら、実際に開いたマイクに揃える */
@@ -105,7 +107,7 @@
   /** 用語の候補を確かめる Gemini Nano。用語の選択がそれで、この PC で使えるときだけ */
   let judge: Judge | undefined;
   /** Gemini Nano を使えない、または用意できなかった */
-  let judgeTrouble: string | undefined;
+  let judgeTrouble: "noNano" | "nanoFallback" | undefined;
   /** Gemini Nano の用意に続けて失敗した回数。`JUDGE_ATTEMPTS` 回で諦める */
   let judgeFailures = 0;
   const JUDGE_ATTEMPTS = 3;
@@ -135,7 +137,16 @@
   const showListening = () =>
     show({
       state: "listening",
-      detail: [micTrouble, notice, judgeTrouble].filter(Boolean).join("。") || undefined,
+      detail:
+        [
+          micTrouble?.(),
+          missingTargets.length
+            ? t.unsupportedTargets(ui.list(missingTargets.map(ui.language)))
+            : undefined,
+          judgeTrouble && t[judgeTrouble],
+        ]
+          .filter(Boolean)
+          .join(t.separator) || undefined,
     });
 
   function dial() {
@@ -190,6 +201,7 @@
       s.engines.live,
       s.engines.transcription,
       s.engines.terms,
+      s.deadlockMode,
       s.micDevice,
       s.micLanguage,
       s.translateTo,
@@ -229,11 +241,11 @@
   }
 
   function chooseMic(deviceId: string) {
-    const mic = micChoices.find((d) => d.deviceId === deviceId) ?? DEFAULT_MIC;
+    const chosen = micChoices.find((d) => d.deviceId === deviceId) ?? DEFAULT_MIC;
     try {
-      rememberMic(mic, settings?.micDevice);
+      rememberMic(chosen, settings?.micDevice);
     } catch (e) {
-      logMic(`マイクの選択を覚えられません: ${(e as Error).name}`);
+      logMic(t.remember(e instanceof Error ? e.name : "Error"));
     }
     micPicks++;
     void sync();
@@ -244,7 +256,7 @@
       if (await micUnanswered()) {
         show({
           state: "preparing",
-          detail: "Chrome のウィンドウで「サイトへのアクセス時は許可」を押してください",
+          detail: t.permission,
         });
       }
       return await openMicrophone(s.micDevice, logMic, chosenMic(s.micDevice));
@@ -263,7 +275,7 @@
     // 用語を Gemini Nano に確かめさせるなら、用意する（初回は約 4 GB のダウンロード）。翻訳のモデルより先に作る
     // （ダウンロードにはクリックが要り、その権利は数秒で切れる）。ダウンロードに失敗したら、次のクリックでやり直す。
     // 何度か失敗したら諦めて、用語は辞書の一致のままで字幕を続ける
-    const nano = s.engines.terms === "geminiNano" && s.deadlockMode;
+    const nano = s.engines.terms === "geminiNano" && s.micLanguage === "ja" && s.deadlockMode;
     judgeTrouble = undefined;
     if (!nano) {
       judge?.destroy();
@@ -273,7 +285,7 @@
       const progress = (loaded: number) =>
         show({
           state: "preparing",
-          detail: `Gemini Nano をダウンロードしています（${Math.round(loaded * 100)}%）`,
+          detail: t.nanoProgress(Math.round(loaded * 100)),
         });
       const state = await judgeAvailability();
       if (state !== "unavailable" && judgeFailures < JUDGE_ATTEMPTS) {
@@ -284,15 +296,12 @@
           judgeFailures++;
           // ダウンロードの途中の失敗は、次のクリックでやり直す（使える状態で失敗したなら、やり直しても同じ）
           if (state !== "available" && judgeFailures < JUDGE_ATTEMPTS) {
-            throw new Error("Gemini Nano を用意できませんでした");
+            throw new Error(t.nanoFailed);
           }
         }
       }
       if (!judge) {
-        judgeTrouble =
-          state === "unavailable"
-            ? "この PC の Chrome では Gemini Nano を使えないので、用語は辞書の一致で付けます"
-            : "Gemini Nano を用意できなかったので、用語は辞書の一致で付けます";
+        judgeTrouble = state === "unavailable" ? "noNano" : "nanoFallback";
       }
     }
     const languages = JSON.stringify([s.micLanguage, targets]);
@@ -300,19 +309,29 @@
       const translators = await prepare(s.micLanguage, targets, (loaded) =>
         show({
           state: "preparing",
-          detail: `翻訳のモデルをダウンロードしています（${Math.round(loaded * 100)}%）`,
+          detail: t.translateProgress(Math.round(loaded * 100)),
         }),
       );
-      translation = new Translation(translators, reply);
-      translatorLanguages = languages;
+      const next = new Translation(translators, reply);
+      if (started !== runs) {
+        next.dispose();
+        return;
+      }
+      // 2 つ目のダウンロード時にクリックの効力が切れていたら再試行。
+      // それでも準備できなければ、使える言語と原文だけで開始する。
+      const complete = translators.size === targets.length;
+      if (!complete && needsDownload && failures + 1 < DOWNLOAD_ATTEMPTS) {
+        next.dispose();
+        throw new Error(t.retryTranslation);
+      }
+      translation.dispose();
+      translation = next;
+      translatorLanguages = complete ? languages : "";
     }
-    const missing = s.translateTo.filter((target) => !targets.includes(target));
-    notice = missing.length
-      ? `Chrome の翻訳が対応していない言語は訳しません: ${missing.map((l) => names.of(l)).join("、")}`
-      : undefined;
+    missingTargets = s.translateTo.filter((target) => !translation.has(target));
     // 待っている間に止められたら、聞き始めない
     if (started !== runs) return;
-    micLog = [navigator.userAgent, `アプリのマイク: ${s.micDevice ?? "OS の既定"}`];
+    micLog = [navigator.userAgent, t.appMic(s.micDevice ?? t.defaultDevice)];
     copyResult = undefined;
     const microphone = await open(s);
     if (!microphone) return;
@@ -321,8 +340,10 @@
       return;
     }
     const showTrouble = (trouble?: MicTrouble, using?: MicChoice) => {
-      micTrouble = trouble && micNotice(trouble, using?.label);
-      if (trouble && microphone.choices.length) micTrouble += "。Chrome のウィンドウで選べます";
+      micTrouble =
+        trouble &&
+        (() =>
+          micNotice(trouble, using?.label) + (microphone.choices.length ? t.changeDevice : ""));
       micChoices = trouble || microphone.chosen ? microphone.choices : [];
       micChosen = using?.deviceId ?? DEFAULT_MIC.deviceId;
     };
@@ -343,7 +364,7 @@
         error
           ? show({
               state: "blocked",
-              detail: TROUBLE[error] ?? `音声認識のエラーが続いています（${error}）`,
+              detail: TROUBLE[error] ?? t.repeated(error),
             })
           : showListening(),
       track: microphone.track,
@@ -355,7 +376,7 @@
           .useDefault()
           // 待っている間に止められたら、閉じたマイクを知らせない
           .then(() => started === runs && reportMic(true))
-          .catch((e: Error) => logMic(`既定のマイクを開けません: ${e.name}`));
+          .catch((e: Error) => logMic(t.noDefault(e.name)));
       },
       onMicLog: logMic,
     });
@@ -379,6 +400,8 @@
   async function apply() {
     // ベータのコードで断られている間は、core が Chrome の作り方で続けている（`running`）
     const view = await api.settings();
+    const languageChanged = ui.locale !== view.locale;
+    ui.set(view.locale);
     const s = { ...view.settings, engines: view.running };
     settings = s;
     if (!wanted(s)) {
@@ -387,13 +410,20 @@
       show({ state: "preparing" });
       return;
     }
-    if (listening === key(s)) return;
+    if (listening === key(s)) {
+      if (languageChanged && status.state === "listening") showListening();
+      return;
+    }
     halt();
     const started = runs;
     const { state, targets } = await availability(s.micLanguage, s.translateTo);
     // Gemini Nano のダウンロードにもクリックが要る
     const nano =
-      s.engines.terms === "geminiNano" && s.deadlockMode && !judge && judgeFailures < JUDGE_ATTEMPTS
+      s.engines.terms === "geminiNano" &&
+      s.micLanguage === "ja" &&
+      s.deadlockMode &&
+      !judge &&
+      judgeFailures < JUDGE_ATTEMPTS
         ? await judgeAvailability()
         : "available";
     if (started !== runs) return;
@@ -401,7 +431,7 @@
     else if (state === "available" && nano !== "downloadable") await run(s, targets);
     else {
       needsDownload = true;
-      if (failures === 0) show({ state: "preparing", detail: "モデルを準備しています" });
+      if (failures === 0) show({ state: "preparing", detail: t.preparing });
     }
   }
 
@@ -436,11 +466,18 @@
   }
 
   onMount(() => {
-    if (!usable) return;
+    if (!usable) {
+      void api
+        .settings()
+        .then((view) => ui.set(view.locale))
+        .catch(() => {});
+      return;
+    }
     let orphan: ReturnType<typeof setTimeout>;
     disconnect = connect(
       ["status"],
       (msg) => {
+        if (msg.type === "settings.changed") return void sync();
         if (msg.type !== "live.status") return;
         helper = msg.status ?? undefined;
         void sync();
@@ -476,17 +513,17 @@
   async function copyMicLog() {
     copyResult = await navigator.clipboard
       .writeText(micLog.join("\n"))
-      .then(() => "コピーしました")
-      .catch((e: Error) => `コピーできません（${e.name}）`);
+      .then(() => t.copied)
+      .catch((e: Error) => t.copyFailed(e.name));
   }
 
   const title = $derived.by(() => {
-    if (!usable) return "Google Chrome で開いてください";
-    if (other) return "ほかのウィンドウで動いています";
-    if (status.state === "listening") return "聞き取っています";
-    if (status.state === "failed") return "止まっています";
-    if (status.state === "blocked") return "待っています";
-    return "字幕を待っています";
+    if (!usable) return t.openChrome;
+    if (other) return t.elsewhere;
+    if (status.state === "listening") return t.listening;
+    if (status.state === "failed") return t.stopped;
+    if (status.state === "blocked") return t.waiting;
+    return t.standby;
   });
   const tone = $derived.by(() => {
     if (!usable || status.state === "failed" || status.state === "blocked") return "bad";
@@ -495,51 +532,50 @@
 </script>
 
 <main>
-  <p class="brand">Deadlock字幕</p>
+  <p class="brand">{t.app}</p>
   <h1><span class="dot {tone}"></span>{title}</h1>
 
   {#if !usable}
     <p>
-      音声認識は Google Chrome でだけ使えます。操作パネルで字幕を始めると、アプリが Google Chrome
-      の小さなウィンドウを開きます。
+      {t.chromeOnly}
     </p>
   {:else if other}
-    <p>このウィンドウは閉じてかまいません。</p>
+    <p>{t.close}</p>
   {:else if status.detail}
     <p class:bad-text={tone === "bad"}>{status.detail}</p>
   {:else if status.state === "listening"}
     <p>
-      ゲームの後ろに置いたままで大丈夫です。<strong>最小化はしないでください</strong>
-      （聞き取りが止まることがあります）。閉じると字幕が止まります。
+      {t.background}<strong>{t.keepOpen}</strong>
+      {t.why}
     </p>
   {:else}
-    <p>操作パネルで字幕を始めると、聞き取りを始めます。</p>
+    <p>{t.begin}</p>
   {/if}
 
   {#if needsDownload && !busy}
-    <button onclick={() => ((failures = 0), download())}>モデルをダウンロードする</button>
+    <button onclick={() => ((failures = 0), download())}>{t.download}</button>
   {/if}
 
   {#if micChoices.length && (status.state === "listening" || status.state === "blocked")}
     <label class="mic">
-      認識に使うマイク
+      {t.input}
       <select bind:value={micChosen} onchange={(e) => chooseMic(e.currentTarget.value)}>
-        <option value={DEFAULT_MIC.deviceId}>Chrome の既定のマイク</option>
+        <option value={DEFAULT_MIC.deviceId}>{t.defaultChrome}</option>
         {#each micChoices as mic (mic.deviceId)}
           <option value={mic.deviceId}>{mic.label}</option>
         {/each}
       </select>
     </label>
     {#if hybrid}
-      <p class="note">アプリのマイクと違うものを選ぶと、途中の字幕と確定の字幕がずれます。</p>
+      <p class="note">{t.mismatch}</p>
     {/if}
   {/if}
 
-  <p class="note">音声は Chrome を通じて Google に送られます。翻訳はこの PC の中で動きます。</p>
+  <p class="note">{t.privacy}</p>
 
   {#if micLog.length}
     <button class="quiet" onclick={copyMicLog}>
-      {copyResult ?? "マイクの記録をコピー"}
+      {copyResult ?? t.copyLog}
     </button>
   {/if}
 </main>

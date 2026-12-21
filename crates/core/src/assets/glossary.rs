@@ -172,6 +172,43 @@ pub fn build(client_version: u32, sources: &Sources) -> (Glossary, Vec<Icon>) {
     (glossary, icons)
 }
 
+/// 同じゲーム版なら、アイコンと英語版で選んだエンティティはそのままで、足りない言語の名前だけを取り込む。
+pub fn extend_names(glossary: &mut Glossary, extra: &Sources) {
+    let heroes = names_by_lang(&extra.heroes, |h| (h.id, h.name.as_deref(), &h.class_name));
+    let items = names_by_lang(&extra.items, |i| (i.id, i.name.as_deref(), &i.class_name));
+    let units = names_by_lang(&extra.units, |u| (u.id, u.name.as_deref(), &u.class_name));
+    for (reference, entity) in &mut glossary.entities {
+        let Some(id) = reference
+            .split_once(':')
+            .and_then(|(_, id)| id.parse().ok())
+        else {
+            continue;
+        };
+        let source = match entity.kind {
+            EntityKind::Hero => &heroes,
+            EntityKind::Term if entity.class_name.starts_with("npc_") => &units,
+            EntityKind::Item | EntityKind::Ability | EntityKind::Term => &items,
+            EntityKind::Person => continue,
+        };
+        for (code, names) in source {
+            if let Some(name) = names.get(&id) {
+                entity.names.insert((*code).to_owned(), (*name).to_owned());
+            }
+        }
+    }
+    for code in extra.heroes.keys() {
+        if !glossary.languages.contains(code)
+            && glossary
+                .entities
+                .values()
+                .any(|e| e.names.contains_key(code))
+        {
+            glossary.languages.push(code.clone());
+        }
+    }
+    glossary.languages.sort();
+}
+
 type NamesByLang<'a> = BTreeMap<&'a str, HashMap<u32, &'a str>>;
 
 /// 名前が取れない（空、またはローカライズされていない class_name のまま）ものは除く
@@ -389,6 +426,32 @@ mod tests {
         let (g, _) = build(6518, &s);
 
         assert_eq!(g.languages, ["en", "ja"]);
+    }
+
+    #[test]
+    fn adding_languages_preserves_cached_names_and_icons_without_requiring_english_again() {
+        let (mut glossary, _) = build(1, &sources());
+        let extra = Sources {
+            heroes: [
+                ("ru".into(), vec![hero(13, "hero_haze", "Хейз", true)]),
+                ("de".into(), vec![]),
+            ]
+            .into(),
+            items: [(
+                "ru".into(),
+                vec![item(2, "ability_bullet_flurry", "Танец пуль", "ability")],
+            )]
+            .into(),
+            ..Default::default()
+        };
+        let before = glossary.entities["hero:13"].clone();
+        extend_names(&mut glossary, &extra);
+        extend_names(&mut glossary, &extra);
+        assert_eq!(glossary.languages, ["en", "ja", "ru"]);
+        assert_eq!(glossary.entities["hero:13"].icon, before.icon);
+        assert_eq!(glossary.entities["hero:13"].names["ja"], "ヘイズ");
+        assert_eq!(glossary.entities["hero:13"].names["ru"], "Хейз");
+        assert_eq!(glossary.entities["ability:2"].names["ru"], "Танец пуль");
     }
 
     #[test]

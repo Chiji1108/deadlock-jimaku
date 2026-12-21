@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import SlidersHorizontalIcon from "@lucide/svelte/icons/sliders-horizontal";
   import type { Snippet } from "svelte";
   import { Button } from "$lib/components/ui/button";
@@ -39,7 +41,7 @@
       <Button variant="ghost" size="sm" {...props}><SlidersHorizontalIcon />{trigger}</Button>
     {/snippet}
   </Dialog.Trigger>
-  <Dialog.Content class="sm:max-w-md">
+  <Dialog.Content class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
     <form onsubmit={submit} class="flex flex-col gap-6">
       <Dialog.Header>
         <Dialog.Title>{title}</Dialog.Title>
@@ -49,10 +51,10 @@
       <Dialog.Footer>
         <Dialog.Close>
           {#snippet child({ props })}
-            <Button variant="outline" {...props}>やめる</Button>
+            <Button variant="outline" {...props}>{copy.common.cancel}</Button>
           {/snippet}
         </Dialog.Close>
-        <Button type="submit" disabled={!valid}>保存</Button>
+        <Button type="submit" disabled={!valid}>{copy.common.save}</Button>
       </Dialog.Footer>
     </form>
   </Dialog.Content>

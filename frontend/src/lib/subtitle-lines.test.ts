@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Segment } from "../generated/Segment";
 import {
+  type Caption,
   draftTerms,
+  keepCaptionRows,
   isReady,
   revealed,
   rowOrder,
@@ -105,9 +107,10 @@ describe("visibleLines", () => {
   });
 });
 
+const seg = (enriched?: Partial<NonNullable<Segment["enriched"]>>) =>
+  ({ enriched: enriched && { source: [], translations: {}, ...enriched } }) as Segment;
+
 describe("翻訳だけを出すとき", () => {
-  const seg = (enriched?: Partial<NonNullable<Segment["enriched"]>>) =>
-    ({ enriched: enriched && { source: [], translations: {}, ...enriched } }) as Segment;
   const translated = seg({ translations: { en: [{ t: "text", text: "Hi" }] } });
 
   it("翻訳が届くまで字幕を出さない", () => {
@@ -143,4 +146,17 @@ it("行は操作パネルの並びで出し、話した言葉を決めた位置�
   expect(rowOrder(["en"], ["ko", "en"], 1)).toEqual([null, "en"]);
   // 並びを知らないとき（LP の見本）は、話した言葉が先
   expect(rowOrder(["en"], undefined, 0)).toEqual([null, "en"]);
+});
+
+it("lets viewers finish reading the previous caption in the same order", () => {
+  const captions = new Map<string, Caption>([["first", line("first")]]);
+  const original = { targets: ["ja", "ru", "zh-Hans", "es"], position: 1 };
+  keepCaptionRows(captions, original, ["ru", "ja", "es", "zh-Hans"]);
+  expect(captions.get("first")?.fixedRows).toBeUndefined();
+  keepCaptionRows(captions, original, ["en"]);
+  captions.set("second", line("second"));
+  const after = { targets: ["en"], position: 0 };
+  keepCaptionRows(captions, after, ["de"]);
+  expect(captions.get("first")?.fixedRows).toEqual(original);
+  expect(captions.get("second")?.fixedRows).toEqual(after);
 });

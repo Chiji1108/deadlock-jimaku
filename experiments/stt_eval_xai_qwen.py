@@ -101,18 +101,21 @@ def qwen3_asr(audio: bytes, keywords: list[str]) -> dict:
     }
 
 
-def qwen_audio(audio: bytes, keywords: list[str]) -> dict:
+def qwen_audio(audio: bytes, keywords: list[str], *, language: str = "ja", audio_format: str = "mp3") -> dict:
     """Qwen 独自の口（OpenAI 互換の口では使えない）。用語は前の発話の文として渡す（400 文字まで）"""
     content = []
+    mime = {"mp3": "mpeg", "wav": "wav"}[audio_format]
+    sep = "、" if language in ("ja", "zh") else ", "
     if keywords:
         text = ""
         for w in keywords:
-            if len(text) + len(w) + 1 > QWEN_AUDIO_CONTEXT_CHARS:
+            piece = w + sep if sep == "、" else (sep if text else "") + w
+            if len(text) + len(piece) > QWEN_AUDIO_CONTEXT_CHARS:
                 break
-            text += w + "、"
+            text += piece
         content.append({"type": "input_text", "text": text})
     content.append({"type": "input_audio", "input_audio": {
-        "data": f"data:audio/mpeg;base64,{base64.b64encode(audio).decode()}"}})
+        "data": f"data:audio/{mime};base64,{base64.b64encode(audio).decode()}"}})
     t0 = time.monotonic()
     r = httpx.post(
         f"{QWEN}/api/v1/services/aigc/multimodal-generation/generation",
@@ -120,19 +123,19 @@ def qwen_audio(audio: bytes, keywords: list[str]) -> dict:
         json={
             "model": QWEN_AUDIO,
             "input": {"messages": [{"role": "user", "content": content}]},
-            "parameters": {"format": "mp3", "sample_rate": "16000", "language_hints": ["ja"]},
+            "parameters": {"format": audio_format, "sample_rate": "16000", "language_hints": [language]},
         },
         timeout=120,
     )
     if r.is_error:
-        raise RuntimeError(f"{r.status_code} {r.text[:300]}")
+        raise RuntimeError(f"Qwen Audio HTTP {r.status_code}")
     body = r.json()
     output = body.get("output", body)
     usage = body.get("usage", {})
     inp, out = QWEN_AUDIO_USD_PER_MILLION
     usd = (usage.get("input_tokens", 0) * inp + usage.get("output_tokens", 0) * out) / 1e6
     return {
-        "text": output.get("text") or output["sentence"]["text"],
+        "text": output.get("text") or output.get("sentence", {}).get("text") or output["choices"][0]["message"]["content"][0]["text"],
         "latency_s": round(time.monotonic() - t0, 2),
         "usd": usd,
         "usage": usage,

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
+  import { chromeProblem } from "../status";
   import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
   import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
   import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
@@ -10,33 +13,27 @@
   import { anyPaid, chromeFinals } from "../../lib/engines";
 
   const s = $derived(panel.settings!);
-  const t = $derived(s.engines);
+  const t = $derived(panel.view!.running);
   /** Chrome のウィンドウが字幕を止めている理由。止まっているか、回線の回復を待っている */
-  const problem = $derived(
-    panel.chromeStatus?.state === "failed" ||
-      panel.chromeStatus?.state === "blocked" ||
-      panel.chromeStatus?.state === "missing"
-      ? panel.chromeStatus.detail
-      : undefined,
-  );
+  const problem = $derived(chromeProblem(panel.chromeStatus));
   /** 鍵の要る工程があるか、確定をアプリが作る字幕が止まったら Chrome を閉じる（字幕にならない音声を Google に
    * 送らない）。PC の中の文字起こしを準備している間も閉じる。core の `chrome_needed` と同じ決まり */
   const closed = $derived(
     ((anyPaid(t) || !chromeFinals(t)) && !!panel.transcriptionError) || panel.preparing,
   );
   const note = $derived.by(() => {
-    if (closed) return "字幕が止まっているので閉じています";
-    if (!panel.chromeStatus) return "Chrome のウィンドウを開いています";
+    if (closed) return copy.audio.closed;
+    if (!panel.chromeStatus) return copy.audio.opening;
     if (panel.chromeStatus.detail) return panel.chromeStatus.detail;
-    if (panel.chromeStatus.state === "listening") return "聞き取っています";
-    return "字幕の準備をしています";
+    if (panel.chromeStatus.state === "listening") return copy.audio.listening;
+    return copy.audio.preparing;
   });
   let confirmingReset = $state(false);
 </script>
 
 {#snippet resetButton()}
   <Button variant="outline" size="sm" onclick={() => (confirmingReset = true)}>
-    <RotateCcwIcon />Chrome をリセット
+    <RotateCcwIcon />{copy.audio.resetChrome}
   </Button>
 {/snippet}
 
@@ -45,7 +42,7 @@
     <Alert.Title>{problem}</Alert.Title>
     <Alert.Description class="flex flex-col items-start gap-2">
       {#if !chromeFinals(t)}
-        確定の字幕は出ています。話している途中の字幕だけが止まっています。
+        {copy.audio.partialProblem}
       {/if}
       {#if panel.chromeStatus?.state === "missing"}
         <Button
@@ -55,9 +52,12 @@
           target="_blank"
           rel="noreferrer"
         >
-          <ExternalLinkIcon />Google Chrome をインストールする
+          <ExternalLinkIcon />{copy.audio.install}
         </Button>
       {:else}
+        <Button variant="outline" size="sm" onclick={panel.openChrome}>
+          <RefreshCwIcon />{copy.audio.reopen}
+        </Button>
         {@render resetButton()}
       {/if}
     </Alert.Description>
@@ -68,13 +68,12 @@
       {#if s.transcriptionEnabled}
         Chrome: {note}
       {:else}
-        字幕を始めると、小さな Chrome のウィンドウが開きます（閉じないでください）。音声は Google
-        に送られます
+        {copy.audio.keepOpen}
       {/if}
     </p>
     {#if s.transcriptionEnabled && !closed}
       <Button variant="outline" size="sm" onclick={panel.openChrome}
-        ><RefreshCwIcon />Chrome を開き直す</Button
+        ><RefreshCwIcon />{copy.audio.reopen}</Button
       >
     {/if}
     {@render resetButton()}
@@ -83,17 +82,16 @@
 
 <ConfirmDialog
   bind:open={confirmingReset}
-  title="Chrome をリセットしますか？"
-  action="リセットする"
+  title={copy.audio.resetTitle}
+  action={copy.audio.reset}
   destructive
   onconfirm={panel.resetChrome}
 >
   <p>
-    字幕に使う Chrome のウィンドウを閉じて、専用のデータを消します。ふだん使っている Chrome
-    には影響しません。
+    {copy.audio.resetData}
   </p>
   <p>
-    マイクの許可はもう一度聞かれ、ウィンドウで選んだマイクは戻ります。翻訳のモデルもダウンロードし直すことがあります。
+    {copy.audio.resetEffect}
   </p>
-  {#if s.transcriptionEnabled}<p>字幕を出している間なら、Chrome は自動で起動し直します。</p>{/if}
+  {#if s.transcriptionEnabled}<p>{copy.audio.restart}</p>{/if}
 </ConfirmDialog>

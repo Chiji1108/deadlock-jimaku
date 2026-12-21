@@ -122,3 +122,23 @@ export function fitSource(
   window.addEventListener("resize", fit);
   return () => window.removeEventListener("resize", fit);
 }
+
+/** 長いランク名やアイテム説明がソースを超えるときだけ、選んだ位置を基準に縮める。
+ * 文字や画像が読み込まれたあとも測り直す。scale は観測中のレイアウト寸法を変えない。 */
+export function fitCard(card: HTMLElement) {
+  const stage = card.parentElement;
+  if (!stage) return;
+  const sizes = new ResizeObserver(() => {
+    if (!stage.clientWidth || !stage.clientHeight || !card.offsetWidth || !card.offsetHeight)
+      return;
+    const factor = Math.min(
+      1,
+      stage.clientWidth / card.offsetWidth,
+      stage.clientHeight / card.offsetHeight,
+    );
+    card.style.scale = String(factor);
+  });
+  sizes.observe(card);
+  sizes.observe(stage);
+  return { destroy: () => sizes.disconnect() };
+}

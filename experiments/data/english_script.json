@@ -1,0 +1,35 @@
+[
+  {
+    "text": "Haze is pushing the left lane. Watch out for Bullet Dance!",
+    "terms": {
+      "Haze": "hero:13",
+      "Bullet Dance": "ability:731943444"
+    }
+  },
+  {
+    "text": "I'll buy Extended Magazine, then head to mid boss.",
+    "terms": {
+      "Extended Magazine": "item:1548066885",
+      "Mid Boss": "term:midboss"
+    }
+  },
+  {
+    "text": "Bebop just hooked Ivy. Can we get a parry here?",
+    "terms": {
+      "Bebop": "hero:15",
+      "Ivy": "hero:20",
+      "Parry": "term:664285540"
+    }
+  },
+  {
+    "text": "Mo and Krill are on the zipline. Let's group up.",
+    "terms": {
+      "Mo & Krill": "hero:18",
+      "Zipline": "term:zipline"
+    }
+  },
+  {
+    "text": "My microphone is working. Can you hear me now?",
+    "terms": {}
+  }
+]

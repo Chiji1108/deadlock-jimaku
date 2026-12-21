@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // Steam のアカウント。ランクを取るのに使うので、「ランク」のタブに置く（プロフィールの自分のアイコンも、ここから取れる）
   import Help from "./Help.svelte";
   import { Button } from "$lib/components/ui/button";
@@ -20,7 +22,7 @@
 <Card.Root>
   <Card.Header>
     <Card.Title class="flex items-center gap-1.5"
-      >Steam のアカウント<Help>つなぐと、ランクのオーバーレイが出ます</Help></Card.Title
+      >{copy.rank.steam}<Help>{copy.rank.connect}</Help></Card.Title
     >
   </Card.Header>
   <Card.Content>
@@ -32,20 +34,17 @@
     >
       <Field.Field>
         <Field.Label for="account"
-          >フレンドコード<Help
-            >Steam の「フレンド」→「フレンドを追加」に出ている数字です（SteamID64
-            でも可）。空にすると、つながりを切ります</Help
-          ></Field.Label
+          >{copy.rank.friendCode}<Help>{copy.rank.friendHint}</Help></Field.Label
         >
         <div class="flex gap-2">
           <Input
             id="account"
             bind:value={account}
-            placeholder="フレンドコード"
+            placeholder={copy.rank.friendCode}
             inputmode="numeric"
             autocomplete="off"
           />
-          <Button type="submit" disabled={account === saved()}>保存</Button>
+          <Button type="submit" disabled={account === saved()}>{copy.rank.save}</Button>
         </div>
       </Field.Field>
     </form>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // 言葉をいくつも入れる欄。入れた言葉はチップで並び、× で消す。
   // Enter か、欄を離れると足される。「、」や「,」を打っても、そこで足される（貼り付けた一覧も分ける）。
   // 区切りのことは案内に書かない（決まりを覚えなくても Enter で足せて、癖で「、」を打った人も困らない）
@@ -65,7 +67,7 @@
       <button
         type="button"
         class="flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-        aria-label="{word} を消す"
+        aria-label={copy.profiles.remove(word)}
         onclick={() => remove(word)}
       >
         <XIcon class="size-3" />

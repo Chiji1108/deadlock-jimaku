@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { ui } from "../../lib/locale.svelte";
+  import { copy } from "../copy";
+
   import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
   // 「統計」のタブ。字幕を始めてから止めるまでを 1 回として、確定した字幕から数えた、
   // 字幕を出していた時間、喋った量と、よく呼んだヒーロー・アイテム・スキル。
@@ -28,11 +31,11 @@
   let confirmingSession = $state(false);
   let confirmingAll = $state(false);
 
-  const PERIODS = [
-    { value: "week", label: "今週" },
-    { value: "month", label: "今月" },
-    { value: "all", label: "ぜんぶ" },
-  ] as const;
+  const PERIODS = $derived([
+    { value: "week", label: copy.stats.week },
+    { value: "month", label: copy.stats.month },
+    { value: "all", label: copy.stats.all },
+  ] as const);
   type Period = (typeof PERIODS)[number]["value"];
   let period = $state<Period>("week");
   const totals = $derived(stats?.[period]);
@@ -58,21 +61,25 @@
     ["ja", "zh", "th", "lo", "my", "km"].some((l) => lang === l || lang.startsWith(`${l}-`)),
   );
   const amount = (t: Totals) =>
-    byCharacter ? `${count(t.characters)} 文字` : `${count(t.words)} 語`;
+    byCharacter ? copy.stats.characters(count(t.characters)) : copy.stats.wordCount(count(t.words));
 
-  const when = new Intl.DateTimeFormat("ja-JP", {
-    month: "numeric",
-    day: "numeric",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const until = new Intl.DateTimeFormat("ja-JP", { hour: "2-digit", minute: "2-digit" });
+  const when = $derived(
+    new Intl.DateTimeFormat(ui.locale, {
+      month: "numeric",
+      day: "numeric",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  );
+  const until = $derived(
+    new Intl.DateTimeFormat(ui.locale, { hour: "2-digit", minute: "2-digit" }),
+  );
   /** 始めた日時から、止めた時刻まで（日付が変わっていたら、止めた日も） */
   function span(s: Session) {
-    if (s.live) return `${when.format(s.startedAt)}〜`;
+    if (s.live) return copy.stats.ongoing(when.format(s.startedAt));
     const sameDay = new Date(s.startedAt).toDateString() === new Date(s.endedAt).toDateString();
-    return `${when.format(s.startedAt)}〜${(sameDay ? until : when).format(s.endedAt)}`;
+    return copy.stats.span(when.format(s.startedAt), (sameDay ? until : when).format(s.endedAt));
   }
 </script>
 
@@ -87,8 +94,7 @@
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"
-        >{last?.live ? "今回" : "前回"}<Help
-          >字幕を始めてから止めるまでを 1 回にします。字幕を出している間は、今の回が出ます</Help
+        >{last?.live ? copy.stats.current : copy.stats.previous}<Help>{copy.stats.sessionHint}</Help
         ></Card.Title
       >
       {#if last}
@@ -99,15 +105,15 @@
     </Card.Header>
     <Card.Content class="flex flex-col gap-6">
       {#if !last}
-        <div class="text-sm text-muted-foreground">まだありません</div>
+        <div class="text-sm text-muted-foreground">{copy.stats.noSessions}</div>
       {:else}
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {@render tile(
-            "字幕を出していた時間",
+            copy.stats.time,
             hoursAndMinutes((last.live ? panel.now : last.endedAt) - last.startedAt),
           )}
-          {@render tile("喋った量", amount(last))}
-          {@render tile("字幕の数", count(last.utterances))}
+          {@render tile(copy.stats.speech, amount(last))}
+          {@render tile(copy.stats.captions, count(last.utterances))}
         </div>
         <StatsNames names={last.names} {lang} />
       {/if}
@@ -117,11 +123,7 @@
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"
-        >合計<Help
-          >その期間に始めた回の合計です。週は月曜から数えます。確定した字幕から数えます。数だけをこの
-          PC
-          に保存し、文そのものは残しません。名前は、字幕で用語を強調しているときだけ数えます（略称で呼んでも同じものとして数えます）</Help
-        ></Card.Title
+        >{copy.stats.totals}<Help>{copy.stats.totalsHint}</Help></Card.Title
       >
     </Card.Header>
     <Card.Content class="flex flex-col gap-6">
@@ -137,10 +139,10 @@
         {/each}
       </ToggleGroup.Root>
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {@render tile("字幕を出していた時間", hoursAndMinutes(duration))}
-        {@render tile("喋った量", totals ? amount(totals) : "—")}
-        {@render tile("字幕の数", count(totals?.utterances ?? 0))}
-        {@render tile("字幕を出した日", `${count(totals?.activeDays ?? 0)} 日`)}
+        {@render tile(copy.stats.time, hoursAndMinutes(duration))}
+        {@render tile(copy.stats.speech, totals ? amount(totals) : "—")}
+        {@render tile(copy.stats.captions, count(totals?.utterances ?? 0))}
+        {@render tile(copy.stats.activeDays, copy.stats.days(count(totals?.activeDays ?? 0)))}
       </div>
       <StatsNames names={totals?.names ?? {}} {lang} />
     </Card.Content>
@@ -149,9 +151,7 @@
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"
-        >日ごと<Help
-          >直近 1 年の、日ごとの喋った量です。多い日ほど濃くなります。回は始めた日に数えます</Help
-        ></Card.Title
+        >{copy.stats.daily}<Help>{copy.stats.dailyHint}</Help></Card.Title
       >
     </Card.Header>
     <Card.Content>
@@ -162,8 +162,7 @@
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"
-        >時間帯<Help>直近 90 日に、字幕を出していた時間です。長い曜日と時間ほど濃くなります</Help
-        ></Card.Title
+        >{copy.stats.hourly}<Help>{copy.stats.hourlyHint}</Help></Card.Title
       >
     </Card.Header>
     <Card.Content>
@@ -174,15 +173,12 @@
   <Card.Root>
     <Card.Header>
       <Card.Title class="flex items-center gap-1.5"
-        >回ごと<Help
-          >字幕を始めてから止めるまでを 1
-          回にします。何も字幕が出なかった回は残しません。押すと、その回に呼んだ名前が出ます</Help
-        ></Card.Title
+        >{copy.stats.sessions}<Help>{copy.stats.sessionHelp}</Help></Card.Title
       >
     </Card.Header>
     <Card.Content>
       {#if !sessions.length}
-        <div class="text-sm text-muted-foreground">まだありません</div>
+        <div class="text-sm text-muted-foreground">{copy.stats.noSessions}</div>
       {:else}
         <ul class="flex flex-col divide-y">
           {#each sessions as s (s.id)}
@@ -199,7 +195,7 @@
                       <span class="font-medium">
                         {span(s)}
                       </span>
-                      {#if s.live}<Badge>字幕を出しています</Badge>{/if}
+                      {#if s.live}<Badge>{copy.stats.live}</Badge>{/if}
                     </div>
                     <div class="text-xs text-muted-foreground">
                       {hoursAndMinutes((s.live ? panel.now : s.endedAt) - s.startedAt)}
@@ -208,7 +204,7 @@
                   <div class="text-right tabular-nums">
                     <div>{amount(s)}</div>
                     <div class="text-xs text-muted-foreground">
-                      字幕 {count(s.utterances)}
+                      {copy.stats.utterances(count(s.utterances))}
                     </div>
                   </div>
                 </summary>
@@ -221,7 +217,7 @@
                     onclick={() => {
                       forgetting = s;
                       confirmingSession = true;
-                    }}><TrashIcon />この回を削除</Button
+                    }}><TrashIcon />{copy.stats.deleteSession}</Button
                   >
                 </div>
               </details>
@@ -233,7 +229,8 @@
             variant="outline"
             size="sm"
             class="mt-2 w-full"
-            onclick={() => panel.showMoreSessions()}><ChevronDownIcon />もっと見る</Button
+            onclick={() => panel.showMoreSessions()}
+            ><ChevronDownIcon />{copy.stats.moreSessions}</Button
           >
         {/if}
       {/if}
@@ -246,7 +243,7 @@
         variant="ghost"
         size="sm"
         class="text-muted-foreground"
-        onclick={() => (confirmingAll = true)}><TrashIcon />統計をすべて削除</Button
+        onclick={() => (confirmingAll = true)}><TrashIcon />{copy.stats.clear}</Button
       >
     </div>
   {/if}
@@ -254,25 +251,25 @@
 
 <ConfirmDialog
   bind:open={confirmingSession}
-  title="この回を削除しますか？"
-  action="削除"
+  title={copy.stats.confirmOne}
+  action={copy.stats.delete}
   destructive
   onconfirm={() => (forgetting ? panel.forgetSession(forgetting.id) : Promise.resolve(true))}
 >
   {#if forgetting}
     <p>
-      {span(forgetting)} の回を消します。合計や日ごとのヒートマップからも外れます。元には戻せません。
+      {copy.stats.deleteHelp(span(forgetting))}
     </p>
-    {#if forgetting.live}<p>今出している字幕は、続きを新しい回として数えます。</p>{/if}
+    {#if forgetting.live}<p>{copy.stats.newSession}</p>{/if}
   {/if}
 </ConfirmDialog>
 
 <ConfirmDialog
   bind:open={confirmingAll}
-  title="統計をすべて削除しますか？"
-  action="すべて削除"
+  title={copy.stats.confirmAll}
+  action={copy.stats.deleteAll}
   destructive
   onconfirm={panel.forgetStats}
 >
-  <p>これまでのすべての回を消します。元には戻せません。</p>
+  <p>{copy.stats.deleteAllHelp}</p>
 </ConfirmDialog>

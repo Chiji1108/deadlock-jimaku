@@ -5,13 +5,21 @@ use std::collections::BTreeMap;
 
 use crate::secrets::Provider;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Access {
     provider: Provider,
     /// `https://…/v1` まで（このあとに `/responses` などを付ける）
     base: String,
     /// `Authorization: Bearer` に付ける API キー
     token: String,
+}
+
+impl std::fmt::Debug for Access {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Access")
+            .field("provider", &self.provider)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Access {
@@ -58,12 +66,18 @@ impl Access {
 
 /// 開発者のサーバーの、仕事ごとの口（`/v2`。DESIGN.md 17.4）。「何をしてほしいか」を送り、モデルはサーバーが決める。
 /// 使う人は、匿名サインインのセッションで見分ける（DESIGN.md 17.5）
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Server {
     /// `https://…/v2` まで
     base: String,
     /// `Authorization: Bearer` で送るもの。セッションのトークン（引き継ぐ前は、0.14 までのベータのコード）
     code: String,
+}
+
+impl std::fmt::Debug for Server {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Server").finish_non_exhaustive()
+    }
 }
 
 impl Server {
@@ -130,6 +144,16 @@ impl Accesses {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debug_does_not_include_credentials() {
+        let access = Access::key(Provider::OpenAi, "example-personal-token".into());
+        let server = Server::new("https://api.example/v1", "example-session.signed".into());
+        let accesses = Accesses::new([access]).with_server(Some(server));
+        let debug = format!("{accesses:#?}");
+        assert!(!debug.contains("example-personal-token"));
+        assert!(!debug.contains("example-session.signed"));
+    }
 
     #[test]
     fn a_key_goes_straight_to_the_company() {

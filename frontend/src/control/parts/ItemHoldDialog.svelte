@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   import * as Field from "$lib/components/ui/field";
   import { Input } from "$lib/components/ui/input";
   import { panel } from "../panel.svelte";
@@ -14,15 +16,15 @@
 </script>
 
 <SettingsDialog
-  trigger="数値で指定"
-  title="アイテム説明を出しておく時間"
-  description="1 枚のカードを出しておく秒数（{RANGE.min}〜{RANGE.max}）。出しているアイテムをもう一度話すと、最初から数え直します"
+  trigger={copy.items.customTime}
+  title={copy.items.itemTime}
+  description={copy.items.itemTimeHelp(RANGE.min, RANGE.max)}
   {valid}
   onopen={() => (seconds = opened = panel.settings!.itemCards.holdSeconds)}
   onsave={async () => seconds === opened || panel.update({ itemCards: { holdSeconds: seconds } })}
 >
   <Field.Field orientation="horizontal">
-    <Field.Label for="item-hold" class="flex-1">出しておく時間（秒）</Field.Label>
+    <Field.Label for="item-hold" class="flex-1">{copy.items.duration}</Field.Label>
     <Input
       id="item-hold"
       type="number"

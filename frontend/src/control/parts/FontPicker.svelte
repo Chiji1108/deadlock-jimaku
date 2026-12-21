@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { copy } from "../copy";
+
   // フォントの 1 行（名前、太さ、「変更」）と、選ぶダイアログ。ダイアログには見本を大きく描いたカードを並べる
   import { onMount } from "svelte";
   import CheckIcon from "@lucide/svelte/icons/check";
@@ -7,13 +9,7 @@
   import { Input } from "$lib/components/ui/input";
   import * as Select from "$lib/components/ui/select";
   import type { FontEntry } from "../../generated/FontEntry";
-  import {
-    cardTarget,
-    fontSampleName,
-    fontSections,
-    formatSize,
-    STANDARD,
-  } from "../../lib/font-samples";
+  import { cardTarget, fontSampleName, fontSections, formatSize } from "../../lib/font-samples";
   import { cssString, fontSample } from "../../lib/overlay-fonts";
   import { syntheticBold, weightChoices } from "../../lib/text-style";
   import { panel, type FontTarget } from "../panel.svelte";
@@ -42,9 +38,9 @@
   const weight = $derived(panel.fontStyle(target)?.weight ?? undefined);
   const faces = $derived(panel.weights.get(value));
   const weights = $derived(weightChoices(faces, standardWeight, weight));
-  const weightLabel = (w: number) => `${w}${syntheticBold(faces, w) ? "（合成）" : ""}`;
+  const weightLabel = (w: number) => `${w}${syntheticBold(faces, w) ? copy.fonts.synthetic : ""}`;
   const standardLabel = $derived(
-    `標準（${standardWeight}${syntheticBold(faces, standardWeight) ? "・合成" : ""}）`,
+    `${copy.fonts.standard} (${standardWeight}${syntheticBold(faces, standardWeight) ? copy.fonts.synthesized : ""})`,
   );
 
   $effect(() => {
@@ -67,12 +63,12 @@
       : families.filter((f) => f.family.toLowerCase().includes(words)),
   );
   const { googleFonts, others } = $derived(fontSections(matches, language));
-  const showStandard = $derived(STANDARD.includes(words));
+  const showStandard = $derived(copy.fonts.standard.toLowerCase().includes(words));
   const note = $derived.by(() => {
-    if (families === "loading") return "読み込み中…";
-    if (families === "failed") return "読み込めませんでした。開き直すと読み直します";
-    if (!showStandard && googleFonts.length + others.length === 0) return "見つかりません";
-    return others.length > MAX_SHOWN ? "検索するとほかのフォントも出ます" : undefined;
+    if (families === "loading") return copy.fonts.loading;
+    if (families === "failed") return copy.fonts.failed;
+    if (!showStandard && googleFonts.length + others.length === 0) return copy.fonts.noMatches;
+    return others.length > MAX_SHOWN ? copy.fonts.more : undefined;
   });
 
   /** 確認しているフォント */
@@ -96,20 +92,21 @@
 
   onMount(() => void panel.loadFonts());
 
+  const cards = () => [...(list?.querySelectorAll<HTMLButtonElement>("button:enabled") ?? [])];
+
   function onkeydown(e: KeyboardEvent) {
-    const cards = () => [...list!.querySelectorAll<HTMLButtonElement>("button:enabled")];
     if (e.key === "Enter" && e.target === search && words && !e.isComposing) cards()[0]?.click();
     if (!e.key.startsWith("Arrow")) return;
     const shown = cards();
-    const at = shown.indexOf(document.activeElement as HTMLButtonElement);
-    const target = cardTarget(
+    const at = shown.findIndex((card) => card === document.activeElement);
+    const nextCard = cardTarget(
       shown.map((card) => card.offsetLeft),
       at,
       e.key,
     );
-    if (target === undefined) return;
+    if (nextCard === undefined) return;
     e.preventDefault();
-    (shown[target] ?? search)?.focus();
+    (shown[nextCard] ?? search)?.focus();
   }
 </script>
 
@@ -145,10 +142,10 @@
       </span>
     {/if}
     <span class="flex min-w-0 items-baseline justify-between gap-2 text-sm">
-      <span class="truncate">{family || STANDARD}</span>
+      <span class="truncate">{family || copy.fonts.standard}</span>
       {#if font?.sizeBytes !== undefined}
         <span class="shrink-0 text-xs text-muted-foreground">
-          {fetching ? "ダウンロード中…" : `ダウンロード（${formatSize(font.sizeBytes)}）`}
+          {fetching ? copy.fonts.downloading : copy.fonts.downloadSize(formatSize(font.sizeBytes))}
         </span>
       {/if}
     </span>
@@ -160,7 +157,7 @@
   <!-- 見本は出さない（見た目は、タブのプレビューが設定のまま出している）。見本を見て選ぶのは、ダイアログの中 -->
   <p class="flex min-w-0 flex-1 gap-2 text-sm">
     <span class="shrink-0 font-medium">{label}</span>
-    <span class="truncate text-muted-foreground">{value || STANDARD}</span>
+    <span class="truncate text-muted-foreground">{value || copy.fonts.standard}</span>
   </p>
   <Select.Root
     type="single"
@@ -170,7 +167,7 @@
       if (opening && value) void panel.loadWeights(value);
     }}
   >
-    <Select.Trigger class="w-36 shrink-0" aria-label="{subject}のフォントの太さ">
+    <Select.Trigger class="w-36 shrink-0" aria-label={copy.fonts.weightFor(subject)}>
       {weight ? weightLabel(weight) : standardLabel}
     </Select.Trigger>
     <Select.Content>
@@ -191,16 +188,16 @@
   >
     <Dialog.Trigger>
       {#snippet child({ props })}
-        <Button variant="outline" size="sm" aria-label="{subject}のフォントを変更" {...props}
-          >変更</Button
+        <Button variant="outline" size="sm" aria-label={copy.fonts.changeFor(subject)} {...props}
+          >{copy.fonts.change}</Button
         >
       {/snippet}
     </Dialog.Trigger>
     <Dialog.Content class="flex max-h-[calc(100%-2rem)] flex-col sm:max-w-2xl" {onkeydown}>
       <Dialog.Header>
-        <Dialog.Title>{subject}のフォント</Dialog.Title>
+        <Dialog.Title>{copy.fonts.fontFor(subject)}</Dialog.Title>
       </Dialog.Header>
-      <Input bind:ref={search} bind:value={query} placeholder="フォントを検索" />
+      <Input bind:ref={search} bind:value={query} placeholder={copy.fonts.find} />
       <!-- 画面外のカードは content-visibility で描かず、見本のフォントも読み込ませない。カードの高さは固定なので、スクロールの量は変わらない -->
       <div bind:this={list} class="-mx-2 flex min-h-0 flex-col gap-2 overflow-y-auto px-2 pb-1">
         {#if showStandard}
@@ -213,7 +210,7 @@
           </div>
         {/if}
         {#if others.length > 0}
-          <p class={HEADING}>この PC のフォント</p>
+          <p class={HEADING}>{copy.fonts.installed}</p>
           <div class={GRID}>
             {#each others.slice(0, MAX_SHOWN) as font (font.family)}{@render card(font)}{/each}
           </div>
@@ -227,11 +224,11 @@
 {#if pending}
   <ConfirmDialog
     bind:open={() => pending !== undefined, (next) => !next && (pending = undefined)}
-    title="{pending.family} をダウンロードしますか"
-    action="ダウンロード"
+    title={copy.fonts.confirm(pending.family)}
+    action={copy.fonts.download}
     onconfirm={() => download(pending!.family)}
   >
-    <p>大きさ: {formatSize(pending.sizeBytes!)}</p>
-    <p>ダウンロードしたフォントはこの PC に保存し、OBS の字幕とランクにも使います。</p>
+    <p>{copy.fonts.size(formatSize(pending.sizeBytes!))}</p>
+    <p>{copy.fonts.note}</p>
   </ConfirmDialog>
 {/if}

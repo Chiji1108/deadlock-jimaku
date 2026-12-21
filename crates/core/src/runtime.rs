@@ -15,7 +15,7 @@ use crate::llama::Llama;
 use crate::local::{self, Gpu, Speech};
 use crate::people::Person;
 use crate::reazon::Reazon;
-use crate::relay::{BetaRefusal, CodeStatus};
+use crate::relay::BetaRefusal;
 use crate::secrets::{Keys, Provider};
 use crate::settings::{Engines, FinalSource, Models, Region, Segmentation, Settings, TextSource};
 use crate::store::{Fallback, Store};
@@ -23,6 +23,9 @@ use crate::types::{LangCode, TranscriptionError};
 use crate::vocabulary::Word;
 use crate::whisper::{self, Whisper};
 use crate::{assets, audio, chrome, rank, relay, secrets, subtitles};
+
+mod session;
+pub(crate) use session::{BetaSession, enable as enable_beta};
 
 pub struct Options {
     /// 開発・検証用: マイクの代わりに WAV ファイルを流す（設定の開始・停止に関係なく流す）。
@@ -152,10 +155,22 @@ pub async fn run(store: Arc<Store>, options: Options) {
     tokio::task::spawn_blocking(secrets::forget_share);
     let meter = store.meter();
     tokio::spawn(async move { meter.persist().await });
+    if let Some(backups) = store.backups() {
+        let mut failures = backups.failures();
+        let panel = store.clone();
+        tokio::spawn(async move {
+            while failures.changed().await.is_ok() {
+                panel.refresh_panel();
+            }
+        });
+        tokio::spawn(backups.run());
+    }
     tokio::spawn(assets::watch_versions(store.clone()));
     tokio::spawn(crate::screen::watch::run(store.clone()));
     tokio::spawn(crate::shared_words::run(store.clone()));
     let mut settings_rx = store.watch_settings();
+    // wait_for は条件に合わない変更も既読にする。通常の設定変更とは受信側を分ける。
+    let mut stop_rx = settings_rx.clone();
     let mut assets_slot = Slot::new();
     let mut rank_slot = Slot::new();
     let mut subtitles_slot = Slot::new();
@@ -163,10 +178,26 @@ pub async fn run(store: Arc<Store>, options: Options) {
     loop {
         settings_rx.borrow_and_update();
         let settings: Settings = store.settings();
+        // 統計の書き込みや OS の鍵の問い合わせが遅くても、マイクは先に閉じる。
+        // 検証用 WAV の再生は、実際のマイクの開始・停止とは独立している。
+        let stopped = !settings.transcription_enabled && options.input_file.is_none();
+        if stopped {
+            update_subtitles(
+                &mut subtitles_slot,
+                &store,
+                SubtitlesInput::Stopped,
+                &settings.api_base,
+            )
+            .await;
+            store.close_chrome();
+        }
         store.tally().set_running(settings.transcription_enabled);
-        let keys = tokio::task::spawn_blocking(secrets::load)
-            .await
-            .unwrap_or_default();
+        let keys = tokio::select! {
+            biased;
+            _ = stop_rx.wait_for(|s| !s.transcription_enabled),
+                if settings.transcription_enabled && options.input_file.is_none() => continue,
+            keys = tokio::task::spawn_blocking(secrets::load) => keys.unwrap_or_default(),
+        };
         let languages = settings.glossary_languages();
         // ベータのコードで断られて自分のキーで続けている間は、コードを使わない
         let keys = match store.continues_with() {
@@ -174,7 +205,16 @@ pub async fn run(store: Arc<Store>, options: Options) {
             _ => keys,
         };
         let accesses = keys.accesses(&settings.engines, &settings.api_base);
-        let access = accesses.get(Provider::OpenAi);
+        // 漢字の読みと日本語の別名はマイクが日本語のときだけ生成する。
+        // 別の工程に必要な個人キーを、日本語を使わない配信で消費しない。
+        let (access, aliases) = if settings.mic_language == "ja" {
+            (
+                accesses.get(Provider::OpenAi),
+                settings.engines.decides_terms(),
+            )
+        } else {
+            (None, false)
+        };
 
         assets_slot
             .update(
@@ -182,7 +222,7 @@ pub async fn run(store: Arc<Store>, options: Options) {
                     languages: languages.clone(),
                     access: access.clone(),
                     refreshes: store.glossary_refreshes(),
-                    aliases: settings.engines.decides_terms(),
+                    aliases,
                     people: settings.people.clone(),
                     words: (settings.words.clone(), settings.words_off.clone()),
                 },
@@ -191,7 +231,7 @@ pub async fn run(store: Arc<Store>, options: Options) {
                         store.clone(),
                         store.data_dir().join("assets"),
                         access.clone(),
-                        settings.engines.decides_terms(),
+                        aliases,
                     )))
                 },
             )
@@ -215,10 +255,12 @@ pub async fn run(store: Arc<Store>, options: Options) {
             })
             .await;
 
-        let input = subtitles_input(&settings, &options, accesses);
-        update_subtitles(&mut subtitles_slot, &store, input, &settings.api_base).await;
-        // 設定を変えて字幕の処理を作り直しても、ウィンドウは閉じない
-        store.sync_chrome();
+        if !stopped {
+            let input = subtitles_input(&settings, &options, accesses);
+            update_subtitles(&mut subtitles_slot, &store, input, &settings.api_base).await;
+            // 設定を変えて字幕の処理を作り直しても、ウィンドウは閉じない
+            store.sync_chrome();
+        }
 
         if settings_rx.changed().await.is_err() {
             return;
@@ -267,17 +309,30 @@ fn subtitles_input(settings: &Settings, options: &Options, accesses: Accesses) -
     }))
 }
 
-/// 動いていない状態から始めるときだけ、コードを確かめる（DESIGN.md 17.2）
+/// 開始時、または接続先・認証情報を変えたときに確かめる（DESIGN.md 17.5）。
+/// 確認中に処理が中断されたときも、確認が終わるまで字幕を送らない。
 async fn update_subtitles(
     slot: &mut Slot<SubtitlesInput>,
     store: &Arc<Store>,
     input: SubtitlesInput,
     api: &str,
 ) {
-    let check = (!slot.is_running()).then(|| api.to_owned());
+    let running = slot.is_running();
     slot.update(input.clone(), || {
+        let server = match &input {
+            SubtitlesInput::Audio(input) => input.accesses.server(),
+            SubtitlesInput::Chrome(input) => input.accesses.server(),
+            SubtitlesInput::Stopped => None,
+        };
+        let reuse = running
+            && server.as_ref().is_some_and(|server| {
+                store
+                    .beta_session
+                    .try_lock()
+                    .is_ok_and(|state| state.checked(server))
+            });
         store.discard_unsettled();
-        start_subtitles(store, input, check)
+        start_subtitles(store, input, (!reuse).then(|| api.to_owned()))
     })
     .await;
 }
@@ -449,42 +504,6 @@ async fn local_llm(
     Ok(Some(Arc::new(llama)))
 }
 
-/// サーバーに自分を示すセッションのトークンと、その状態（DESIGN.md 17.5）。使えるセッションを持っていれば、それ。
-/// なければ（まだない、切れた、0.14 までのコードのまま）、匿名でサインインして資格情報ストアに保存し、字幕の処理を
-/// 作り直させる（新しいトークンで送るように）。サインインできなければ、その理由。外のエラーは、保存の失敗。
-/// `sent` は、字幕の処理が今送っているもの。なければ（操作パネルから）、資格情報ストアにあるものを見る
-pub(crate) async fn session(
-    store: &Store,
-    api: &str,
-    sent: Option<&str>,
-) -> anyhow::Result<Result<(String, CodeStatus), BetaRefusal>> {
-    // 続けて頼まれても、サインインは 1 回（持っているかを見てから保存するまでを、1 つずつ通す）。中身は、動いている間に
-    // 最後に受け取ったトークン。待っている間に別の呼び出しがサインインし直していたら、字幕の処理が送っているものは
-    // もう古いので、受け取ったほうを見る（古いほうで、もう 1 人新しい人を作らない）
-    static SIGNED_IN: tokio::sync::Mutex<Option<String>> = tokio::sync::Mutex::const_new(None);
-    let mut signed_in = SIGNED_IN.lock().await;
-    let held = match sent {
-        Some(sent) => Some(signed_in.clone().unwrap_or_else(|| sent.to_owned())),
-        None => tokio::task::spawn_blocking(secrets::beta).await?,
-    };
-    if let Some(token) = held.clone().filter(|held| relay::is_session(held)) {
-        let status = relay::code_status(api, &token).await;
-        if status != CodeStatus::Unknown {
-            return Ok(Ok((token, status)));
-        }
-    }
-    let token = match relay::sign_in(api, held.as_deref()).await {
-        Ok(token) => token,
-        Err(refused) => return Ok(Err(refused)),
-    };
-    let saved = token.clone();
-    tokio::task::spawn_blocking(move || secrets::set_beta(&saved)).await??;
-    *signed_in = Some(token.clone());
-    store.restart();
-    let status = relay::code_status(api, &token).await;
-    Ok(Ok((token, status)))
-}
-
 /// サーバーに頼む工程があるなら、`check` の API の根元で、セッションがまだ使えるかを確かめる。切れていたら
 /// （と、0.14 までのコードのままなら）、裏でサインインし直す（`session`）。
 /// 断られたら、字幕を止めずに続ける（`fall_back`）か、理由を出して、false。その仕事を今頼めるかは見ない
@@ -498,24 +517,22 @@ async fn code_accepted(
     if !engines.server() {
         return true;
     }
-    // サーバーに頼む工程があるのに、セッションがない（画面は、選ぶ前にサインインする。ないのは、資格情報ストアから
-    // 消えたか、読めないとき）。黙って字幕なしにせず、断られたときと同じに続ける
-    let checked = match (accesses.server(), check) {
-        (None, _) => Err(TranscriptionError::BetaRefused),
-        (Some(server), Some(api)) => match session(store, api, Some(server.code())).await {
-            // サインインし直した。新しいトークンで、字幕の処理が作り直される
-            Ok(Ok((token, _))) if token != server.code() => return false,
-            Ok(Ok((_, status))) => relay::checked(status),
-            Ok(Err(BetaRefusal::Unreachable { detail })) => Err(TranscriptionError::Failed {
+    let sent = accesses.server().map(|server| server.code().to_owned());
+    let checked = match check {
+        Some(api) => match session::resume(store, api, sent.as_deref()).await {
+            // セッションを更新したときは、新しい資格情報で字幕の処理が作り直される。
+            Ok((token, _)) if Some(&token) != sent.as_ref() => return false,
+            Ok((_, status)) => relay::checked(status),
+            Err(BetaRefusal::Recovery) => Err(TranscriptionError::BetaRecovery),
+            Err(BetaRefusal::Storage) => Err(TranscriptionError::BetaStorage),
+            Err(BetaRefusal::Busy) => Err(TranscriptionError::BetaBusy),
+            Err(BetaRefusal::Unreachable { detail }) => Err(TranscriptionError::Failed {
                 detail: format!("sign-in: {detail}"),
             }),
-            // 新しい人を受けていない（閉じている、今日の分が終わった）
-            Ok(Err(_)) => Err(TranscriptionError::BetaRefused),
-            Err(e) => Err(TranscriptionError::Failed {
-                detail: format!("sign-in: {e:#}"),
-            }),
+            Err(_) => Err(TranscriptionError::BetaRefused),
         },
-        (Some(_), None) => Ok(()),
+        None if sent.is_some() => Ok(()),
+        None => Err(TranscriptionError::BetaRecovery),
     };
     let Err(refused) = checked else {
         return true;
@@ -526,23 +543,17 @@ async fn code_accepted(
     false
 }
 
-/// ベータのコードで断られたら、字幕を止めずに続ける（`Store::fall_back`）。サーバーに頼んでいた工程を自分のキーで
-/// 頼むのに要る会社（`Engines::with_own_keys`）すべてに自分のキーがあれば、同じ作り方のまま自分のキーで。なければ Chrome の作り方で
+/// 途中の字幕を Chrome で作っていれば Chrome で続ける。ほかのモードだけ必要な自分のキーを確認する。
 async fn fall_back(store: &Store, refused: &TranscriptionError) -> bool {
-    // ほかの理由では続けないので、鍵を読みに行かない
-    let beta = matches!(
-        refused,
-        TranscriptionError::BetaLimit
-            | TranscriptionError::BetaRefused
-            | TranscriptionError::BetaOutdated
-    );
-    if !beta {
-        return false;
+    // 認証情報の紛失や保存失敗だけを理由に、個人の有料キーを使い始めない。
+    if store.saved().plan().uses_chrome() || !refused.can_continue_with_own_keys() {
+        return store.fall_back(refused, false);
     }
+    let saved = store.saved();
     let keys = tokio::task::spawn_blocking(secrets::load)
         .await
         .unwrap_or_default();
-    let own = store.saved().engines.with_own_keys();
+    let own = saved.engines_for_language().with_own_keys();
     let own_keys = own.providers().iter().all(|p| keys.own.contains_key(p));
     store.fall_back(refused, own_keys)
 }
@@ -570,7 +581,17 @@ async fn supervise(
         }
     };
     tracing::info!("transcription ended: {error:?}");
-    // ベータのコードで断られたら、止めずに Chrome の作り方で続ける
+    let error = if error == Some(TranscriptionError::BetaRecovery) {
+        let api = store.saved().api_base;
+        match session::interrupted(&store, &api, secrets::beta::Keyring).await {
+            Ok(()) => return,
+            Err(BetaRefusal::Storage) => Some(TranscriptionError::BetaStorage),
+            Err(BetaRefusal::Busy) => Some(TranscriptionError::BetaBusy),
+            Err(_) => Some(TranscriptionError::BetaRecovery),
+        }
+    } else {
+        error
+    };
     if let Some(refused) = &error
         && fall_back(&store, refused).await
     {
@@ -838,23 +859,26 @@ mod tests {
         assert!(app.slot.is_running());
     }
 
-    /// 動いている間に断られるようになっても、関連の要求で止まる（DESIGN.md 17.2）
     #[tokio::test]
-    async fn changes_while_running_do_not_check_the_code() {
+    async fn only_the_same_checked_session_can_skip_a_check_while_running() {
         let mut app = App::new().await;
         app.update(chrome()).await;
-        let changes = [
-            app.audio(Some("good"), "ja"),
-            app.audio(Some("good"), "en"),
-            app.audio(Some("down"), "en"),
-        ];
-        for input in changes {
-            app.update(input).await;
-            app.settle(0).await;
-            assert_eq!(app.checks(), 0);
+        assert_eq!(app.checks(), 0);
+        for language in ["ja", "en"] {
+            app.update(app.audio(Some("good"), language)).await;
+            app.settle(1).await;
+            assert_eq!(app.checks(), 1);
             assert_eq!(app.error(), None);
             assert!(app.slot.is_running());
         }
+        app.update(app.audio(Some("down"), "en")).await;
+        app.settle(2).await;
+        assert_eq!(app.checks(), 2);
+        assert!(matches!(
+            app.error(),
+            Some(TranscriptionError::Failed { .. })
+        ));
+        assert!(!app.slot.is_running());
     }
 
     #[tokio::test]

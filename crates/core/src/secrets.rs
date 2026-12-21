@@ -12,6 +12,8 @@ use std::collections::BTreeMap;
 use crate::access::{Access, Accesses, Server};
 use crate::settings::Engines;
 
+pub(crate) mod beta;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 #[ts(export)]
@@ -76,6 +78,8 @@ enum Slot {
     /// 同じ所に置いていた（名前はそのころのもの。変えると、持っているものを引き継げない）。0.15 が、最初に使うときに
     /// コードをトークンに置き替える（`runtime::session`）。サーバーはどちらも受けるので、0.14 に戻しても使える
     Beta,
+    /// 再認証専用の端末鍵、または引き継いだ旧コード。
+    Recovery,
     /// OBS の WebSocket サーバーのパスワード（DESIGN.md 18.8）
     Obs,
 }
@@ -85,6 +89,7 @@ impl Slot {
         match self {
             Self::Key(provider) => provider.info().id,
             Self::Beta => "beta",
+            Self::Recovery => "beta-recovery",
             Self::Obs => "obs",
         }
     }
@@ -116,11 +121,13 @@ pub struct KeyStatus {
     pub obs: KeyState,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Keys {
     /// 自分のキー
     pub own: BTreeMap<Provider, String>,
     pub beta: Option<String>,
+    /// セッションをなくしても本人として復帰できる。復帰用の鍵は持ち回らない。
+    pub beta_recoverable: bool,
 }
 
 impl Keys {
@@ -147,7 +154,7 @@ impl Keys {
     pub fn ready(&self, engines: &Engines) -> bool {
         let mut needed = engines.providers().into_iter();
         needed.all(|provider| self.own.contains_key(&provider))
-            && (!engines.server() || self.beta.is_some())
+            && (!engines.server() || self.beta.is_some() || self.beta_recoverable)
     }
 }
 
@@ -184,13 +191,17 @@ fn put_account(account: &str, value: &str) -> anyhow::Result<()> {
 }
 
 fn get_or_warn(slot: Slot) -> Option<String> {
-    get(slot).unwrap_or_else(|e| {
-        tracing::warn!("keyring ({}): {e}", slot.account());
+    get(slot).unwrap_or_else(|_| {
+        tracing::warn!("credential store unavailable for {}", slot.account());
         None
     })
 }
 
 fn state(slot: Slot) -> KeyState {
+    // 操作パネルのテストは実際の資格情報ストアを開かない。
+    if cfg!(test) {
+        return KeyState::Missing;
+    }
     match get(slot) {
         Ok(Some(_)) => KeyState::Saved,
         Ok(None) => KeyState::Missing,
@@ -202,16 +213,18 @@ fn state(slot: Slot) -> KeyState {
 
 /// サーバーのセッション（か、0.14 までのコード）を持っている
 pub fn has_beta() -> bool {
-    get_or_warn(Slot::Beta).is_some()
+    matches!(beta::state(), KeyState::Saved)
 }
 
 pub fn load() -> Keys {
     let own = Provider::ALL.into_iter();
+    let beta = get_or_warn(Slot::Beta);
     Keys {
         own: own
             .filter_map(|provider| Some((provider, get_or_warn(Slot::Key(provider))?)))
             .collect(),
-        beta: get_or_warn(Slot::Beta),
+        beta_recoverable: beta.is_none() && beta::recoverable(),
+        beta,
     }
 }
 
@@ -223,7 +236,7 @@ pub fn status() -> KeyStatus {
         qwen: key(Provider::Qwen),
         openrouter: key(Provider::OpenRouter),
         typesafe: key(Provider::TypeSafe),
-        beta: state(Slot::Beta),
+        beta: beta::state(),
         obs: state(Slot::Obs),
     }
 }
@@ -244,15 +257,6 @@ pub fn openai() -> Option<String> {
 
 pub fn xai() -> Option<String> {
     get_or_warn(Slot::Key(Provider::Xai))
-}
-
-pub fn beta() -> Option<String> {
-    get_or_warn(Slot::Beta)
-}
-
-/// サーバーのセッションのトークンを保存する。空文字列なら消す
-pub fn set_beta(code: &str) -> anyhow::Result<()> {
-    put(Slot::Beta, code)
 }
 
 pub fn obs() -> Option<String> {
@@ -284,6 +288,7 @@ mod tests {
         let keys = Keys {
             own: BTreeMap::from([(Provider::Xai, "xai".to_owned())]),
             beta: Some("B3TA".into()),
+            beta_recoverable: false,
         };
         let api = "http://worker/v1";
         assert_eq!(keys.access(Provider::Xai).unwrap().token(), "xai");
